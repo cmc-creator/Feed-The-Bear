@@ -3,7 +3,7 @@
    (Leading underscore: Vercel treats this as a helper, not a route.)
    ════════════════════════════════════════════════════════════ */
 
-const defaultAdmin = require('firebase-admin');
+const defaultAdmin = require('./_admin');
 
 // Email verification (2026-11-10): accounts created after this must confirm
 // their inbox before paid lookups and cloud spot sync. Google accounts and

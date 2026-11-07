@@ -1,5 +1,19 @@
 # Changelog - Major Improvements
 
+## [Unreleased] - 2027-01-01 (ftb-v346: walkthrough, faster start, cave fixes)
+
+- Byte Cub's first-run walkthrough covers saving from social apps, Bear
+  Challenges, friends, dish memories and AI picks, with Back and a step count.
+  Replay it from Settings.
+- Faster start: pictures no longer compete with the app's own code, Bear Swipe
+  loads the photo on screen first, and three images are smaller.
+- Cave: the Christmas Tree, Wrapped Gifts and Snowman now appear on photo
+  themes, and the luxury pieces stand where they belong.
+- Shared cave links state the real picture size.
+- Server: firebase-admin 12 to 14 (clears 8 moderate advisories), through
+  `api/_admin.js`.
+- Tests: the cave, creator and responsive files match today's app and run in CI.
+
 ## [Unreleased] - 2027-01-01 (ftb-v345: full audit and polish pass)
 
 - Security: a new, unverified account that signs up with an owner address can

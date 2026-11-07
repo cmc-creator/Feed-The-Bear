@@ -81,6 +81,10 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
   await closeAllDialogs(p);
   await p.evaluate(() => {
     navigator.share = async data => { window.__caption = data.text; };
+    // One prompt at a time: on a slow run another one may have used the turn.
+    window._ftbOpenAt = Date.now() - 60000;
+    localStorage.removeItem('ftb_calm_slot_v1');
+    localStorage.removeItem('ftb_share_offer_day_v1');
     offerShareMeal({ r: state.restaurants[0], note: 'My private meal note' });
   });
   await p.click('.sn-caption summary');

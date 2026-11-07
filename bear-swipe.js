@@ -143,7 +143,7 @@ window.BearSwipe = (() => {
 
   function cardHtml (d, extraClass = '') {
     return `<div class="bs-card ${extraClass}" data-dish="${esc(d.dish)}">
-      <img class="bs-photo" src="${esc(d.url)}" alt="${esc(d.dish)}" draggable="false" />
+      <img class="bs-photo" src="${esc(d.url)}" alt="${esc(d.dish)}" draggable="false" fetchpriority="${extraClass === 'bs-next' ? 'low' : 'high'}" />
       <div class="bs-hint bs-hint-no" aria-hidden="true">NOPE</div>
       <div class="bs-hint bs-hint-yes" aria-hidden="true">YUM</div>
       <div class="bs-info">
@@ -172,7 +172,11 @@ window.BearSwipe = (() => {
     const top = els.stage.querySelector('.bs-top');
     bindDrag(top);
     top?.querySelector('.bs-photo')?.addEventListener('error', () => replaceBrokenPhoto(d), { once: true });
-    preload(index + 1);
+    // The photo on screen downloads first; the ones behind it wait for it.
+    const photo = top?.querySelector('.bs-photo');
+    const from = index + 1;
+    if (!photo || photo.complete) preload(from);
+    else photo.addEventListener('load', () => preload(from), { once: true });
   }
 
   // A photo that fails to load (Wikimedia can throttle) is swapped for another

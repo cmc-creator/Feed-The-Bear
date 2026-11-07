@@ -66,13 +66,13 @@ const view = h => new Promise(resolve => {
   check(/265 cave points/.test(pg.html), 'the page shows the creator’s points');
   check(/class="cave-scene"/.test(pg.html), 'the cave renders as a scene, not a flat row');
   check(/radial-gradient/.test(pg.html), 'the scene has warm light pools');
-  check(/feTurbulence/.test(pg.html), 'the scene has a grainy wall texture');
+  check(/textures\/wood\.jpg/.test(pg.html), 'the page has its wood texture');
 
   // Unknown decor is still dropped; a cave with no points shows no badge.
   await callHandle('bogusUid12345', { method: 'POST', body: { action: 'claim', handle: 'bogus_eats', id: 'bogusshare01', name: 'Bogus' } });
   await callHandle('bogusUid12345', { method: 'POST', body: { action: 'publicPage', on: true } });
   pg = await view('bogus_eats');
-  check(pg.status === 200 && /decor-rug\.jpg/.test(pg.html) && !/decor-fireplace\.jpg/.test(pg.html), 'an unknown decoration is dropped, the rug stays');
+  check(pg.status === 200 && /cutouts\/decor-rug\.png/.test(pg.html) && !/cutouts\/decor-fireplace\.png/.test(pg.html), 'an unknown decoration is dropped, the rug stays');
   check(!/class="cave-points"/.test(pg.html), 'a cave with no points shows no points badge');
   await callHandle('samUid1234567', { method: 'POST', body: { action: 'claim', handle: 'sam_eats', id: 'samshare0001', name: 'Sam' } });
   await callHandle('samUid1234567', { method: 'POST', body: { action: 'publicPage', on: true } });

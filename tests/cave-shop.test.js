@@ -64,14 +64,28 @@ const view = h => new Promise(resolve => {
   check(pg.status === 200, 'the shop cave page opens');
   check(/Midnight Den/.test(pg.html), 'the page shows the purchased Midnight Den theme');
   check(/decor-lantern\.jpg/.test(pg.html), 'the page shows the purchased lantern decor photo');
-  check(/decor-crystal\.jpg/.test(pg.html), 'the page shows the purchased crystal decor photo');
+  check(/cutouts\/decor-crystal\.png/.test(pg.html), 'the page shows the purchased crystal decor photo');
   check(/theme-forest\.jpg/.test(pg.html), 'the Midnight Den scene uses its graded forest photo');
   await callHandle('auroraUid12345', { method: 'POST', body: { action: 'claim', handle: 'aurora_eats', id: 'aurorashare1', name: 'Aurora' } });
   await callHandle('auroraUid12345', { method: 'POST', body: { action: 'publicPage', on: true } });
   pg = await view('aurora_eats');
   check(pg.status === 200 && /Aurora Cave/.test(pg.html), 'the page shows the Grizzly Aurora Cave theme');
-  check(/decor-throne\.jpg/.test(pg.html) && /decor-chandelier\.jpg/.test(pg.html),
+  check(/cutouts\/decor-throne\.png/.test(pg.html) && /cutouts\/decor-chandelier\.png/.test(pg.html),
     'the page shows the Grizzly throne and chandelier decor photos');
+
+  // Every decoration and furniture piece needs a cutout picture (a missing
+  // one silently vanishes from the cave) and a place to stand in both scenes.
+  const fs = require('fs');
+  const root = path.join(__dirname, '..');
+  const friendsSrc = fs.readFileSync(path.join(root, 'friends.js'), 'utf8');
+  const creatorSrc = fs.readFileSync(path.join(root, 'api', 'creator.js'), 'utf8');
+  const styleSrc = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+  const pieces = [...friendsSrc.matchAll(/^\s*(\w+):\s*\{[^\n]*?photo: '((decor|furn)-[\w-]+)\.jpg'/gm)].map(m => ({ id: m[1], file: m[2], kind: m[3] }));
+  check(pieces.length >= 25, `the catalog lists its pieces (${pieces.length})`);
+  const noPicture = pieces.filter(x => !fs.existsSync(path.join(root, 'assets', 'caves', 'cutouts', `${x.file}.png`))).map(x => x.id);
+  check(noPicture.length === 0, `every piece has a cutout picture (missing: ${noPicture.join(', ') || 'none'})`);
+  const noPlace = pieces.filter(x => !creatorSrc.includes(`.${x.kind}-${x.id} {`) || !styleSrc.includes(`.cave-preview-decor-img.${x.kind}-${x.id} {`)).map(x => x.id);
+  check(noPlace.length === 0, `every piece has a place in the cave and its preview (missing: ${noPlace.join(', ') || 'none'})`);
 
   // ── 2. App: buying, balance, equipping, and the daily bonus ──
   const browser = await launch();

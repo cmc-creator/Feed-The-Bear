@@ -824,22 +824,15 @@ window.Cub = (() => {
     if (wasOpen && welcomeActive && !saving) resumeWelcome(false);
   }
 
-  /* ── First-run welcome ───────────────────────────────────────
-     Replaces five read-only slides with three things to actually do:
-     turn on location, add a first spot, swipe a few dishes. Every step can
-     be skipped. Quick Add hands back here when it saves or closes. */
+  /* Quick Add hands back to the shared walkthrough when it saves or closes. */
   let welcomeEl = null;
   let welcomeStep = 0;
   let welcomeActive = false;
   let welcomeTimer = null;
+  let welcomeReplay = false;
   const welcomeDid = new Set();
 
-  const WELCOME_STEPS = [
-    { key: 'hi', title: "Hi! I'm Cub.", body: "I'll help you remember every great bite, and find the next one.", go: "Let's go", skip: 'Skip setup' },
-    { key: 'location', title: 'Can I sniff around where you are?', body: "I'll show restaurants near you and give you a nudge when something you're craving is close.", go: 'Use my location', skip: 'Not now' },
-    { key: 'spot', title: "What's a spot you love?", body: 'Or one you are dying to try. It takes about ten seconds.', go: 'Add my first spot', skip: 'Skip for now' },
-    { key: 'swipe', title: 'Last thing: teach me your taste', body: "Swipe a few real dishes. Right if you'd eat it, left if not.", go: 'Show me the dishes', skip: "I'm all set" },
-  ];
+  const WELCOME_STEPS = ONBOARDING_STEPS.map(({ desc, ...step }) => ({ ...step, body: desc }));
 
   function buildWelcome () {
     const el = document.createElement('div');
@@ -852,13 +845,16 @@ window.Cub = (() => {
       <div class="cw-card">
         <img class="cw-avatar" src="${AVATAR}" alt="Cub the bear cub" />
         <div class="cw-dots" aria-hidden="true">${WELCOME_STEPS.map(() => '<i></i>').join('')}</div>
-        <h2 id="cub-welcome-title" class="cw-title"></h2>
+        <p class="cw-progress" role="status"></p>
+        <h2 id="cub-welcome-title" class="cw-title" tabindex="-1"></h2>
         <p class="cw-body"></p>
         <button type="button" class="btn-primary cw-go"></button>
+        <button type="button" class="cw-back hidden">Back</button>
         <button type="button" class="cw-skip"></button>
       </div>`;
     document.body.appendChild(el);
     el.querySelector('.cw-go').addEventListener('click', welcomeGo);
+    el.querySelector('.cw-back').addEventListener('click', () => showWelcomeStep(welcomeStep - 1));
     el.querySelector('.cw-skip').addEventListener('click', () => {
       track('welcome_step_skipped', { step: WELCOME_STEPS[welcomeStep].key });
       if (welcomeStep === 0) finishWelcome(true); else showWelcomeStep(welcomeStep + 1);
@@ -883,13 +879,17 @@ window.Cub = (() => {
     welcomeEl.querySelector('.cw-title').textContent = s.title;
     welcomeEl.querySelector('.cw-body').textContent = s.key === 'hi' ? invitedWelcome(s.body) : s.body;
     welcomeEl.querySelector('.cw-go').textContent = s.go;
-    welcomeEl.querySelector('.cw-skip').textContent = s.skip;
+    welcomeEl.querySelector('.cw-skip').textContent = welcomeReplay && i === 0 ? 'Close walkthrough' : s.skip;
+    welcomeEl.querySelector('.cw-progress').textContent = `Step ${i + 1} of ${WELCOME_STEPS.length}`;
+    welcomeEl.querySelector('.cw-back').classList.toggle('hidden', i === 0);
     welcomeEl.querySelectorAll('.cw-dots i').forEach((d, n) => d.classList.toggle('on', n <= i));
     welcomeEl.dataset.step = s.key;
     welcomeEl.classList.remove('hidden');
     document.body.classList.add('overlay-open');
     const card = welcomeEl.querySelector('.cw-card');
+    card.scrollTop = 0;
     card.classList.remove('cw-in'); void card.offsetWidth; card.classList.add('cw-in');
+    welcomeEl.querySelector('.cw-title').focus({ preventScroll: true });
     track('welcome_step_shown', { step: s.key });
   }
 
@@ -905,6 +905,7 @@ window.Cub = (() => {
       openAdd();
     } else if (key === 'swipe') {
       finishWelcome(false);
+      app().setView('all');
       setTimeout(() => document.getElementById('bear-swipe-home')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
     } else {
       showWelcomeStep(welcomeStep + 1);
@@ -928,10 +929,11 @@ window.Cub = (() => {
     if (!skippedAll) app().showToast?.("You're all set!", 'Tap me any time for quick actions.', 'success');
   }
 
-  function welcome () {
-    if (state?.settings?.onboardingDone) return false;
+  function welcome ({ replay = false } = {}) {
+    if (state?.settings?.onboardingDone && !replay) return false;
     welcomeEl = welcomeEl || buildWelcome();
     welcomeActive = true;
+    welcomeReplay = replay;
     welcomeDid.clear();
     showWelcomeStep(0);
     return true;

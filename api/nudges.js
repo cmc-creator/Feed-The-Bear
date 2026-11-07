@@ -27,7 +27,7 @@
    ════════════════════════════════════════════════════════════ */
 
 const { createAdminGetter  } = require('./_firebase');
-const getAdmin = createAdminGetter(require('firebase-admin'));
+const getAdmin = createAdminGetter(require('./_admin'));
 const { bump } = require('./_count');
 const { sendMulticast } = require('./_push');
 const { nationalList } = require('./food-events');

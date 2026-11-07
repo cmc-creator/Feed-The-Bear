@@ -20,6 +20,6 @@ check(html.includes('Log meals, water and steps, grow your critter'), 'crossprom
 check(!html.slice(html.indexOf('id="account-crosspromo"'), html.indexOf('id="account-crosspromo"') + 1200).includes('feed-the-bear.com'), 'crosspromo: does not link to itself');
 check(js.includes("getElementById('account-crosspromo')") && js.includes('isNativePlatform'), 'crosspromo: hidden in the native store apps');
 check(css.includes('.account-crosspromo-title'), 'crosspromo: heading styled');
-check(js.includes("const APP_BUILD = 'ftb-v345'") && sw.includes("const CACHE = 'ftb-v345'"), 'crosspromo: app.js and sw.js stamps match at ftb-v344');
+check(js.includes("const APP_BUILD = 'ftb-v346'") && sw.includes("const CACHE = 'ftb-v346'"), 'crosspromo: app.js and sw.js stamps match at ftb-v346');
 check(!/—|–/.test(html.slice(html.indexOf('id="account-crosspromo"'), html.indexOf('id="account-crosspromo"') + 1200)), 'crosspromo: no em or en dashes in the strip');
 finish('crosspromo');

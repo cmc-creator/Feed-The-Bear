@@ -69,13 +69,13 @@ const view = h => new Promise(resolve => {
   check(/Royal Suite/.test(pg.html), 'the page shows the live-published Royal Suite room');
   check(/Observatory/.test(pg.html), 'the page also shows the Observatory room from the saved profile');
   check(/scene-room-royal-3d\.jpg/.test(pg.html), 'the page carries the Royal Suite room scene');
-  check(/decor-lux-goldenbear\.jpg/.test(pg.html), 'the page renders the Golden Bear Statue on the graded Midnight theme');
-  check(/decor-lux-marblehearth\.jpg/.test(pg.html), 'the page renders the Marble Hearth on the graded Midnight theme');
+  check(/cutouts\/decor-lux-goldenbear\.png/.test(pg.html), 'the page renders the Golden Bear Statue on the graded Midnight theme');
+  check(/cutouts\/decor-lux-marblehearth\.png/.test(pg.html), 'the page renders the Marble Hearth on the graded Midnight theme');
   // A 3D-theme cave never shows placed decor — not even luxury pieces.
   await callHandle('lux3dUid12345', { method: 'POST', body: { action: 'claim', handle: 'lux3d_eats', id: 'lux3dshare1', name: 'Lux3d' } });
   await callHandle('lux3dUid12345', { method: 'POST', body: { action: 'publicPage', on: true } });
   pg = await view('lux3d_eats');
-  check(pg.status === 200 && !/decor-lux-goldenbear\.jpg/.test(pg.html) && !/decor-lux-marblehearth\.jpg/.test(pg.html),
+  check(pg.status === 200 && !/cutouts\/decor-lux-goldenbear\.png/.test(pg.html) && !/cutouts\/decor-lux-marblehearth\.png/.test(pg.html),
     'a 3D-theme cave hides the luxury decor instead of pasting it on the scene');
 
   // ── 2. App: buying luxury rooms and objects with points ──
@@ -204,7 +204,7 @@ const view = h => new Promise(resolve => {
   await p.waitForTimeout(300);
   await p.evaluate(() => { closeCaveShop(); openHandleSettings(); });
   await p.waitForFunction(() => !!document.querySelector('#cave-room-tabs .cave-room-tab'));
-  check(await p.evaluate(() => document.querySelector('#cave-setup-preview')?.innerHTML.includes('decor-lux-goldenbear.jpg')),
+  check(await p.evaluate(() => document.querySelector('#cave-setup-preview')?.innerHTML.includes('cutouts/decor-lux-goldenbear.png')),
     'the statue shows in the preview on the graded Midnight theme');
   // Luxury room tabs: switch the preview to the Observatory.
   const tabsText = await p.locator('#cave-room-tabs').innerText();
@@ -224,7 +224,7 @@ const view = h => new Promise(resolve => {
   // Switch the cave to the Forest 3D scene: the placed statue disappears.
   await p.evaluate(() => { saveCave({ theme: 'forest', decor: ['goldenbear'], furniture: [] }); renderCaveSetup(); });
   await p.waitForTimeout(300);
-  check(await p.evaluate(() => !document.querySelector('#cave-setup-preview')?.innerHTML.includes('decor-lux-goldenbear.jpg')),
+  check(await p.evaluate(() => !document.querySelector('#cave-setup-preview')?.innerHTML.includes('cutouts/decor-lux-goldenbear.png')),
     'the statue is hidden in the preview on the Forest 3D scene');
   // The View button in the shop walks straight into the Observatory.
   await p.evaluate(() => { openCaveShop(); });

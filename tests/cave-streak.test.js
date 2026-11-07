@@ -87,7 +87,7 @@ const spot = i => ({
   // Day 7 again when you already own every base decor: just the points.
   await p.evaluate(() => {
     const prof = loadUserProfile() || {};
-    saveUserProfile({ ...prof, caveOwnedDecor: ['lantern', 'honeypot', 'picnic', 'mushroom', 'campfire', 'crystal'] });
+    saveUserProfile({ ...prof, caveOwnedDecor: Object.keys(CAVE_SHOP_DECOR).filter(id => !CAVE_SHOP_DECOR[id].grizzly && !CAVE_SHOP_DECOR[id].luxury) });
   });
   await setDates(13, 1);
   const ownedFull = await p.evaluate(() => [...(loadUserProfile()?.caveOwnedDecor || [])]);

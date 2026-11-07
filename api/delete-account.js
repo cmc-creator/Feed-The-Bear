@@ -17,7 +17,7 @@
    ════════════════════════════════════════════════════════════ */
 
 const { createAdminGetter  } = require('./_firebase');
-const getAdmin = createAdminGetter(require('firebase-admin'));
+const getAdmin = createAdminGetter(require('./_admin'));
 async function cancelStripe (customerId) {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key || !customerId) return;

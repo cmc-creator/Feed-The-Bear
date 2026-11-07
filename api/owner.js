@@ -23,7 +23,7 @@
    A VIP who also pays keeps Grizzly through the subscription when it ends.
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const admin = require('./_admin');
 const { createAdminGetter  } = require('./_firebase');
 const getAdmin = createAdminGetter(admin);
 const Stripe = require('stripe');

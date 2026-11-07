@@ -2796,10 +2796,13 @@ body.celebrate-glow::before {
 .cave-preview-decor-img.decor-mushroom { left: 3%; bottom: 1%; width: 12%; aspect-ratio: 1; z-index: 3; }
 .cave-preview-decor-img.decor-picnic { left: 72%; bottom: 1%; width: 22%; height: 14%; z-index: 3; }
 .cave-preview-decor-img.decor-rug { left: 18%; bottom: 0; width: 64%; height: 11%; z-index: 0; }
-.cave-preview-decor-img.decor-lux-candelabra { right: 16%; bottom: 3%; width: 14%; aspect-ratio: 1; z-index: 3; }
-.cave-preview-decor-img.decor-lux-goldenbear { left: 2%; bottom: 18%; width: 14%; aspect-ratio: 1; z-index: 2; }
-.cave-preview-decor-img.decor-lux-jeweledrug { left: 20%; bottom: 0; width: 60%; height: 12%; z-index: 0; }
-.cave-preview-decor-img.decor-lux-marblehearth { left: 2%; bottom: 6%; width: 28%; aspect-ratio: 1; z-index: 1; }
+.cave-preview-decor-img.decor-goldenbear { left: 30%; bottom: 6%; width: 16%; aspect-ratio: 1; z-index: 2; }
+.cave-preview-decor-img.decor-marblehearth { left: 2%; bottom: 6%; width: 28%; aspect-ratio: 1; z-index: 1; }
+.cave-preview-decor-img.decor-candelabra { right: 16%; bottom: 3%; width: 14%; aspect-ratio: 1; z-index: 3; }
+.cave-preview-decor-img.decor-jeweledrug { left: 20%; bottom: 0; width: 60%; height: 12%; z-index: 0; }
+.cave-preview-decor-img.decor-christmastree { right: 4%; bottom: 8%; width: 30%; aspect-ratio: 3 / 4; z-index: 1; }
+.cave-preview-decor-img.decor-gifts { right: 30%; bottom: 3%; width: 18%; aspect-ratio: 4 / 3; z-index: 3; }
+.cave-preview-decor-img.decor-snowman { left: 14%; bottom: 5%; width: 18%; aspect-ratio: 3 / 4; z-index: 2; }
 .cave-preview-decor-img.furn-couch { left: 35%; bottom: 4%; width: 28%; aspect-ratio: 4 / 3; z-index: 2; }
 .cave-preview-decor-img.furn-bed { right: 2%; bottom: 4%; width: 28%; aspect-ratio: 4 / 3; z-index: 2; }
 .cave-preview-decor-img.furn-table { left: 40%; bottom: 1%; width: 20%; aspect-ratio: 4 / 3; z-index: 3; }
@@ -3704,6 +3707,7 @@ body.bulk-mode .card-checkbox { display: flex; }
 .onboarding-card {
   background: var(--surface); border-radius: 24px;
   padding: 48px 40px 32px; max-width: 420px; width: 100%;
+  min-width: 0; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; overflow-wrap: anywhere;
   text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 1px var(--border);
   animation: slide-up .3s cubic-bezier(.34,1.56,.64,1);
 }
@@ -3721,8 +3725,9 @@ body.bulk-mode .card-checkbox { display: flex; }
 }
 .onboarding-card h2 { font-size: 1.35rem; font-weight: 800; color: var(--text); margin-bottom: 12px; }
 .onboarding-card p { font-size: .92rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 28px; }
-.onboarding-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
-.onboarding-dots { display: flex; gap: 6px; }
+.onboarding-card #onboarding-progress { margin-bottom: 8px; font-size: .75rem; }
+.onboarding-footer { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 4px; }
+.onboarding-dots { display: flex; flex-wrap: wrap; gap: 6px; }
 .onboarding-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: background .2s, transform .2s; }
 .onboarding-dot.active { background: var(--primary); transform: scale(1.4); }
 .onboarding-skip { background: none; border: none; color: var(--text-dim); font-size: .8rem; cursor: pointer; padding: 4px 8px; font-family: inherit; }

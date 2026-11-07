@@ -65,7 +65,7 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   // own theme scene, not the generic app card, so a shared cave link
   // looks like the cave it opens. Her cave here is the default cozy.
   check(/og:image" content="https:\/\/www\.feed-the-bear\.com\/assets\/caves\/scene-cozy-3d\.jpg"/.test(pg.html) && /twitter:image" content="https:\/\/www\.feed-the-bear\.com\/assets\/caves\/scene-cozy-3d\.jpg"/.test(pg.html), 'the link preview shows the cave scene, not the generic app card');
-  check(/og:image:width" content="1920"/.test(pg.html) && /og:image:height" content="1280"/.test(pg.html), 'and the preview size tags tell the truth about the scene photo');
+  check(/og:image:width" content="1280"/.test(pg.html) && /og:image:height" content="853"/.test(pg.html), 'and the preview size tags tell the truth about the scene photo');
   // A share button on the cave itself: the owner shares her page from
   // the page instead of hunting for the link, and a visitor can pass it
   // on - the share sheet where the device offers one, a copied link
@@ -79,13 +79,12 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   check(data.id === 'connieshare01' && data.picks.length === 2 && data.picks[0].g[0] === 'Birria quesatacos', 'and carries her spots, so the new member can add them');
   // The follow also sits at the top now, right under the header and
   // before her first spot: the bottom of a long cave is too late to
-  // ask. Same join link as the bottom bar, her first name on it, and
-  // a gold glow that breathes - resting still for reduced motion.
+  // ask. Same join link as the bottom bar, with her first name on it.
   const followTop = pg.html.match(/<a class="follow-top-btn" href="([^"]+)">Follow ([^<]+)<\/a>/);
   check(!!followTop && followTop[1] === join, 'the top follow button carries the same join link as the bottom bar');
   check(!!followTop && followTop[2] === 'Connie', 'and it says Follow with her first name only');
-  check(pg.html.indexOf('class="follow-top"') > pg.html.indexOf('</header>') && pg.html.indexOf('class="follow-top"') < pg.html.indexOf('Tacos Chiwas'), 'sitting under the header, above her first spot');
-  check(/@keyframes follow-glow/.test(pg.html) && /prefers-reduced-motion: reduce\) \{ \.follow-top-btn \{ animation: none; \} \}/.test(pg.html), 'with a glow that breathes, and rests still for reduced motion');
+  check(pg.html.indexOf('class="follow-top"') > pg.html.indexOf('</header>') && pg.html.indexOf('class="follow-top"') < pg.html.indexOf('id="where-i-ate"'), 'sitting under the header, above her first spot');
+  check(/\.follow-top-btn \{[^}]*linear-gradient/.test(pg.html) && !/\.follow-top-btn \{[^}]*animation/.test(pg.html), 'as a solid gold button that stays still');
   await view('connie_eats');
   r = await call('connieUid12345', { query: { mine: '1' } });
   check(r.data.public === true && r.data.views === 2, `she sees her visits (${r.data.views})`);
@@ -292,7 +291,8 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
     const ctx = await browser.newContext();
     const cp = await ctx.newPage();
     if (uid) await cp.addInitScript(v => localStorage.setItem('ftb_data_owner_v1', v), uid);
-    await cp.goto(`${BASE}/app.html`);
+    // A plain page: the app itself clears the owner when nobody is signed in.
+    await cp.goto(`${BASE}/privacy.html`);
     await cp.evaluate(html => { document.open(); document.write(html); document.close(); }, pg2.html);
     await cp.waitForTimeout(300);
     const rows = await cp.evaluate(() => [...document.querySelectorAll('.owner-add-row')].map(r => ({ visible: r.style.display !== 'none', href: r.querySelector('a')?.getAttribute('href') || '', text: r.textContent.trim() })));
