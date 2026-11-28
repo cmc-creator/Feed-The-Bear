@@ -47,7 +47,7 @@ window.Cub = (() => {
   }
 
   // A post on social media: the server reads its caption to find the restaurant.
-  const SOCIAL_LINK = /https?:\/\/(?:[\w-]+\.)*(?:tiktok\.com|instagram\.com|youtube\.com|youtu\.be|facebook\.com|fb\.watch|x\.com|twitter\.com|threads\.net|yelp\.com)\/\S*/i;
+  const SOCIAL_LINK = /https?:\/\/(?:[\w-]+\.)*(?:tiktok\.com|instagram\.com|youtube\.com|youtu\.be|facebook\.com|fb\.watch|x\.com|twitter\.com|threads\.net|threads\.com|yelp\.com)\/\S*/i;
   const isSocialLink = text => SOCIAL_LINK.test(String(text || ''));
 
   // Pull a place name (and coordinates if present) out of a Google Maps link.
@@ -206,15 +206,31 @@ window.Cub = (() => {
       const dish = data.guess?.dish || '';
       suggestions = (data.places || []).slice(0, 3).map(pl => ({
         name: pl.name, address: pl.address || '', lat: Number(pl.lat), lng: Number(pl.lng), website: pl.website || '',
+        // Carry the whole place through to the saved spot, like a Google
+        // pick does: the map link, the place id and the rating were being
+        // dropped here, so a spot saved from a post started unlinked.
+        mapsUrl: pl.mapsUrl || '', placeId: pl.placeId || '', rating: pl.rating || 0, reviews: pl.reviews || 0,
         cuisine: guessCuisine(pl.name, '', pl.type), dish, source: 'social',
         // Keep the post itself: it shows as a TikTok/Instagram link on the spot.
         sourceUrl: (String(text).match(SOCIAL_LINK) || [''])[0],
         dist: Number.isFinite(s.userLat) && Number.isFinite(Number(pl.lat)) ? app().haversine(s.userLat, s.userLng, Number(pl.lat), Number(pl.lng)) : undefined,
       }));
       if (!suggestions.length) {
+        // The server may still have read a name out of the post even when it
+        // couldn't pin it on the map: put that name in the box and let the
+        // ordinary place search take over, instead of a dead end. And keep
+        // the pasted link in the box on a plain failure, so it isn't lost.
+        const guessed = String(data.guess?.name || '').trim();
+        if (guessed) {
+          box.innerHTML = `<div class="qa-hint">${esc(`I couldn't pin it on the map, but that post is about ${guessed} - searching that name now.`)}</div>`;
+          say(`That post is about ${guessed}. Let me look it up by name.`);
+          const input = sheet.querySelector('.qa-input');
+          input.value = guessed;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          return;
+        }
         box.innerHTML = `<div class="qa-hint">${esc(data.error || 'We could not tell which restaurant that is. Try typing its name.')}</div>`;
         say("Hmm, I couldn't spot the restaurant in that one. Type its name?");
-        sheet.querySelector('.qa-input').value = '';
         return;
       }
       box.innerHTML = suggestions.map(suggestionHtml).join('');
@@ -315,7 +331,9 @@ window.Cub = (() => {
     const r = {
       id: a.uid(), name: pick.name.slice(0, 80), cuisine, priceRange: pick.priceRange || 0,
       address: pick.address || '', lat: Number.isFinite(pick.lat) ? pick.lat : null, lng: Number.isFinite(pick.lng) ? pick.lng : null,
-      website: pick.website || '', photo: '', googleRating: pick.rating || 0, googleReviews: pick.reviews || 0,
+      website: pick.website || '', mapsUrl: pick.mapsUrl || '', placeId: pick.placeId || '',
+      placeChecked: !!pick.placeId, placeSuggest: null,
+      photo: '', googleRating: pick.rating || 0, googleReviews: pick.reviews || 0,
       myRating: status === 'visited' ? stars : 0, notes: sheet.querySelector('.qa-notes').value.trim() || pick.notes || '', tags: pick.tags || [],
       collectionId: null, priority: '', status, dateAdded: today,
       links: pick.sourceUrl ? [{ url: pick.sourceUrl.slice(0, 500), added: today }] : [],

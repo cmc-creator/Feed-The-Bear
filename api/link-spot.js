@@ -14,14 +14,24 @@ const { overLimit } = require('./_limit');
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 
 // Only these sites are fetched, so the function can't be pointed at anything else.
-const PAGE_HOSTS = ['tiktok.com', 'instagram.com', 'youtube.com', 'youtu.be', 'facebook.com', 'fb.watch', 'x.com', 'twitter.com', 'yelp.com', 'threads.net'];
+const PAGE_HOSTS = ['tiktok.com', 'instagram.com', 'youtube.com', 'youtu.be', 'facebook.com', 'fb.watch', 'x.com', 'twitter.com', 'yelp.com', 'threads.net', 'threads.com'];
 // TikTok's oEmbed stopped returning captions, so TikTok is read from the
-// video page instead (tiktokPost below).
+// video page instead (tiktokPost below). X and Threads have public oEmbed
+// endpoints that hand back the post text without any key; Instagram and
+// Facebook gate theirs behind a Meta app token, so those two are read from
+// the page's share tags instead (captionFor below).
 const OEMBED = {
   'youtube.com': u => `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(u)}`,
   'youtu.be': u => `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(u)}`,
+  'x.com': u => `https://publish.twitter.com/oembed?format=json&url=${encodeURIComponent(u)}`,
+  'twitter.com': u => `https://publish.twitter.com/oembed?format=json&url=${encodeURIComponent(u)}`,
+  'threads.net': u => `https://www.threads.net/api/oembed?url=${encodeURIComponent(u)}`,
+  'threads.com': u => `https://www.threads.net/api/oembed?url=${encodeURIComponent(u)}`,
 };
-const FIELDS = 'places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.googleMapsUri,places.websiteUri,places.primaryType';
+const FIELDS = 'places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.googleMapsUri,places.websiteUri,places.primaryType';
+
+// oEmbed answers for X/Threads carry the post words inside an HTML blob.
+const htmlText = h => decode(String(h || '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 
 // Rate limits live in the database, so they hold across server restarts (_limit.js).
 
@@ -47,6 +57,9 @@ function metaTag (html, prop) {
 }
 
 const UA = 'Mozilla/5.0 (compatible; FeedTheBear/1.0; +https://www.feed-the-bear.com)';
+// Share tags are served to browsers; an obvious bot string gets a login
+// wall from Instagram/Facebook instead of the post's og tags.
+const PAGE_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 const TIKTOK_ID_RE = /\/(?:video|photo)\/(\d{8,25})/;
 
 // A TikTok share is usually a short link (vm.tiktok.com/…, tiktok.com/t/…)
@@ -104,7 +117,7 @@ async function captionFor (link) {
       const r = await timedFetch(OEMBED[host](link));
       if (r.ok) {
         const j = await r.json();
-        parts.push(j.title, j.author_name);
+        parts.push(j.title, j.author_name, htmlText(j.html));
       }
     }
   } catch { /* fall back to the page */ }
@@ -115,7 +128,7 @@ async function captionFor (link) {
       let r = null;
       for (let hop = 0; hop < 4; hop++) {
         if (!/^https:\/\//.test(url) || !allowedHost(hostOf(url))) { r = null; break; }
-        r = await timedFetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'en' }, redirect: 'manual' });
+        r = await timedFetch(url, { headers: { 'User-Agent': PAGE_UA, 'Accept-Language': 'en' }, redirect: 'manual' });
         const next = r.status >= 300 && r.status < 400 ? r.headers.get('location') : '';
         if (!next) break;
         url = new URL(next, url).toString();
@@ -128,6 +141,19 @@ async function captionFor (link) {
     } catch { /* nothing readable */ }
   }
   return [...new Set(parts.filter(Boolean).map(s => String(s).trim()))].join('\n').slice(0, 1500);
+}
+
+// Some links carry the place in the address itself - above all Yelp, whose
+// pages refuse to be read but whose links are /biz/<name-city>. Post ids
+// (/p/…, /reel/…, /video/…) say nothing and are skipped.
+function slugText (link) {
+  try {
+    const segs = new URL(link).pathname.split('/').map(s => { try { return decodeURIComponent(s); } catch { return s; } })
+      .filter(s => /[a-z]/i.test(s) && !/^(video|photo|reel|reels|p|watch|share|biz|status)$/i.test(s));
+    const seg = segs.sort((a, b) => b.replace(/[^a-z]/gi, '').length - a.replace(/[^a-z]/gi, '').length)[0] || '';
+    const words = seg.replace(/[-_+]+/g, ' ').replace(/\b\d+\b/g, ' ').replace(/\s+/g, ' ').trim();
+    return words.replace(/[^a-z ]/gi, '').trim().length >= 4 ? words.slice(0, 100) : '';
+  } catch { return ''; }
 }
 
 async function guessRestaurant (text) {
@@ -176,6 +202,7 @@ async function findPlaces (query, lat, lng) {
     });
     if (!r.ok) return [];
     return ((await r.json()).places || []).map(p => ({
+      placeId: p.id || '',
       name: p.displayName?.text || '',
       address: p.formattedAddress || '',
       lat: p.location?.latitude ?? null,
@@ -209,7 +236,10 @@ module.exports = async function handler (req, res) {
   const caption = tiktok?.text || (link ? await captionFor(link) : '');
   // The TikTok app's share text ("Check out this video…") says nothing useful.
   const words = tiktok?.text ? typed.replace(/check out .{0,60}?(video|tiktok)!?|#tiktok/gi, '').trim() : typed;
-  const text = [words, caption].filter(Boolean).join('\n');
+  // When the post itself can't be read, the link's own words are the last
+  // clue (a Yelp /biz/<name-city> link names the place outright).
+  const slug = link ? slugText(link) : '';
+  const text = [words, caption, slug].filter(Boolean).join('\n');
   // A location-tagged TikTok names the place outright, so Places and Gemini
   // (just for the dish) run side by side; otherwise Gemini's guess is searched,
   // and without one, plain typed text is searched as-is. But a tag is not
@@ -225,10 +255,21 @@ module.exports = async function handler (req, res) {
   } else {
     guess = await guessRestaurant(text);
     const city = guess?.city || (areaPoi ? (poi.city || poi.name) : '');
-    places = await findPlaces(guess?.name ? [guess.name, city].filter(Boolean).join(', ') : (link ? '' : typed), lat, lng);
-    // The name alone can match an area instead of the venue; say "restaurant".
-    if (!places.length && guess?.name) {
-      places = await findPlaces([`${guess.name} restaurant`, city].filter(Boolean).join(', '), lat, lng);
+    // Keep trying while there's a clue left: name with the city, name with
+    // "restaurant" (the name alone can match an area instead of the venue),
+    // the name on its own (a wrong or missing city sinks the first two),
+    // then the dish with the city, then whatever words we actually have -
+    // the typed text, or the link's own slug when the post couldn't be read.
+    const tries = [];
+    if (guess?.name) {
+      tries.push([guess.name, city].filter(Boolean).join(', '), [`${guess.name} restaurant`, city].filter(Boolean).join(', '), guess.name);
+    }
+    if (guess?.dish && city) tries.push(`${guess.dish} ${city}`);
+    if (!guess?.name) tries.push(typed, slug);
+    places = [];
+    for (const qy of [...new Set(tries.map(s => String(s || '').trim()).filter(Boolean))]) {
+      places = await findPlaces(qy, lat, lng);
+      if (places.length) break;
     }
   }
 
@@ -237,6 +278,7 @@ module.exports = async function handler (req, res) {
   console.log('[FTB] link-spot ' + JSON.stringify({
     host: link ? allowedHost(hostOf(link)) : '',
     caption: caption.length,
+    slug: slug || '',
     poi: poi?.name || '',
     poiKind: poi?.kind || '',
     guess: guess?.name || '',
@@ -248,7 +290,9 @@ module.exports = async function handler (req, res) {
     caption: caption.slice(0, 300),
     guess,
     places,
-    error: places.length ? '' : (link && !caption ? 'We could not read that post. Try typing the restaurant name instead.' : 'We could not tell which restaurant that is. Try typing its name.'),
+    error: places.length ? '' : (guess?.name
+      ? `We found the name ${guess.name}, but could not pin it on the map. Try typing its name.`
+      : (link && !caption && !slug ? 'We could not read that post. Try typing the restaurant name instead.' : 'We could not tell which restaurant that is. Try typing its name.')),
   });
 };
 module.exports.tiktokPost = tiktokPost; // tests

@@ -13,11 +13,12 @@ const TIKTOK = 'https://www.tiktok.com/@phxeats/video/7312345678901234567';
     const q = new URL(r.request().url()).searchParams.get('q');
     asked.push(q);
     if (/nothing/.test(q)) return r.fulfill({ json: { places: [], guess: null, error: 'We could not tell which restaurant that is. Try typing its name.' } });
+    if (/unpinned/.test(q)) return r.fulfill({ json: { places: [], guess: { name: 'Tacos Chiwas', city: 'Phoenix', dish: '' }, error: 'We found the name Tacos Chiwas, but could not pin it on the map. Try typing its name.' } });
     return r.fulfill({ json: {
       caption: 'The best birria in Phoenix', guess: { name: 'Tacos Chiwas', city: 'Phoenix', dish: 'Birria tacos' },
       places: [
-        { name: 'Tacos Chiwas', address: '1923 E McDowell Rd, Phoenix, AZ', lat: 33.4655, lng: -112.0397, rating: 4.6, type: 'mexican_restaurant' },
-        { name: 'Tacos Chiwas Chandler', address: '1 S Arizona Ave, Chandler, AZ', lat: 33.30, lng: -111.84, rating: 4.5, type: 'mexican_restaurant' },
+        { name: 'Tacos Chiwas', address: '1923 E McDowell Rd, Phoenix, AZ', lat: 33.4655, lng: -112.0397, rating: 4.6, type: 'mexican_restaurant', mapsUrl: 'https://maps.google.com/?cid=1', placeId: 'pid-1' },
+        { name: 'Tacos Chiwas Chandler', address: '1 S Arizona Ave, Chandler, AZ', lat: 33.30, lng: -111.84, rating: 4.5, type: 'mexican_restaurant', mapsUrl: 'https://maps.google.com/?cid=9', placeId: 'pid-9' },
       ],
     } });
   });
@@ -37,9 +38,11 @@ const TIKTOK = 'https://www.tiktok.com/@phxeats/video/7312345678901234567';
   await p.click('.qa-save');
   const saved = await p.evaluate(() => {
     const r = state.restaurants.find(x => x.name === 'Tacos Chiwas');
-    return r && { status: r.status, lat: r.lat, address: r.address, crave: (r.dishes || []).find(d => d.verdict === 'want')?.name };
+    return r && { status: r.status, lat: r.lat, address: r.address, mapsUrl: r.mapsUrl, placeId: r.placeId, placeChecked: r.placeChecked, rating: r.googleRating, crave: (r.dishes || []).find(d => d.verdict === 'want')?.name };
   });
   check(saved?.status === 'want-to-try' && saved.lat === 33.4655 && /McDowell/.test(saved.address), 'saved with its address and map pin');
+  check(saved?.mapsUrl === 'https://maps.google.com/?cid=1' && saved?.placeId === 'pid-1' && saved?.placeChecked === true, `saved linked to the place itself, not just a pin (mapsUrl: ${saved?.mapsUrl}, placeId: ${saved?.placeId}, checked: ${saved?.placeChecked})`);
+  check(saved?.rating === 4.6, `the place's rating comes along too (${saved?.rating})`);
   check(saved?.crave === 'Birria tacos', 'the dish is on the Crave List');
 
   // A post with no restaurant in it says so.
@@ -47,6 +50,15 @@ const TIKTOK = 'https://www.tiktok.com/@phxeats/video/7312345678901234567';
   await p.fill('.qa-input', 'https://www.instagram.com/p/nothing123/');
   await p.waitForTimeout(800);
   check(/could not tell which restaurant/.test(await p.locator('.qa-suggs').innerText()), 'a post without a restaurant asks for the name');
+  check((await p.locator('.qa-input').inputValue()) === 'https://www.instagram.com/p/nothing123/', 'the pasted link stays in the box on a failure, so it is not lost');
+  await p.evaluate(() => window.Cub.close());
+
+  // A post whose name was read but not pinned: the name is handed to the
+  // ordinary place search instead of ending at an error.
+  await p.evaluate(() => window.Cub.openAdd());
+  await p.fill('.qa-input', 'https://www.instagram.com/p/unpinned1/');
+  await p.waitForFunction(() => document.querySelector('.qa-input')?.value === 'Tacos Chiwas', null, { timeout: 12000 }).catch(() => {});
+  check((await p.locator('.qa-input').inputValue()) === 'Tacos Chiwas', 'a name read from the post but not pinned is handed to the name search, not a dead end');
   await p.evaluate(() => window.Cub.close());
 
   // ── Shared from the TikTok app (Android share sheet → app.html?text=…) ──
