@@ -15,6 +15,7 @@
  */
 
 let currentGallery = [];
+let currentGallerySpot = null;
 let currentIndex = 0;
 let zoomLevel = 1;
 let isDragging = false;
@@ -26,11 +27,12 @@ let startY = 0;
 /**
  * Open fullscreen photo gallery
  */
-function openPhotoGallery(photos, startIndex = 0) {
+function openPhotoGallery(photos, startIndex = 0, spot = null) {
   if (!photos || !photos.length) return;
 
   currentGallery = photos;
   currentIndex = startIndex;
+  currentGallerySpot = spot || null;
   zoomLevel = 1;
 
   const overlay = document.getElementById('photo-gallery-overlay');
@@ -61,6 +63,7 @@ function closePhotoGallery() {
 
   zoomLevel = 1;
   currentGallery = [];
+  currentGallerySpot = null;
   currentIndex = 0;
 }
 
@@ -309,11 +312,13 @@ async function shareCurrentPhoto() {
   const photo = currentGallery[currentIndex];
   const url = photo.url || photo;
 
+  const mapsLink = currentGallerySpot && typeof spotMapsLink === 'function' ? spotMapsLink(currentGallerySpot) : '';
+
   if (navigator.share) {
     try {
       await navigator.share({
         title: 'Check out this restaurant!',
-        text: 'Found on Feed The Bear',
+        text: mapsLink ? `Found on Feed The Bear\n${mapsLink}` : 'Found on Feed The Bear',
         url: url
       });
 

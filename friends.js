@@ -1682,7 +1682,8 @@ function offerShareMeal ({ r, dish = '', verdict = '', photo = '', video = '', n
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('in'));
   const hide = () => { el.classList.remove('in'); setTimeout(() => el.remove(), 300); };
-  const text = `${dish ? `${dish} at ${r.name}` : `${r.status === 'visited' ? rememberedVisit ? 'Been to' : 'Just ate at' : 'Want to try'} ${r.name}`}${verdict === 'again' ? ' - 10/10 would order again' : ''}. Saved with Feed The Bear https://www.feed-the-bear.com`;
+  const mapsLink = typeof spotMapsLink === 'function' ? spotMapsLink(r) : (r.mapsUrl || '');
+  const text = `${dish ? `${dish} at ${r.name}` : `${r.status === 'visited' ? rememberedVisit ? 'Been to' : 'Just ate at' : 'Want to try'} ${r.name}`}${verdict === 'again' ? ' - 10/10 would order again' : ''}.${mapsLink ? ` Find it on the map: ${mapsLink}.` : ''} Saved with Feed The Bear https://www.feed-the-bear.com`;
   const caption = el.querySelector('.sn-caption-text');
   caption.value = text;
   const error = message => { el.querySelector('.sn-error').textContent = message; };
