@@ -228,7 +228,18 @@ function saveCave (cave) {
   const profile = (typeof loadUserProfile === 'function' && loadUserProfile()) || { name: 'Foodie', avatar: DEFAULT_AVATAR, joinDate: new Date().toISOString() };
   if (typeof saveUserProfile === 'function') saveUserProfile({ ...profile, cave: next, caveLifetime: cavePoints().lifetime });
   // Friends see the new look: the live profile republishes (it dedupes itself).
-  if (state.settings.shareLive && typeof fbPublishFriendProfile === 'function') fbPublishFriendProfile();
+  // The public cave page reads ONLY that published doc, so a cave save has
+  // to publish whenever the page is on. The shareLive flag is per-device
+  // local state: on a fresh sign-in it is off even though the page is live
+  // (the cloud restore brings back the share id, not the flag), and then a
+  // save silently never reached the page — "Decorate my cave does nothing".
+  // Saving a cave is aimed at the public page, so when the page is on, turn
+  // live sharing on for this device (startSharingLive publishes) and the
+  // new look lands.
+  if (typeof fbPublishFriendProfile === 'function') {
+    if (state.settings.shareLive) fbPublishFriendProfile();
+    else if (_myPage?.public && typeof startSharingLive === 'function') startSharingLive();
+  }
   return next;
 }
 
