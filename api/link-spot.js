@@ -28,7 +28,7 @@ const OEMBED = {
   'threads.net': u => `https://www.threads.net/api/oembed?url=${encodeURIComponent(u)}`,
   'threads.com': u => `https://www.threads.net/api/oembed?url=${encodeURIComponent(u)}`,
 };
-const FIELDS = 'places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.googleMapsUri,places.websiteUri,places.primaryType';
+const FIELDS = 'places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.googleMapsUri,places.websiteUri,places.primaryType,places.businessStatus';
 
 // oEmbed answers for X/Threads carry the post words inside an HTML blob.
 const htmlText = h => decode(String(h || '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
@@ -210,9 +210,10 @@ async function findPlaces (query, lat, lng) {
       rating: Number(p.rating) || 0,
       reviews: Number(p.userRatingCount) || 0,
       type: p.primaryType || '',
+      businessStatus: p.businessStatus || '',
       mapsUrl: /^https:\/\//.test(p.googleMapsUri || '') ? p.googleMapsUri : '',
       website: /^https?:\/\//.test(p.websiteUri || '') ? p.websiteUri : '',
-    })).filter(p => p.name && isVenue(p));
+    })).filter(p => p.name && p.businessStatus !== 'CLOSED_PERMANENTLY' && isVenue(p));
   } catch { return []; }
 }
 
