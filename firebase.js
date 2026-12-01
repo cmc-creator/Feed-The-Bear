@@ -963,13 +963,7 @@ function initFirebaseAuth () {
     _sessionTask = handleFirebaseUser(user);
   }, err => {
     console.error('[FTB] Auth observer failed:', err);
-    // A first visit has no sign-in to restore and nothing backed up, so an
-    // auth storage hiccup (for example IndexedDB unavailable) is not a
-    // backup problem worth alarming them with. Only surface it when this
-    // phone has an account or a diary to lose.
-    let hasSpots = false;
-    try { hasSpots = (JSON.parse(localStorage.getItem('ftb_restaurants_v2') || '[]') || []).length > 0; } catch { /* private mode */ }
-    if (_lastAccount() || hasSpots) setBackupStatus('error', 'Could not restore your sign-in. Reload or sign in again.');
+    setBackupStatus('error', 'Could not restore your sign-in. Reload or sign in again.');
   });
 }
 
@@ -1053,6 +1047,10 @@ async function handleFirebaseUser (user) {
         window._ftbPlan = localStorage.getItem('ftb_uid_v1') === user.uid ? (localStorage.getItem('ftb_plan_v1') || 'free') : 'free';
       }
       if (typeof renderGrizzlyUi === 'function') renderGrizzlyUi();
+      // The plan just resolved: refresh the account surfaces now, not only
+      // after the (slower) data load below, so the badge never shows a
+      // stale plan next to surfaces that already use the resolved one.
+      updateAuthUI(user);
       FriendPings.start();
       // Paid, but this account doesn't show it (e.g. the account was re-created):
       // the server finds the subscription by your email and moves it here.
@@ -1210,7 +1208,7 @@ async function handleFirebaseUser (user) {
         showToast('Payment received!', 'Sign in to the account you upgraded to finish turning on Grizzly.', 'success');
         setTimeout(() => { if (isCurrent()) openAuthModal({ forUpgrade: true }); }, 400);
       } else if (_signInRequired()) {
-        if (!_authDismissed()) openAuthModal();
+        openAuthModal();
       } else if (_tryingFirst() && _gateOn()) {
         // A new phone (or a reinstall): sign in, or try it first.
         let seen = false;
@@ -1222,13 +1220,15 @@ async function handleFirebaseUser (user) {
   } catch (err) {
     if (!isCurrent()) return;
     console.error('[FTB] Account restore failed:', err);
+    // Never show a raw engine error (an IndexedDB "database connection is
+    // closing" string sat here as the banner text). The switching flag
+    // stays set on purpose after a failed switch (fail-closed, so no save
+    // can land in the wrong account's diary); Retry backup or a reload
+    // runs a clean switch that clears it, and a successful sync replaces
+    // this banner with the synced state.
     updateAuthUI(user);
-    // A signed-out visitor with no diary on this phone has nothing backed
-    // up, so a failure in the signed-out path is not a backup error.
-    if (user || hasOwnedData) {
-      setBackupStatus('error', window._ftbAccountSwitching ? err.message : 'Your local diary is available, but cloud backup could not be restored. Check your connection and retry.');
-      showToast('Backup needs attention', 'Your saved data has not been deleted. Use Retry backup when connected.', 'error');
-    }
+    setBackupStatus('error', 'Your local diary is available, but cloud backup could not be restored. Check your connection and retry.');
+    showToast('Backup needs attention', 'Your saved data has not been deleted. Use Retry backup when connected.', 'error');
   }
 }
 
@@ -1290,11 +1290,6 @@ function _signInRequired () {
   if (_auth?.currentUser) return false;
   return _gateOn() && !_tryingFirst();
 }
-// The visitor closed the required sign-in sheet to look around first:
-// don't keep reopening it for the rest of this visit.
-function _authDismissed () {
-  try { return !!sessionStorage.getItem('ftb_auth_dismissed'); } catch { return false; }
-}
 // Accounts are required on the site; the local test server skips it unless a test sets ftb_test_auth_gate.
 function _gateOn () {
   if (location.hostname !== '127.0.0.1') return true;
@@ -1318,7 +1313,7 @@ function _tryingFirst () {
 window.ftbAfterSave = function () {
   if (!window._ftbAuthReady || _auth?.currentUser) return;
   const overlay = document.getElementById('auth-overlay');
-  if (!_signInRequired() || _authDismissed() || !overlay?.classList.contains('hidden')) return;
+  if (!_signInRequired() || !overlay?.classList.contains('hidden')) return;
   if (typeof trackProductEvent === 'function') trackProductEvent('try_limit_signup');
   setTimeout(openAuthModal, 900);
 };
@@ -1332,10 +1327,10 @@ function _requiredAuthSub () {
   const by = typeof window.pendingInviteName === 'function' ? window.pendingInviteName() : '';
   if (by) {
     return `${by} invited you! Create your free account and you'll follow ${by} and see their favorite spots.`
-      + (invited ? ' You also get 14 days of Grizzly free.' : '');
+      + (invited ? ' You also get 30 days of Grizzly free.' : '');
   }
   if (_lastAccount()) return 'Welcome back! Sign in to see your spots.';
-  if (invited) return 'A friend invited you! Create your free account, then get 14 days of Grizzly free.';
+  if (invited) return 'A friend invited you! Create your free account, then get 30 days of Grizzly free.';
   if (hasSpots) return 'Create your free account to keep going. The spots on this phone come with you.';
   return 'Create your free account to start saving the places you want to eat.';
 }
@@ -1380,11 +1375,7 @@ function closeAuthModal () {
   // "Continue to my diary" — then the reminder is dismissed for this
   // sign-in (it shows again next time until they verify).
   if (window._ftbNeedsVerification && !window._ftbVerifyDismissed) return;
-  // Closing the required sheet without an account lets them look around
-  // first; it asks again on the next visit, not again in this one.
-  if (overlay?.classList.contains('auth-required') && !_auth?.currentUser) {
-    try { sessionStorage.setItem('ftb_auth_dismissed', '1'); } catch { /* private mode */ }
-  }
+  if (overlay?.classList.contains('auth-required') && _signInRequired()) return;
   overlay?.classList.remove('auth-required');
   overlay?.classList.add('hidden');
   maybeHideOverlay();
@@ -1671,10 +1662,10 @@ function _setUpgradePlan (period) {
 }
 
 // ─── FREE TRIAL & INVITES ─────────────────────────────────────
-// New members get 14 days free (the same 14 from a friend's invite link). The server
+// New members get 7 days free (30 from a friend's invite link). The server
 // decides who is eligible (api/create-checkout.js); signed out, we assume yes.
 const REF_KEY = 'ftb_ref_v1';
-let _trialOffer = { trial: true, days: 14 };
+let _trialOffer = { trial: true, days: 7 };
 
 function _inviteRef () {
   try { return localStorage.getItem(REF_KEY) || ''; } catch { return ''; }
@@ -1728,7 +1719,7 @@ function _captureInviteRef () {
   history.replaceState({}, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
   // The profile preview already says who invited them and about the free month.
   if (!window.location.hash.startsWith('#profile=')) {
-    setTimeout(() => showToast?.('A friend invited you!', 'You get 14 days of Grizzly free when you upgrade.', 'success'), 1500);
+    setTimeout(() => showToast?.('A friend invited you!', 'You get 30 days of Grizzly free when you upgrade.', 'success'), 1500);
   }
 }
 
@@ -1753,7 +1744,7 @@ function _renderTrialOffer () {
 async function _refreshTrialOffer () {
   const user = _auth?.currentUser;
   const ref = _inviteRef();
-  if (!user) { _trialOffer = { trial: true, days: 14 }; _renderTrialOffer(); return; }
+  if (!user) { _trialOffer = { trial: true, days: ref ? 30 : 7 }; _renderTrialOffer(); return; }
   try {
     const q = new URLSearchParams({ uid: user.uid, email: user.email || '', ref });
     const data = await (await fetch(`/api/create-checkout?${q}`)).json();
@@ -1772,7 +1763,7 @@ async function shareInvite () {
   if (!url) { openAuthModal(); return; }
   // Same link as Invite in Friends: your picks to follow plus the free month.
   if (typeof inviteFriend === 'function') { await inviteFriend({ ref: _auth.currentUser.uid }); return; }
-  const text = 'I track every restaurant I want to try with Feed The Bear. Join with my link and get 14 days of Grizzly free:';
+  const text = 'I track every restaurant I want to try with Feed The Bear. Join with my link and get 30 days of Grizzly free:';
   if (typeof trackProductEvent === 'function') trackProductEvent('invite_shared');
   try {
     if (navigator.share) { await navigator.share({ title: 'Feed The Bear', text, url }); return; }
@@ -1895,7 +1886,7 @@ async function openBilling () {
     // Say which account this is and why there's no bill, so a paid account
     // signed in under another email is easy to spot.
     const email = window._ftbUserEmail || 'this account';
-    const grizzly = window._ftbPlan === 'grizzly';
+    const grizzly = isPremium();
     const msg = grizzly && window._ftbRewardUntil ? `${email} has Grizzly as a free month from invites, so there's no bill to manage.`
       : grizzly && window._ftbTrialEnd ? `${email} is on a free Grizzly trial, so there's no bill yet.`
       : grizzly ? `${email} has Grizzly without a card on file, so there's no bill to manage.`
@@ -1980,9 +1971,12 @@ function updateAuthUI (user) {
     el('account-sync-badge').className   = 'account-sync-badge' + (synced ? ' badge-synced' : '');
   }
   if (el('account-plan-badge')) {
-    const plan = window._ftbPlan || 'free';
-    el('account-plan-badge').textContent = plan !== 'grizzly' ? 'Cub - Complimentary' : window._ftbRewardUntil ? 'Grizzly - free month' : 'Grizzly';
-    el('account-plan-badge').className   = 'account-plan-badge' + (plan === 'grizzly' ? ' badge-grizzly' : ' badge-cub');
+    // One resolver for every plan surface (badge, billing, upgrade pill):
+    // isPremium() reads the live plan with the on-device fallback, so the
+    // badge can never say Cub while billing says Grizzly (or vice versa).
+    const grizzly = isPremium();
+    el('account-plan-badge').textContent = !grizzly ? 'Cub - Complimentary' : window._ftbRewardUntil ? 'Grizzly - free month' : 'Grizzly';
+    el('account-plan-badge').className   = 'account-plan-badge' + (grizzly ? ' badge-grizzly' : ' badge-cub');
   }
   if (typeof renderGrizzlyUi === 'function') renderGrizzlyUi();
 }

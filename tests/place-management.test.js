@@ -214,8 +214,10 @@ async function say (page, text) {
 
     await closeAllDialogs(p);
     await p.evaluate(() => openDetailModal('old'));
-    p.once('dialog', d => d.accept());
     await p.click('#detail-delete-btn');
+    await p.waitForSelector('#confirm-overlay:not(.hidden)');
+    await p.click('#confirm-ok-btn');
+    await p.waitForTimeout(150);
     check(await p.evaluate(() => !state.restaurants.some(r => r.id === 'old')), 'Delete still removes a visited place');
     check(!p.errors.length, `no browser errors (${p.errors.join(' | ')})`);
 

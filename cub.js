@@ -47,7 +47,7 @@ window.Cub = (() => {
   }
 
   // A post on social media: the server reads its caption to find the restaurant.
-  const SOCIAL_LINK = /https?:\/\/(?:[\w-]+\.)*(?:tiktok\.com|instagram\.com|youtube\.com|youtu\.be|facebook\.com|fb\.watch|x\.com|twitter\.com|threads\.net|threads\.com|yelp\.com)\/\S*/i;
+  const SOCIAL_LINK = /https?:\/\/(?:[\w-]+\.)*(?:tiktok\.com|instagram\.com|youtube\.com|youtu\.be|facebook\.com|fb\.watch|x\.com|twitter\.com|threads\.net|yelp\.com)\/\S*/i;
   const isSocialLink = text => SOCIAL_LINK.test(String(text || ''));
 
   // Pull a place name (and coordinates if present) out of a Google Maps link.
@@ -206,31 +206,15 @@ window.Cub = (() => {
       const dish = data.guess?.dish || '';
       suggestions = (data.places || []).slice(0, 3).map(pl => ({
         name: pl.name, address: pl.address || '', lat: Number(pl.lat), lng: Number(pl.lng), website: pl.website || '',
-        // Carry the whole place through to the saved spot, like a Google
-        // pick does: the map link, the place id and the rating were being
-        // dropped here, so a spot saved from a post started unlinked.
-        mapsUrl: pl.mapsUrl || '', placeId: pl.placeId || '', rating: pl.rating || 0, reviews: pl.reviews || 0,
         cuisine: guessCuisine(pl.name, '', pl.type), dish, source: 'social',
         // Keep the post itself: it shows as a TikTok/Instagram link on the spot.
         sourceUrl: (String(text).match(SOCIAL_LINK) || [''])[0],
         dist: Number.isFinite(s.userLat) && Number.isFinite(Number(pl.lat)) ? app().haversine(s.userLat, s.userLng, Number(pl.lat), Number(pl.lng)) : undefined,
       }));
       if (!suggestions.length) {
-        // The server may still have read a name out of the post even when it
-        // couldn't pin it on the map: put that name in the box and let the
-        // ordinary place search take over, instead of a dead end. And keep
-        // the pasted link in the box on a plain failure, so it isn't lost.
-        const guessed = String(data.guess?.name || '').trim();
-        if (guessed) {
-          box.innerHTML = `<div class="qa-hint">${esc(`I couldn't pin it on the map, but that post is about ${guessed} - searching that name now.`)}</div>`;
-          say(`That post is about ${guessed}. Let me look it up by name.`);
-          const input = sheet.querySelector('.qa-input');
-          input.value = guessed;
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-          return;
-        }
         box.innerHTML = `<div class="qa-hint">${esc(data.error || 'We could not tell which restaurant that is. Try typing its name.')}</div>`;
         say("Hmm, I couldn't spot the restaurant in that one. Type its name?");
+        sheet.querySelector('.qa-input').value = '';
         return;
       }
       box.innerHTML = suggestions.map(suggestionHtml).join('');
@@ -281,8 +265,17 @@ window.Cub = (() => {
   }
 
   function syncSave () {
-    if (sheet) sheet.querySelector('.qa-save').disabled = !pick || !status || app().foodMediaBusy() || !!window._ftbAccountSwitching;
-    if (sheet) sheet.querySelector('.qa-save').textContent = status === 'visited' ? 'Save my visit' : 'Save place';
+    if (!sheet) return;
+    const busy = app().foodMediaBusy();
+    const switching = !!window._ftbAccountSwitching;
+    sheet.querySelector('.qa-save').disabled = !pick || !status || busy || switching;
+    sheet.querySelector('.qa-save').textContent = status === 'visited' ? 'Save my visit' : 'Save place';
+    // A disabled save must say why (it used to just sit greyed out, e.g. for
+    // a visited-before entry with no date picked).
+    const hint = sheet.querySelector('.qa-save-hint');
+    if (hint) hint.textContent = busy ? 'Adding your media... save unlocks when it finishes.'
+      : switching ? 'Your account is still loading... save unlocks in a moment.'
+      : 'Video: Grizzly, 15s; clips stay on this device.';
   }
 
   function setStars (n) {
@@ -317,7 +310,8 @@ window.Cub = (() => {
   function save () {
     if (!pick || !status) return;
     const a = app();
-    if (a.foodMediaBusy() || window._ftbAccountSwitching) { a.showToast('Please wait', 'Finish adding media before saving.', 'info'); return; }
+    if (a.foodMediaBusy()) { a.showToast('Please wait', 'Finish adding media before saving.', 'info'); return; }
+    if (window._ftbAccountSwitching) { a.showToast('Please wait', 'Your account is still loading. Give it a second, then save again.', 'info'); return; }
     const atLimit = typeof a.isPremium === 'function' && !a.isPremium() && state.restaurants.length >= FREE_RESTAURANT_LIMIT;
     const today = a.iso();
     const visitDate = visitChoice === 'visited-before' ? sheet.querySelector('.qa-visit-date').value : today;
@@ -331,9 +325,7 @@ window.Cub = (() => {
     const r = {
       id: a.uid(), name: pick.name.slice(0, 80), cuisine, priceRange: pick.priceRange || 0,
       address: pick.address || '', lat: Number.isFinite(pick.lat) ? pick.lat : null, lng: Number.isFinite(pick.lng) ? pick.lng : null,
-      website: pick.website || '', mapsUrl: pick.mapsUrl || '', placeId: pick.placeId || '',
-      placeChecked: !!pick.placeId, placeSuggest: null,
-      photo: '', googleRating: pick.rating || 0, googleReviews: pick.reviews || 0,
+      website: pick.website || '', photo: '', googleRating: pick.rating || 0, googleReviews: pick.reviews || 0,
       myRating: status === 'visited' ? stars : 0, notes: sheet.querySelector('.qa-notes').value.trim() || pick.notes || '', tags: pick.tags || [],
       collectionId: null, priority: '', status, dateAdded: today,
       links: pick.sourceUrl ? [{ url: pick.sourceUrl.slice(0, 500), added: today }] : [],
@@ -354,6 +346,14 @@ window.Cub = (() => {
     state.restaurants.unshift(r);
     if (dish) a.upsertDish(r, { name: dish, verdict: status === 'visited' ? (verdict || (stars >= 4 ? 'again' : stars && stars <= 2 ? 'skip' : 'ok')) : 'want', media: attachments, date: status === 'visited' ? visitDate : today });
     else a.saveData();
+    // Cave points are derived from the saved list, so a spot whose save did
+    // not actually persist must not stay on it: no points for a failed save.
+    if (a.saveData() === false) {
+      state.restaurants = state.restaurants.filter(x => x.id !== r.id);
+      a.renderAll();
+      a.showToast('Could not save', 'Your account is still loading. Give it a second, then save again.', 'error');
+      return;
+    }
     if (!Number.isFinite(r.lat) && r.address && typeof a.geocodeAddress === 'function') a.geocodeAddress(r.id, r.address);
     a.renderAll();
     track('quick_add_saved', { status, source: pick.source, stars, hasDish: !!dish, hasPhoto: !!photo });
@@ -380,6 +380,8 @@ window.Cub = (() => {
       sourceUrl: p.sourceUrl || '',
     });
     app().setFormMedia(attachments);
+    const formDish = document.getElementById('form-dish');
+    if (formDish) formDish.value = sheet.querySelector('.qa-dish').value.trim();
     document.getElementById('form-notes').value = sheet.querySelector('.qa-notes').value.trim() || p.notes || '';
     document.getElementById('form-price').value = p.priceRange || '';
     document.getElementById('form-tags').value = (p.tags || []).join(', ');
@@ -661,7 +663,7 @@ window.Cub = (() => {
     try { by = localStorage.getItem('ftb_invited_by_v1') || ''; ref = localStorage.getItem('ftb_ref_v1') || ''; } catch { /* private mode */ }
     if (!by && !ref) return body;
     const who = by || 'A friend';
-    return `${who} invited you!${ref ? ' You get 14 days of Grizzly free when you upgrade.' : ''} ${body}`;
+    return `${who} invited you!${ref ? ' You get 30 days of Grizzly free when you upgrade.' : ''} ${body}`;
   }
 
   function showWelcomeStep (i) {

@@ -1189,13 +1189,6 @@ button:focus-visible,
   padding: 20px;
   overflow-y: auto;
 }
-/* Stacking ladder for the cave flow: the cave setup opens on top of other
-   panels (the Foodie Friends panel carries the "Decorate my cave" button),
-   and the Cave Shop opens on top of the setup. At the shared z-index 200
-   the later overlay in the page won, so the setup opened hidden behind
-   the friends panel and the tap looked dead. */
-#handle-overlay { z-index: 250; }
-#cave-shop-overlay { z-index: 260; }
 .modal-card {
   background:
     radial-gradient(150% 110% at 100% 0%, rgba(109,143,84,.13), transparent 48%),
@@ -1210,6 +1203,9 @@ button:focus-visible,
   overflow-y: auto;
 }
 #upgrade-overlay { z-index: 600; }
+#confirm-overlay { z-index: 1200; }
+.confirm-card { max-width: 380px; }
+.confirm-card #confirm-message { margin: 8px 0 4px; }
 @keyframes modal-in {
   from { opacity: 0; transform: scale(.96) translateY(12px); }
   to   { opacity: 1; transform: scale(1) translateY(0); }
@@ -6250,7 +6246,7 @@ body.light-mode .today-vibe-pill {
 
 /* "Share this meal?" right after logging one */
 .share-nudge {
-  position: fixed; left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 180;
+  position: fixed; left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 9000;
   display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px;
   background: var(--surface); border: 1px solid rgba(var(--primary-rgb), .45); box-shadow: 0 12px 30px rgba(0,0,0,.35);
   transform: translateY(24px) scale(.96); opacity: 0; transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .25s ease;
@@ -6267,6 +6263,7 @@ body.light-mode .today-vibe-pill {
 .food-media-status, .sn-error { font-size: .8rem; color: var(--text-dim); overflow-wrap: anywhere; }
 .share-nudge { flex-wrap: wrap; max-height: calc(100dvh - 120px); overflow-y: auto; }
 .share-nudge .sn-actions, .share-nudge .sn-error { flex-basis: 100%; }
+.overlay-open .share-nudge { display: none; }
 .backup-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px; margin: 8px 0; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--card); }
 .backup-status span { flex: 1 1 200px; overflow-wrap: anywhere; }
 .backup-status button { min-height: 44px; }
@@ -9492,6 +9489,7 @@ body.light-mode .gz-perks li::before { color: #24663e; }
 
 /* Signed out, the sign-in sheet covers the app and can't be closed. */
 #auth-overlay.auth-required { z-index: 10000; background: var(--bg, #14100c); }
+#auth-overlay.auth-required #auth-close-btn { display: none; }
 
 /* Android app out of date: one tap to the newest build (app.js checkAndroidAppVersion). */
 .app-update-banner {
@@ -10042,11 +10040,3 @@ body:has(.share-nudge, #save-diary-nudge, #rate-prompt, .photo-reveal) #toast-co
 /* Nearby (Near You) and Smart Discovery result cards: tapping a card
    opens the place on Google Maps (see openPlaceOnGoogle in app.js). */
 .disc-card, .discover-item { cursor: pointer; }
-
-/* Food picker controls are labels bound to the static file inputs in
-   app.html, so a tap lands on the input itself. The Android WebView only
-   honours the camera capture hint for that real tap; a script-driven
-   click on a reconfigured input falls back to the gallery. */
-.food-capture-buttons label.food-capture-btn { display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
-.food-capture-actions.picker-busy .food-capture-btn { pointer-events: none; opacity: .55; }
-label.ja-photo-btn, label.yo-cam, label.yo-photo-btn, label#ai-photo-btn { cursor: pointer; }
