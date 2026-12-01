@@ -3134,11 +3134,47 @@ function renderCuisineFilter () {
   if (sel.value !== current) state.filter.cuisine = sel.value;
 }
 
+/* Never Again: every dish marked Skip, gathered in one list so a bad
+   dish is never ordered twice by accident. "Changed my mind" flips the
+   verdict back to ok. Lives in My Lists next to Want to Try / Been There. */
+function renderNeverAgainList (grid, empty, noRes) {
+  document.body.dataset.view = state.currentView;
+  empty.classList.add('hidden');
+  noRes.classList.add('hidden');
+  const entries = [];
+  (state.restaurants || []).forEach(r => {
+    dishesOf(r).filter(d => d.verdict === 'skip').forEach(d => entries.push({ r, d }));
+  });
+  entries.sort((a, b) => String(b.d.date || '').localeCompare(String(a.d.date || '')) || a.d.name.localeCompare(b.d.name));
+  if (!entries.length) { grid.innerHTML = listEmptyHtml('never-again'); return; }
+  grid.innerHTML = `<div class="never-again-list">${entries.map(({ r, d }) => `
+    <div class="dish-item">
+      <div class="dish-item-top">
+        <div class="dish-item-name">${escHtml(d.name)} <span class="dish-badge dish-badge-skip">Never again</span></div>
+        <div class="dish-item-stars">${d.rating ? '★'.repeat(d.rating) + '☆'.repeat(5 - d.rating) : ''}</div>
+      </div>
+      <div class="dish-item-note">at <button type="button" class="never-open" data-open="${r.id}">${escHtml(r.name)}</button>${d.date ? ` · ${escHtml(d.date)}` : ''}</div>
+      <button type="button" class="btn-ghost never-undo" data-undo="${r.id}" data-dish="${escHtml(d.name)}">Changed my mind</button>
+    </div>`).join('')}</div>`;
+  grid.querySelectorAll('.never-open').forEach(b => b.addEventListener('click', () => openDetailModal(b.dataset.open)));
+  grid.querySelectorAll('.never-undo').forEach(b => b.addEventListener('click', () => {
+    const r = state.restaurants.find(x => x.id === b.dataset.undo);
+    if (!r) return;
+    upsertDish(r, { name: b.dataset.dish, verdict: 'ok' });
+    r.updatedAt = Date.now();
+    saveData();
+    renderListHeader();
+    renderCards();
+    showToast('Back on the menu', `${b.dataset.dish} is no longer on your Never Again list.`, 'success');
+  }));
+}
+
 function renderCards () {
   if (state.currentView === 'map') return;
   const grid   = document.getElementById('restaurant-grid');
   const empty  = document.getElementById('empty-state');
   const noRes  = document.getElementById('no-results');
+  if (state.currentView === 'never-again') { renderNeverAgainList(grid, empty, noRes); return; }
   const list   = getFiltered();
   // Home shows your saved cards only while you search or filter (Lists has them all).
   const f = state.filter || {};
@@ -3782,7 +3818,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v190';
+const APP_BUILD = 'ftb-v191';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;
@@ -12267,7 +12303,7 @@ function initMobileHub () {
 }
 
 /* Switch the main list/map/stats view from any control (nav, stat chips). */
-const LIST_VIEWS = ['want-to-try', 'visited'];
+const LIST_VIEWS = ['want-to-try', 'visited', 'never-again'];
 const isListView = view => LIST_VIEWS.includes(view);
 
 function setView (view) {
@@ -12309,6 +12345,8 @@ function renderListHeader () {
   const been = document.getElementById('list-count-visited');
   if (want) want.textContent = count('want-to-try');
   if (been) been.textContent = count('visited');
+  const never = document.getElementById('list-count-never');
+  if (never) never.textContent = state.restaurants.reduce((n, r) => n + dishesOf(r).filter(d => d.verdict === 'skip').length, 0);
   header.querySelectorAll('.list-tab').forEach(t => {
   const active = t.dataset.list === state.currentView;
   t.classList.toggle('active', active);
@@ -12318,6 +12356,11 @@ function renderListHeader () {
 
 // An empty list says what goes there and how to fill it.
 function listEmptyHtml (view) {
+  if (view === 'never-again') {
+    return `<div class="list-empty"><div class="list-empty-icon" aria-hidden="true">🚫</div>
+      <h3>Nothing on your Never Again list yet</h3>
+      <p>When you mark a dish Skip in Your Order or the Dish Tracker, it lands here, so you never order it twice by accident.</p></div>`;
+  }
   return view === 'want-to-try'
   ? `<div class="list-empty"><div class="list-empty-icon" aria-hidden="true">🔖</div>
       <h3>Nothing on your Want to Try list yet</h3>
@@ -13811,6 +13854,10 @@ function scoreMoodPick (r, mood) {
   } else if (mood === 'healthy') {
   if (['mediterranean', 'greek', 'japanese', 'vietnamese', 'thai', 'vegan'].some(c => cuisine.includes(c))) s += 1.8;
   if ((r.priceRange || 0) <= 3) s += 0.5;
+  } else if (mood === 'spicy') {
+  if (['thai', 'indian', 'mexican', 'korean', 'chinese'].some(c => cuisine.includes(c))) s += 1.8;
+  const heat = /spicy|hot|chili|chile|jalap|nashville|buffalo|cajun|szechuan|sichuan|vindaloo|diablo|arrabbiata|kimchi|harissa|peri/;
+  if (dishesOf(r).some(d => heat.test(String(d.name || '').toLowerCase()))) s += 1.4;
   } else if (mood === 'adventurous') {
   if (['thai', 'indian', 'korean', 'ethiopian', 'vietnamese', 'peruvian', 'japanese', 'chinese', 'filipino', 'malaysian'].some(c => cuisine.includes(c))) s += 1.8;
   if (r.status === 'want-to-try') s += 1.0;

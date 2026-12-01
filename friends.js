@@ -111,7 +111,11 @@ const DEFAULT_CAVE = { theme: 'cozy', decor: ['lights', 'plant'], furniture: [] 
 // - lifetime: total + bonus + fun, never below the stored high-water
 //   mark, so deleting a spot never takes an unlock away.
 // - spent: points used in the Cave Shop (stored in the profile).
-// - balance: what you can spend right now (lifetime - spent, never below 0).
+// - balance: what you can spend right now. Since 2026-12-01 (Connie's
+//   call) it follows what you currently have (total + bonus + fun -
+//   spent), so deleting a spot takes that spot's points back out of
+//   the spendable balance. Lifetime above keeps the high-water mark,
+//   so unlocks and the "earned all time" count never go down.
 const CAVE_POINTS = { spot: 10, dish: 5, visit: 5, list: 10 };
 function cavePoints () {
   const spots = (state.restaurants || []).filter(isAvailableSpot);
@@ -130,7 +134,7 @@ function cavePoints () {
   const spent = Math.max(0, Math.floor(Number(profile.caveSpent) || 0));
   const storedLifetime = Math.max(0, Math.floor(Number(profile.caveLifetime) || 0));
   const lifetime = Math.max(total + bonus + fun, storedLifetime);
-  return { total, spots: spots.length, dishes, visits, lists, bonus, fun, spent, lifetime, balance: Math.max(0, lifetime - spent) };
+  return { total, spots: spots.length, dishes, visits, lists, bonus, fun, spent, lifetime, balance: Math.max(0, total + bonus + fun - spent) };
 }
 // Fun points: small awards for the playful parts of the app — food-fight
 // wins (+5), a food-fight score of 50+ (+10), finishing the daily
