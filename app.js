@@ -1994,6 +1994,8 @@ function updateHeaderAvatar (emoji) {
   const el = document.getElementById('header-avatar');
   if (!el) return;
   const profile = loadUserProfile() || {};
+  const nameEl = document.getElementById('header-user-name');
+  if (nameEl) nameEl.textContent = profile.name || 'Foodie';
   if (profile.photo) {
     el.innerHTML = `<img src="${escHtml(profile.photo)}" alt="Profile" class="account-avatar-photo" />`;
   } else {
@@ -3780,7 +3782,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v189';
+const APP_BUILD = 'ftb-v190';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;

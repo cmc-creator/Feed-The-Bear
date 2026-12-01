@@ -10040,3 +10040,32 @@ body:has(.share-nudge, #save-diary-nudge, #rate-prompt, .photo-reveal) #toast-co
 /* Nearby (Near You) and Smart Discovery result cards: tapping a card
    opens the place on Google Maps (see openPlaceOnGoogle in app.js). */
 .disc-card, .discover-item { cursor: pointer; }
+
+/* ── Phone-width fit (2026-12-01) ─────────────────────────────
+   On phones the header actions row was wider than the screen and
+   could not shrink, so the last button (My Account) slid off the
+   right edge; the filter bar scrolled sideways and cut off the
+   dropdown labels; and the fixed bottom nav covered the footer
+   and the ends of pages. The account button is now a pill that
+   shows the signed-in name next to the avatar, so whose account
+   is open is visible on Home. */
+#account-btn { width: auto; min-width: 36px; padding: 0 12px 0 3px; gap: 7px; }
+#header-avatar { width: 30px; height: 30px; flex: 0 0 auto; }
+#header-avatar .account-avatar-photo { width: 30px; height: 30px; }
+.header-user-name {
+  font-size: .8rem; font-weight: 700; color: #f4e4ca;
+  max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+@media (max-width: 768px) {
+  .header-actions { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
+  .filter-bar { flex-wrap: wrap; overflow-x: visible; row-gap: 6px; }
+  .filter-bar .search-wrap { flex: 1 1 100%; min-width: 0; }
+  .filter-bar .filter-select { flex: 1 1 0; min-width: 0; width: auto; }
+  .filter-bar .quick-chips { flex: 1 1 100%; flex-wrap: wrap; }
+  .main-content { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .app-footer { padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 600px) {
+  .header-actions .cave-btn-label { display: none; }
+  .header-user-name { max-width: 72px; }
+}
