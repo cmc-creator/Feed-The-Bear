@@ -64,8 +64,16 @@ public class MainActivity extends BridgeActivity {
         }
         if (Intent.ACTION_SEND.equals(intent.getAction())) {
             String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+            String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
             intent.setAction(null);
-            if (text != null && !text.isEmpty()) load(APP_URL + "?text=" + Uri.encode(text.length() > 8000 ? text.substring(0, 8000) : text));
+            if (text != null && !text.isEmpty()) {
+                // The subject is the page's title - without it a website
+                // share arrived nameless and the form opened as
+                // "Shared Place".
+                String url = APP_URL + "?text=" + Uri.encode(text.length() > 8000 ? text.substring(0, 8000) : text);
+                if (subject != null && !subject.isEmpty()) url += "&title=" + Uri.encode(subject);
+                load(url);
+            }
             return;
         }
         Uri data = intent.getData();

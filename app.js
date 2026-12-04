@@ -3818,7 +3818,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v191';
+const APP_BUILD = 'ftb-v192';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;
@@ -4661,6 +4661,7 @@ function openEditModal (id) {
 }
 
 function closeModal () {
+  clearWebShare();
   invalidateFoodMedia();
   clearFormPlaceSearch();
   document.getElementById('modal-overlay').classList.add('hidden');
@@ -11790,6 +11791,51 @@ function looksLikeSharedUrl (value) {
 
 const SOCIAL_SHARE_RE = /tiktok\.com|instagram\.com|youtube\.com|youtu\.be|facebook\.com|fb\.watch|x\.com|twitter\.com|threads\.net|yelp\.com/i;
 
+/* A place shared in from a website (the browser's share sheet, or the
+   Android app's SEND intent, which lands here as ?text=) opens the full
+   form - and until now nothing kept a copy. Any reload, reopen or
+   update refresh between the share landing and Save lost it for good,
+   which is exactly what the Cub's social shares were already armored
+   against. So: every share is stashed first, the stash is only cleared
+   when the form is saved or closed on purpose (closeModal), and a
+   fresh page load with no share of its own picks the stash back up. */
+const PENDING_WEBSHARE_KEY = 'ftb_pending_webshare_v1';
+function stashWebShare (share) {
+  try { localStorage.setItem(PENDING_WEBSHARE_KEY, JSON.stringify({ ...share, at: Date.now() })); } catch { /* private mode */ }
+}
+function clearWebShare () {
+  try { localStorage.removeItem(PENDING_WEBSHARE_KEY); } catch { /* private mode */ }
+}
+function openSharedPlace ({ title = '', url = '', text = '', addr = '', guide = false }) {
+  const sharedUrl = url || (looksLikeSharedUrl(text) ? text.trim().split(/\s+/).find(looksLikeSharedUrl) || '' : '');
+  // A share often carries the place's name as a line of its own above
+  // the link (Chrome and Maps shares do); the old code threw it away
+  // and every website share landed as "Shared Place".
+  const textLine = String(text || '').split(/\r?\n/).map(l => l.trim()).find(l => l && !looksLikeSharedUrl(l)) || '';
+  const name = (guide ? title.trim() : title.replace(/\s*[-|].*$/, '').trim())
+    || (text && !looksLikeSharedUrl(text) ? textLine || text.trim() : textLine)
+    || 'Shared Place';
+  openAddModal();
+  document.getElementById('form-name').value = name.slice(0, 120);
+  const a = String(addr || '').trim().slice(0, 200);
+  if (a) document.getElementById('form-address').value = a;
+  if (sharedUrl) {
+    document.getElementById('form-website').value = sharedUrl;
+    document.getElementById('form-maps-url').value = sharedUrl;
+    if (/maps\.google|goo\.gl\/maps|maps\.app\.goo\.gl/i.test(sharedUrl)) parseMapsUrl(sharedUrl);
+  }
+  showToast('Shared!', '"' + name + '" opened for review · fill in details and save!', 'success');
+}
+function resumeWebShare () {
+  let pending = null;
+  try { pending = JSON.parse(localStorage.getItem(PENDING_WEBSHARE_KEY) || 'null'); } catch { /* bad value */ }
+  if (!pending || !(Date.now() - Number(pending.at) < 30 * 60 * 1000)) { clearWebShare(); return false; }
+  if (!pending.title && !pending.url && !pending.text) { clearWebShare(); return false; }
+  trackProductEvent('web_share_resumed', {});
+  openSharedPlace(pending);
+  return true;
+}
+
 function handleWebShareTarget () {
   const params = new URLSearchParams(window.location.search);
   const title = params.get('title') || '';
@@ -11806,32 +11852,23 @@ function handleWebShareTarget () {
   return;
   }
   const isShare = params.has('share-target') || ((!reserved) && (title || url || looksLikeSharedUrl(text)));
-  // Nothing shared just now: pick up a shared post the page lost (reloaded) before saving.
-  if (!isShare) { if (!reserved) window.Cub?.resumeShare?.(); return; }
+  // Nothing shared just now: pick up a share the page lost (reloaded) before saving.
+  if (!isShare) { if (!reserved && !resumeWebShare()) window.Cub?.resumeShare?.(); return; }
   const sharedUrl = url || (looksLikeSharedUrl(text) ? text.trim().split(/\s+/).find(looksLikeSharedUrl) || '' : '');
   if (!title && !sharedUrl && !text) return;
+  // Kept until the form is saved or closed, so a reload, an update
+  // refresh, or the Android app reopening its page cannot lose it.
+  stashWebShare({ title, url, text, addr: params.get('addr') || '', guide: params.get('share-target') === '1' });
   history.replaceState(null,'', window.location.pathname);
   // A TikTok/Instagram/YouTube post: the Cub reads it and finds the restaurant.
   const shared = [sharedUrl, text, title].filter(Boolean).join(' ');
   if (window.Cub && SOCIAL_SHARE_RE.test(shared)) {
+  clearWebShare();
   window.Cub.openAdd(shared);
   return;
   }
   // From a city guide's Save (share-target=1): the exact name, and its address.
-  const fromGuide = params.get('share-target') === '1';
-  const name = (fromGuide ? title.trim() : title.replace(/\s*[-|].*$/, '').trim()) || (text && !looksLikeSharedUrl(text) ? text.trim() : '') || 'Shared Place';
-  openAddModal();
-  document.getElementById('form-name').value = name;
-  const addr = (params.get('addr') || '').trim().slice(0, 200);
-  if (addr) document.getElementById('form-address').value = addr;
-  if (sharedUrl) {
-  document.getElementById('form-website').value = sharedUrl;
-  if (looksLikeSharedUrl(sharedUrl)) {
-    document.getElementById('form-maps-url').value = sharedUrl;
-    if (/maps\.google|goo\.gl\/maps|maps\.app\.goo\.gl/i.test(sharedUrl)) parseMapsUrl(sharedUrl);
-  }
-  }
-  showToast('Shared!', '"' + name + '" opened for review · fill in details and save!', 'success');
+  openSharedPlace({ title, url, text, addr: params.get('addr') || '', guide: params.get('share-target') === '1' });
 }
 
 function handleLaunchActions () {
