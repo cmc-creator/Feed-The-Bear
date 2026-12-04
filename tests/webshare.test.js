@@ -77,6 +77,29 @@ const vis = p => p.evaluate(() => {
   check(await p4.evaluate(() => !!localStorage.getItem('ftb_pending_webshare_v1')), 'the waiting share survives the update check');
   await p4.close();
 
+  // 7. The real-phone sequence that ate shares in the wild: the share
+  // opens the form, then sign-in settling hides every dialog on the
+  // screen (clearAccountUI, firebase boot), and the place never comes
+  // back. When the account switch finishes, the share must reopen.
+  const p5 = await newPage(browser, { seed });
+  await p5.route(/overpass|nominatim|open-meteo|googleapis|firebase|gstatic/, r => r.abort());
+  await p5.goto(`${BASE}/app.html?text=${encodeURIComponent("Salvatore's Italian\n" + site)}`, { waitUntil: 'load' });
+  await p5.waitForTimeout(1200);
+  check(await vis(p5), 'share opens the form before sign-in settles');
+  await p5.evaluate(() => {
+    document.querySelectorAll('[role="dialog"]:not(#auth-overlay)').forEach(el => el.classList.add('hidden'));
+  });
+  check(!(await vis(p5)), 'sign-in settling hides the share form (the wild bug)');
+  const switched = await p5.evaluate(async () => {
+    if (typeof switchAccountData !== 'function') return 'unavailable';
+    try { await switchAccountData('', () => true); return 'done'; } catch (e) { return 'threw: ' + e.message; }
+  });
+  check(switched === 'done', 'the account switch completes (' + switched + ')');
+  await p5.waitForTimeout(300);
+  check(await vis(p5), 'after sign-in settles the share form is back');
+  check((await p5.inputValue('#form-name')) === "Salvatore's Italian", 'the restored form kept the shared name');
+  await p5.close();
+
   await browser.close();
   finish('webshare');
 })().catch(e => { console.error('FATAL', e); process.exit(1); });

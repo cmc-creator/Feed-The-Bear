@@ -1376,6 +1376,12 @@ async function switchAccountData (uid, isCurrent, captured = captureAccountData(
   // A reward notice the server left on the profile (a friend joined from
   // your invite: +50 cave points). Shown once, then cleared.
   if (typeof drainCaveRewardNotice === 'function') drainCaveRewardNotice();
+  // A website share that landed while sign-in was still settling had its
+  // form opened by the boot pass, then closed by clearAccountUI above
+  // (it hides every dialog for the account switch) - the share itself
+  // survives in its stash, so reopen it now that the diary is settled.
+  // No stash, or the form already open: a no-op.
+  if (typeof resumeWebShare === 'function') resumeWebShare();
 }
 
 // Map tags saved from Discover ("steak_house", "mexican;pizza", "regional") read like a person wrote them.
@@ -3818,7 +3824,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v193';
+const APP_BUILD = 'ftb-v194';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;
