@@ -3818,7 +3818,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v192';
+const APP_BUILD = 'ftb-v193';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;
@@ -3828,7 +3828,16 @@ async function checkForNewBuild () {
   if (!live || live === APP_BUILD) return;
   try { if (sessionStorage.getItem('ftb_reloaded_for') === live) return; sessionStorage.setItem('ftb_reloaded_for', live); } catch { /* private mode */ }
   try { (await navigator.serviceWorker?.getRegistration())?.update(); } catch { /* fine */ }
-  const busy = document.body.classList.contains('overlay-open') || document.querySelector('[role="dialog"]:not(.hidden), .fft-overlay, input:focus, textarea:focus');
+  // A share in flight is sacred: if this page arrived from a share, or a
+  // shared place is still waiting to be saved, never reload under it -
+  // the reload is exactly what used to eat website shares mid-save.
+  let shareInFlight = false;
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    shareInFlight = sp.has('share-target') || sp.has('title') || sp.has('text') || sp.has('url')
+      || !!localStorage.getItem('ftb_pending_webshare_v1');
+  } catch { /* private mode */ }
+  const busy = shareInFlight || document.body.classList.contains('overlay-open') || document.querySelector('[role="dialog"]:not(.hidden), .fft-overlay, input:focus, textarea:focus');
   if (!busy) { location.reload(); return; }
   showToast('A fresh version is ready', 'Tap Update to get the latest.', 'info', { label: 'Update', run: () => location.reload() });
 }
@@ -11827,6 +11836,10 @@ function openSharedPlace ({ title = '', url = '', text = '', addr = '', guide = 
   showToast('Shared!', '"' + name + '" opened for review · fill in details and save!', 'success');
 }
 function resumeWebShare () {
+  // The form is already open on this share (a second boot pass, a sync
+  // re-render): reopening would reset everything typed so far.
+  const mo = document.getElementById('modal-overlay');
+  if (mo && !mo.classList.contains('hidden')) return true;
   let pending = null;
   try { pending = JSON.parse(localStorage.getItem(PENDING_WEBSHARE_KEY) || 'null'); } catch { /* bad value */ }
   if (!pending || !(Date.now() - Number(pending.at) < 30 * 60 * 1000)) { clearWebShare(); return false; }

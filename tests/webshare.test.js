@@ -47,6 +47,36 @@ const vis = p => p.evaluate(() => {
   check((await p2.inputValue('#form-name')) === "Luigi's", 'the title is trimmed to the place name as before');
   await p2.close();
 
+  // 5. A resume while the form is already open must not reset it:
+  // reopening the form wipes everything typed so far.
+  const p3 = await newPage(browser, { seed });
+  await p3.route(/overpass|nominatim|open-meteo|googleapis|firebase|gstatic/, r => r.abort());
+  await p3.goto(`${BASE}/app.html?text=${encodeURIComponent("Salvatore's Italian\n" + site)}`, { waitUntil: 'load' });
+  await p3.waitForTimeout(1200);
+  check(await vis(p3), 'a fresh share opens the form again');
+  await p3.fill('#form-name', 'Typed By Hand');
+  const resumed = await p3.evaluate(() => (typeof resumeWebShare === 'function' ? resumeWebShare() : 'unavailable'));
+  check(resumed === true, 'resume while the form is open reports the share handled');
+  check((await p3.inputValue('#form-name')) === 'Typed By Hand', 'resume while open does not reset what was typed');
+  await p3.close();
+
+  // 6. The update check must never reload while a share is waiting to
+  // be saved: fake a newer build live, plant a waiting share after
+  // boot, and watch for a reload when the 4s check fires.
+  const p4 = await newPage(browser, { seed });
+  await p4.route(/overpass|nominatim|open-meteo|googleapis|firebase|gstatic/, r => r.abort());
+  await p4.route(/\/sw\.js\?v=/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: "const CACHE = 'ftb-v999';" }));
+  let navs = 0;
+  p4.on('framenavigated', f => { if (f === p4.mainFrame()) navs++; });
+  await p4.goto(`${BASE}/app.html`, { waitUntil: 'load' });
+  await p4.waitForTimeout(1500);
+  await p4.evaluate(() => localStorage.setItem('ftb_pending_webshare_v1', JSON.stringify({ title: 'Taco Place', url: 'https://example.com', text: '', at: Date.now() })));
+  const navsBeforeCheck = navs;
+  await p4.waitForTimeout(5000);
+  check(navs === navsBeforeCheck, 'update check does not reload while a share is waiting');
+  check(await p4.evaluate(() => !!localStorage.getItem('ftb_pending_webshare_v1')), 'the waiting share survives the update check');
+  await p4.close();
+
   await browser.close();
   finish('webshare');
 })().catch(e => { console.error('FATAL', e); process.exit(1); });
