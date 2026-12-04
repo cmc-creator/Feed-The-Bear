@@ -3824,7 +3824,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v194';
+const APP_BUILD = 'ftb-v195';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;
@@ -11840,6 +11840,31 @@ function openSharedPlace ({ title = '', url = '', text = '', addr = '', guide = 
     if (/maps\.google|goo\.gl\/maps|maps\.app\.goo\.gl/i.test(sharedUrl)) parseMapsUrl(sharedUrl);
   }
   showToast('Shared!', '"' + name + '" opened for review · fill in details and save!', 'success');
+  // A short link (share.google and friends) carries no name at all, so
+  // the form just opened as "Shared Place": ask the server to follow
+  // the link and read the real name off the page it lands on.
+  if (name === 'Shared Place' && sharedUrl) resolveSharedPlaceName(sharedUrl);
+}
+
+async function resolveSharedPlaceName (sharedUrl) {
+  let data = null;
+  try {
+    const resp = await apiGet('/api/resolve-link?url=' + encodeURIComponent(sharedUrl));
+    if (resp.ok) data = await resp.json().catch(() => null);
+  } catch { /* offline or signed out: the form keeps "Shared Place" */ }
+  const resolved = String(data?.name || '').trim().slice(0, 120);
+  if (!resolved) return;
+  const mo = document.getElementById('modal-overlay');
+  const nameEl = document.getElementById('form-name');
+  // Only while this share's form is still open and the name untouched.
+  if (!mo || mo.classList.contains('hidden') || !nameEl || nameEl.value !== 'Shared Place') return;
+  nameEl.value = resolved;
+  // The stash learns the name too, so a resume shows it directly.
+  try {
+    const pending = JSON.parse(localStorage.getItem(PENDING_WEBSHARE_KEY) || 'null');
+    if (pending && !pending.title) { pending.title = resolved; localStorage.setItem(PENDING_WEBSHARE_KEY, JSON.stringify(pending)); }
+  } catch { /* private mode */ }
+  trackProductEvent('web_share_name_resolved', {});
 }
 function resumeWebShare () {
   // The form is already open on this share (a second boot pass, a sync

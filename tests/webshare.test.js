@@ -100,6 +100,21 @@ const vis = p => p.evaluate(() => {
   check((await p5.inputValue('#form-name')) === "Salvatore's Italian", 'the restored form kept the shared name');
   await p5.close();
 
+  // 8. A short-link share carries no name at all: the form opens as
+  // "Shared Place", the server follows the link, and the name it finds
+  // replaces the placeholder (and is learned by the stash).
+  const p6 = await newPage(browser, { seed });
+  await p6.route(/overpass|nominatim|open-meteo|googleapis|firebase|gstatic/, r => r.abort());
+  await p6.route(/\/api\/resolve-link/, async r => { await new Promise(done => setTimeout(done, 2500)); await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: "Cooper's Hawk", finalUrl: 'https://chwinery.com/' }) }); });
+  await p6.goto(`${BASE}/app.html?text=${encodeURIComponent('https://share.google/abc123XYZ')}`, { waitUntil: 'load' });
+  await p6.waitForTimeout(1200);
+  check(await vis(p6), 'short-link share opens the form');
+  check((await p6.inputValue('#form-name')) === 'Shared Place', 'the form starts as "Shared Place" (no name in the link)');
+  await p6.waitForFunction(() => document.getElementById('form-name').value === "Cooper's Hawk", null, { timeout: 9000 }).catch(() => {});
+  check((await p6.inputValue('#form-name')) === "Cooper's Hawk", 'the resolved name replaces "Shared Place"');
+  check(await p6.evaluate(() => (JSON.parse(localStorage.getItem('ftb_pending_webshare_v1') || '{}').title || '') === "Cooper's Hawk"), 'the stash learned the resolved name');
+  await p6.close();
+
   await browser.close();
   finish('webshare');
 })().catch(e => { console.error('FATAL', e); process.exit(1); });
