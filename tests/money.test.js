@@ -23,7 +23,7 @@ async function upgradeTitle (p) {
 
   // Header pill and home card
   check(await p.locator('#grizzly-pill').isVisible(), 'free users see the Go Grizzly pill');
-  check(/of 25 free/i.test(await p.locator('#stat-total-label').innerText()) && (await p.locator('#stat-total').innerText()).trim() === '2', 'Saved shows how many of their 25 free spots they have used');
+  check((await p.locator('#stat-visited').innerText()).trim() === '2' && await p.locator('#stat-total').count() === 0, 'the header bar shows just the two lists, no Saved total (owner, 2026-12-05)');
   check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the header fits the phone screen');
   await p.click('#grizzly-pill');
   check(await upgradeTitle(p) === 'Go Grizzly', 'the pill opens the upgrade screen');
@@ -46,7 +46,7 @@ async function upgradeTitle (p) {
   check(!/free spot/.test(await p.locator('#toast-container').innerText()), 'no heads-up at 21 spots');
   await addOne(17);
   check(/3 free spots left/.test(await p.locator('#toast-container').innerText()), 'saving the 22nd says 3 free spots are left');
-  check(await p.locator('.stat-item.near-limit #stat-total-label').isVisible(), 'and the count turns gold');
+  check(await p.locator('#grizzly-pill').isVisible(), 'and the Go Grizzly pill is still there near the limit');
   await p.evaluate(() => { state.restaurants = state.restaurants.filter(r => !/^z/.test(r.id)); renderAll(); document.querySelectorAll('.toast').forEach(t => t.remove()); });
 
   // Near the limit the card comes back regardless.

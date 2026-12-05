@@ -33,8 +33,8 @@ const SEED = [
   check((await p.locator('#fortune-cookie').innerText()).trim() === '🥠', 'Food Fortune shows a cookie to tap');
   await closeAllDialogs(p);
 
-  // Header average is your own rating (5 and 3), not Google's.
-  check((await p.locator('#stat-avg').innerText()).trim() === '4.0', `Avg Rating uses your ratings (${await p.locator('#stat-avg').innerText()})`);
+  // The header bar carries no Avg Rating anymore: just the two lists (owner, 2026-12-05).
+  check(await p.evaluate(() => document.getElementById('stat-avg') === null && !!document.getElementById('stat-want')), 'header shows the two lists and no Avg Rating');
 
   // The map shows your saved spots.
   await p.locator('[data-view="map"]:visible').first().click();

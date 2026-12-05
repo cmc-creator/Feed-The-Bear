@@ -89,7 +89,7 @@ const SEED = [
 
   // Effects: counts pop when they change; a favorite bursts.
   await p.evaluate(() => { state.restaurants.push({ id: 'n', name: 'New One', status: 'want-to-try', tags: [], visits: [], dishes: [] }); renderAll(); });
-  check(await p.evaluate(() => document.getElementById('stat-total').classList.contains('stat-pop')), 'header count pops when it changes');
+  check(await p.evaluate(() => document.getElementById('stat-want').classList.contains('stat-pop')), 'header count pops when it changes');
   await p.evaluate(() => setView('stats'));
   check(await p.evaluate(() => document.getElementById('main-content').classList.contains('view-enter') && state.currentView === 'stats'), 'switching views animates, and switches right away');
   await p.evaluate(() => setView('want-to-try'));

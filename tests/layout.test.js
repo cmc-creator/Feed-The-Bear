@@ -13,9 +13,9 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
     const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(wide <= 0, `the app fits a ${width}px phone (${wide}px too wide)`);
     if (width === 390) {
-      // The Saved count is readable in the light theme.
-      const c = await p.evaluate(() => { applyThemeChoice('light', { persist: false }); return getComputedStyle(document.getElementById('stat-total')).color; });
-      check(c !== 'rgb(245, 232, 212)', `Saved count isn't cream-on-white in the light theme (${c})`);
+      // The Want to Try count is readable in the light theme.
+      const c = await p.evaluate(() => { applyThemeChoice('light', { persist: false }); return getComputedStyle(document.getElementById('stat-want')).color; });
+      check(c !== 'rgb(245, 232, 212)', `Want to Try count isn't cream-on-white in the light theme (${c})`);
     }
     await p.context().close();
   }
