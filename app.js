@@ -3824,7 +3824,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v195';
+const APP_BUILD = 'ftb-v196';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;
@@ -6589,6 +6589,49 @@ function hideBanner (id) {
 
 // While a search is typed, home sections step aside so the matches show
 // right under the search bar instead of far below them.
+/* Home search place lookup: the same Google search as the Log it form.
+   The top search box used to only filter saved spots and the pre-fetched
+   nearby list, so a real place not saved yet came back "Nothing matches".
+   Now the box asks Google too (debounced, same endpoint and shape as
+   searchFormPlaces) and shows the matches as not-saved place cards,
+   rendered exactly like the nearby matches, Save button included. */
+let _homePlaceResults = [];
+let _homePlaceQuery = '';
+let _homePlaceTimer = null;
+let _homePlaceSeq = 0;
+
+function searchHomePlaces (q) {
+  clearTimeout(_homePlaceTimer);
+  const seq = ++_homePlaceSeq;
+  _homePlaceTimer = setTimeout(async () => {
+    const at = Number.isFinite(state.userLat) ? `&lat=${state.userLat.toFixed(2)}&lng=${state.userLng.toFixed(2)}` : '';
+    let places = [];
+    try {
+      const resp = await apiGet(`/api/place-info?mode=search&q=${encodeURIComponent(q)}${at}`);
+      if (resp.ok) places = (await resp.json())?.places || [];
+    } catch { /* offline: the saved and nearby matches still show */ }
+    if (seq !== _homePlaceSeq) return;
+    if (String(state.filter.search || '').trim() !== q) return;
+    const savedNames = new Set(state.restaurants.map(r => normalizeName(r.name)));
+    _homePlaceResults = places
+      .filter(p => p.name && Number.isFinite(p.lat) && Number.isFinite(p.lng) && !savedNames.has(normalizeName(p.name)))
+      .map(p => ({
+        name: p.name,
+        cuisine: p.kind || '',
+        amenity: 'restaurant',
+        photoUrl: '',
+        distMeters: Number.isFinite(state.userLat) ? haversine(state.userLat, state.userLng, p.lat, p.lng) : Infinity,
+        priceLevel: p.priceLevel || 0,
+        address: p.address || '',
+        lat: p.lat,
+        lon: p.lng,
+        key: `gplace-${p.placeId || p.name}`,
+      }));
+    _homePlaceQuery = q;
+    renderSearchMode();
+  }, 500);
+}
+
 function renderSearchMode () {
   const q = String(state.filter.search || '').trim();
   const main = document.getElementById('main-content');
@@ -6596,7 +6639,7 @@ function renderSearchMode () {
   const on = !!q && !['map', 'stats'].includes(state.currentView);
   main.classList.toggle('is-searching', on);
   let bar = document.getElementById('search-summary');
-  if (!on) { bar?.remove(); document.getElementById('search-nearby-results')?.remove(); BackNav.layer('search', false); return; }
+  if (!on) { _homePlaceSeq++; _homePlaceResults = []; _homePlaceQuery = ''; bar?.remove(); document.getElementById('search-nearby-results')?.remove(); BackNav.layer('search', false); return; }
   if (!bar) {
   bar = document.createElement('div');
   bar.id = 'search-summary';
@@ -6606,13 +6649,17 @@ function renderSearchMode () {
   const n = getFiltered().length;
   const nearby = _nearbyCards.filter(card => !card.isSaved && matchesRestaurantSearch(card, q)
     && (!state.filter.cuisine || cuisineFilterKey(card.cuisine) === cuisineFilterKey(state.filter.cuisine)));
+  if (q.length >= 3 && _homePlaceQuery !== q) searchHomePlaces(q);
+  if (q.length < 3) { _homePlaceSeq++; _homePlaceResults = []; _homePlaceQuery = ''; }
+  const live = _homePlaceQuery === q ? _homePlaceResults : [];
+  const shown = live.length ? live : nearby;
   let results = document.getElementById('search-nearby-results');
-  if (nearby.length) {
+  if (shown.length) {
     if (!results) { results = document.createElement('section'); results.id = 'search-nearby-results'; bar.after(results); }
-    results.innerHTML = `<h2>Nearby matches · not saved</h2><div class="search-nearby-grid">${nearby.map(renderNearbyVisualCard).join('')}</div>`;
+    results.innerHTML = `<h2>Nearby matches · not saved</h2><div class="search-nearby-grid">${shown.map(renderNearbyVisualCard).join('')}</div>`;
     wireNearbyCardLinks(results);
   } else { results?.remove(); }
-  bar.innerHTML = `<span>${n ? `${n} spot${n === 1 ? '' : 's'} match` : nearby.length ? `${nearby.length} nearby spot${nearby.length === 1 ? '' : 's'} match` : 'Nothing matches'} “${escHtml(q)}”</span>
+  bar.innerHTML = `<span>${n ? `${n} spot${n === 1 ? '' : 's'} match` : shown.length ? `${shown.length} ${live.length ? 'place' : 'nearby spot'}${shown.length === 1 ? '' : 's'} match` : 'Nothing matches'} “${escHtml(q)}”</span>
   ${n ? '' : `<button type="button" class="btn-ghost btn-sm" data-act="nearby">Search nearby</button>`}
   <button type="button" class="btn-ghost btn-sm" data-act="clear">Clear</button>`;
   bar.querySelector('[data-act=clear]').onclick = () => { clearSearch(); };
