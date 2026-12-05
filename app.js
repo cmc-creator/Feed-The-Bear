@@ -3824,7 +3824,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v196';
+const APP_BUILD = 'ftb-v197';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;
@@ -7127,6 +7127,8 @@ async function _discFetch () {
       <div class="disc-empty-title">No spots found nearby</div>
       <div class="disc-empty-sub">Try increasing the radius above.</div>
     </div>`;
+    const emptyTerm = (document.getElementById('disc-search')?.value || '').trim().toLowerCase();
+    if (emptyTerm.length >= 3 && _discGoogleQuery !== emptyTerm) searchDiscPlaces(emptyTerm);
     return;
   }
 
@@ -7198,15 +7200,70 @@ function _discBuildChips (results, wrap) {
   }).join('');
 }
 
+/* Discover place lookup: the same Google search as the Log it form.
+   The Discover box used to only filter the pre-fetched nearby list, so a
+   place outside that list (or outside the radius) could never be found by
+   name. Now a typed name asks Google too, and the matches join the result
+   pool in the same card shape, Save button included. */
+let _discGoogleResults = [];
+let _discGoogleQuery = '';
+let _discGoogleTimer = null;
+let _discGoogleSeq = 0;
+
+function searchDiscPlaces (q) {
+  clearTimeout(_discGoogleTimer);
+  const seq = ++_discGoogleSeq;
+  _discGoogleTimer = setTimeout(async () => {
+    const at = Number.isFinite(state.userLat) ? `&lat=${state.userLat.toFixed(2)}&lng=${state.userLng.toFixed(2)}` : '';
+    let places = [];
+    try {
+      const resp = await apiGet(`/api/place-info?mode=search&q=${encodeURIComponent(q)}${at}`);
+      if (resp.ok) places = (await resp.json())?.places || [];
+    } catch { /* offline: the nearby list still filters as before */ }
+    if (seq !== _discGoogleSeq) return;
+    if ((document.getElementById('disc-search')?.value || '').trim().toLowerCase() !== q) return;
+    const savedNames = new Set(state.restaurants.map(r => normalizeName(r.name)));
+    _discGoogleResults = places
+      .filter(p => p.name && Number.isFinite(p.lat) && Number.isFinite(p.lng))
+      .map(p => {
+        const kind = String(p.kind || '').replace(/\s*(restaurant|food|place)$/i, '').replace(/^(restaurant|food)$/i, '').trim().toLowerCase();
+        return {
+          name: p.name,
+          cuisine: kind,
+          rawCuisines: kind ? [kind] : [],
+          amenity: 'restaurant',
+          dist: Number.isFinite(state.userLat) ? haversine(state.userLat, state.userLng, p.lat, p.lng) : Infinity,
+          lat: p.lat,
+          lon: p.lng,
+          matchScore: 0,
+          openNow: null,
+          street: p.address || '',
+          city: '',
+          website: '',
+          phone: '',
+          saved: savedNames.has(normalizeName(p.name)),
+        };
+      });
+    _discGoogleQuery = q;
+    _discApplyFilters();
+  }, 500);
+}
+
 function _discApplyFilters () {
   const query   = (document.getElementById('disc-search')?.value || '').trim().toLowerCase();
   const cuisine = _discActiveCuisine;
   const sort    = document.getElementById('disc-sort')?.value || 'distance';
   const metaEl  = document.getElementById('disc-result-meta');
 
+  if (query.length >= 3 && _discGoogleQuery !== query) searchDiscPlaces(query);
+  if (query.length < 3 && _discGoogleQuery) { _discGoogleSeq++; _discGoogleResults = []; _discGoogleQuery = ''; }
+  const pool = _discGoogleQuery && _discGoogleQuery === query
+    ? _discAllResults.concat(_discGoogleResults.filter(g => !_discAllResults.some(r => normalizeName(r.name) === normalizeName(g.name))))
+    : _discAllResults;
+
   // A craving word ("american", from Bear Swipe) also finds burgers, BBQ, diners…
   const craving = CRAVING_MATCH[query];
-  let results = _discAllResults.filter(r => {
+  let results = pool.filter(r => {
   if (cuisine !== 'all' && r.cuisine !== cuisine && r.amenity !== cuisine) return false;
   if (craving && craving.test(`${r.cuisine} ${r.name}`.toLowerCase())) return true;
   if (query && !matchesRestaurantSearch({ ...r, address: `${r.street || ''} ${r.city || ''}` }, query)) return false;
