@@ -360,8 +360,9 @@ function cuisineFoodPhotoPool (raw = '') {
 function localNearbyFoodPhoto (cuisine = '', amenity = '', seed = '') {
   const raw = `${String(cuisine || '').toLowerCase()} ${String(amenity || '').toLowerCase()}`;
   const pool = cuisineFoodPhotoPool(raw);
-  // Nearby cards always need some image; unknown cuisines get a generic mix.
-  if (!pool.length) pool.push('assets/food/pizza.jpg', 'assets/food/burger.jpg', 'assets/food/tacos.jpg');
+  // Nearby cards always need some image; unknown cuisines get a wide generic
+  // mix (was pizza/burger/tacos, so a third of all unknowns showed a burger).
+  if (!pool.length) pool.push('assets/food/pizza.jpg', 'assets/food/tacos.jpg', 'assets/food/caesar_salad.jpg', 'assets/food/italian_pasta.jpg', 'assets/food/sushi.jpg', 'assets/food/steak.jpg', 'assets/food/burger.jpg');
   const idx = pool.length ? (miniHash(String(seed || raw)) % pool.length) : 0;
   return safeUrl(pool[idx] || 'assets/food/pizza.jpg');
 }
@@ -480,7 +481,7 @@ const CUISINE_PHOTOS = {
   ramen:         'photo-1617093727343-374698b1b08d',
   sushi:         'photo-1563245372-f21724e3856d',
   mexican:       'photo-1565299585323-38d6b0865b47',
-  american:      'photo-1568901346375-23c9450c58cd',
+  american:      'photo-1414235077428-338989a2e8c0',
   burgers:       'photo-1568901346375-23c9450c58cd',
   chinese:       'photo-1563245372-f21724e3856d',
   indian:        'photo-1585937421612-70a008356fbe',
@@ -3086,18 +3087,10 @@ function renderStats () {
   const all = state.restaurants;
   const visited = all.filter(r => r.status === 'visited');
   const want    = all.filter(r => r.status === 'want-to-try');
-  // Your own ratings; Google's only stand in until you've rated something.
-  const mine    = all.filter(r => r.myRating > 0);
-  const rated   = mine.length ? mine : all.filter(r => r.googleRating > 0);
-  const avg     = rated.length
-    ? (rated.reduce((s,r) => s + (mine.length ? r.myRating : r.googleRating), 0) / rated.length).toFixed(1)
-    : null;
 
-  setStatNumber('stat-total', all.length);
+  // Just the two lists (Connie, 2026-12-05): no Saved total, no Avg Rating.
   setStatNumber('stat-visited', visited.length);
   setStatNumber('stat-want', want.length);
-  document.getElementById('stat-avg').textContent     = avg || '-';
-  document.getElementById('stat-avg-stars').textContent = avg ? '★' : '';
   document.getElementById('stats-bar')?.classList.toggle('hidden', all.length === 0);
 }
 
@@ -3824,7 +3817,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v197';
+const APP_BUILD = 'ftb-v199';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;
@@ -11925,7 +11918,7 @@ function stashWebShare (share) {
 function clearWebShare () {
   try { localStorage.removeItem(PENDING_WEBSHARE_KEY); } catch { /* private mode */ }
 }
-function openSharedPlace ({ title = '', url = '', text = '', addr = '', guide = false }) {
+function openSharedPlace ({ title = '', url = '', text = '', addr = '', guide = false } = {}) {
   const sharedUrl = url || (looksLikeSharedUrl(text) ? text.trim().split(/\s+/).find(looksLikeSharedUrl) || '' : '');
   // A share often carries the place's name as a line of its own above
   // the link (Chrome and Maps shares do); the old code threw it away

@@ -240,11 +240,20 @@ window.Cub = (() => {
     sheet.querySelector('.qa-place-meta').textContent = [pick.address, Number.isFinite(pick.dist) ? app().fmtDist(pick.dist) + ' away' : ''].filter(Boolean).join(' · ');
     const flavor = pick.cuisine ? `${pick.cuisine}! ` : '';
     say(`${flavor}Have you been, or is it on your hit list?`);
-    // From a food post: you haven't been yet, so default to Want to Try with the dish from the video.
+    // From a food post: you haven't been yet, so default to Want to Try with
+    // the dish from the video - then open the full Log It form with everything
+    // filled in, so she reviews it and taps Save herself (Connie, 2026-12-05:
+    // a share should never land on the list without the form asking first).
     if (pick.source === 'social') {
       setStatus('want-to-try');
       if (pick.dish) sheet.querySelector('.qa-dish').value = pick.dish;
-      say(pick.dish ? `Saving it to Want to Try, with the ${pick.dish} on your Crave List.` : 'Saving it to your Want to Try list. Been already? Choose Here now or Went before.');
+      say('Found it! Opening the form so you can check it and save.');
+      track('quick_add_social_to_form', {});
+      setTimeout(() => {
+        moreDetails();
+        app().showToast('Found ' + pick.name, 'Filled in on your Want to Try list - check it and tap Save.', 'success');
+      }, 650);
+      return;
     }
     track('quick_add_place_picked', { source: pick.source, hasCuisine: !!pick.cuisine });
   }
