@@ -212,6 +212,7 @@ window.Cub = (() => {
         dist: Number.isFinite(s.userLat) && Number.isFinite(Number(pl.lat)) ? app().haversine(s.userLat, s.userLng, Number(pl.lat), Number(pl.lng)) : undefined,
       }));
       if (!suggestions.length) {
+        if (isSocialLink(text)) { openFormFromShareFallback(text); return; }
         box.innerHTML = `<div class="qa-hint">${esc(data.error || 'We could not tell which restaurant that is. Try typing its name.')}</div>`;
         say("Hmm, I couldn't spot the restaurant in that one. Type its name?");
         sheet.querySelector('.qa-input').value = '';
@@ -222,6 +223,7 @@ window.Cub = (() => {
       track('quick_add_link_found', { results: suggestions.length });
     } catch {
       if (seq !== linkSeq || !sheet) return;
+      if (isSocialLink(text)) { openFormFromShareFallback(text); return; }
       box.innerHTML = '<div class="qa-hint">Could not read that link right now. Try typing the restaurant name.</div>';
     }
   }
@@ -375,6 +377,21 @@ window.Cub = (() => {
     a.offerShareMeal({ r, dish, verdict: status === 'visited' ? verdict || 'ok' : '', photo, video, media: attachments, note: r.notes, rememberedVisit: visitChoice === 'visited-before' });
     if (welcomeActive) { resumeWelcome(true); return; }
     buddyTip(status === 'want-to-try' && !dish ? `Tip: open ${r.name} and add a must-try dish to your Crave List.` : '', true);
+  }
+
+  // A social share whose restaurant the lookup could not spot: do NOT dead
+  // end at "type its name" - open the full Log It form anyway, link filled
+  // in, Want to Try picked, best name guess from the share text in place.
+  // (Connie, 2026-12-05: the form should pop up and ask - even when the
+  // post itself hides the name, which TikTok shares often do.)
+  function openFormFromShareFallback (text) {
+    const url = (String(text).match(SOCIAL_LINK) || [''])[0];
+    const nameGuess = String(text).replace(/https?:\/\/\S+/g, ' ').split(/\r?\n/).map(l => l.trim()).find(l => l.length > 1) || '';
+    pick = { name: nameGuess.slice(0, 120), address: '', website: url, source: 'social', sourceUrl: url, cuisine: '', dish: '' };
+    setStatus('want-to-try');
+    say('I could not spot the restaurant in that post, so here is the form with the link filled in. Add the name and tap Save.');
+    track('quick_add_social_form_fallback', {});
+    setTimeout(() => { moreDetails(); }, 500);
   }
 
   function moreDetails () {
