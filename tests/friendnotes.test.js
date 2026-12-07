@@ -62,6 +62,23 @@ const JEREMY = {
   check(repaired.tacos === 'Jeremy recommended it.', `his data proves a 5-star visit: corrected up to a recommendation ("${repaired.tacos}")`);
   check(repaired.patio === 'Great patio, go at sunset', 'a note a person wrote is never touched');
 
+  // ── Everywhere else a friend's place is framed ──
+  const framing = await page.evaluate(() => {
+    const low = { v: 2, id: 'low1234567', u: 'Low', ts: Date.now(), picks: [{ n: 'Meh Place', c: 'Deli', r: 2, a: 'Phoenix' }], w: [] };
+    const high = { v: 2, id: 'high123456', u: 'High', ts: Date.now(), picks: [{ n: 'Meh Place', c: 'Deli', r: 5, a: 'Phoenix' }], w: [] };
+    saveFriends([
+      { key: `id:${low.id}`, name: low.u, data: low, savedAt: Date.now() },
+      { key: `id:${high.id}`, name: high.u, data: high, savedAt: Date.now() },
+    ]);
+    const tips = friendTipsHtml({ name: 'Meh Place' });
+    openFriendSpots(low);
+    const guest = document.getElementById('guest-profile-list').innerHTML;
+    return { tips, guest };
+  });
+  check(/High/.test(framing.tips) && /loves it here/.test(framing.tips), 'a 5-star friend can be said to love it here');
+  check(!/Low/.test(framing.tips), `a 2-star visit makes no claim at all in Friends say`);
+  check(!/🥇|🥈|🥉/.test(framing.guest), 'no medal frames a 2-star pick as a top recommendation');
+
   await browser.close();
   finish('friendnotes');
 })().catch(e => { console.error(e); process.exit(1); });

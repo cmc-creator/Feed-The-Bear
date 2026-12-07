@@ -1457,14 +1457,18 @@ function friendTipsFor (r) {
 function friendTipsHtml (r) {
   const tips = friendTipsFor(r);
   if (!tips.length) return '';
-  return `<div class="yo-friends"><div class="yo-group-label">Friends say</div>${tips.map(t => {
+  const lines = tips.map(t => {
     const bits = [];
     if (t.get.length) bits.push(`get the ${t.get.map(escHtml).join(', ')}`);
     if (t.skip.length) bits.push(`skip the ${t.skip.map(escHtml).join(', ')}`);
     if (t.wants.length) bits.push(`wants to try the ${t.wants.map(escHtml).join(', ')}`);
-    if (!bits.length && t.rating) bits.push('loves it here');
+    // "Loves it here" is a recommendation claim: it takes a 4+ star
+    // visit, never just any rating (Connie, 2026-12-06).
+    if (!bits.length && t.rating >= 4) bits.push('loves it here');
+    if (!bits.length) return '';
     return `<div class="yo-friend"><strong>${escHtml(t.name)}</strong>${t.rating ? ` <span class="yo-dish-stars">${'★'.repeat(t.rating)}</span>` : ''}: ${bits.join(' · ')}</div>`;
-  }).join('')}</div>`;
+  }).join('');
+  return lines ? `<div class="yo-friends"><div class="yo-group-label">Friends say</div>${lines}</div>` : '';
 }
 
 /* ── Links on a spot: the TikTok you found it on, reviews, the menu ── */
@@ -2053,7 +2057,7 @@ function openFriendSpots (data, { invited = false } = {}) {
         return `<div class="guest-item">
           <div class="guest-item-photo">${/^https?:/i.test(photo) ? `<img src="${escHtml(photo)}" alt="" />` : (cuisineEmoji(p.c) || '🍽️')}</div>
           <div class="guest-item-body">
-            <div class="guest-item-name">${medals[i] && p.r ? medals[i] + ' ' : ''}${escHtml(p.n)}</div>
+            <div class="guest-item-name">${medals[i] && p.r >= 4 ? medals[i] + ' ' : ''}${escHtml(p.n)}</div>
             <div class="guest-item-meta">${escHtml(p.c || 'Restaurant')}${p.a ? ' · ' + escHtml(p.a.slice(0, 40)) : ''}${p.r ? ` <span class="guest-item-stars">${'★'.repeat(p.r)}</span>` : ''}${p.k === 'save' ? ' · <span class="guest-item-want">Wants to try</span>' : ''}</div>
             ${p.g.length ? `<div class="guest-item-order">Get: ${p.g.map(escHtml).join(', ')}</div>` : ''}
           </div>
