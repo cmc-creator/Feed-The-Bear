@@ -100,6 +100,42 @@ const vis = p => p.evaluate(() => {
   check((await p5.inputValue('#form-name')) === "Salvatore's Italian", 'the restored form kept the shared name');
   await p5.close();
 
+  // 7b. The Cub's social share died one layer deeper on the same cold
+  // start: clearAccountUI also calls Cub.resetSession(), whose close
+  // deleted the Cub's own share stash, and the switch's completion pass
+  // only resumed the website form above. A TikTok share opened the
+  // sheet, the reset closed it and ate the stash, and nothing ever came
+  // back (Connie, 2026-12-07: "it opened the app and went to the
+  // homepage"). The reset must keep the stash, and the completed switch
+  // must reopen the sheet.
+  const p5b = await newPage(browser, { seed });
+  await p5b.route(/overpass|nominatim|open-meteo|googleapis|firebase|gstatic/, r => r.abort());
+  // The lookup hangs in flight (the real one takes seconds: TikTok,
+  // Gemini, Places) - the race needs it still reading when the reset hits.
+  await p5b.route(/\/api\/link-spot/, async r => {
+    await new Promise(done => setTimeout(done, 4000));
+    await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ caption: '', guess: { name: 'La Tante DC 10 Restaurant', city: 'Accra', dish: '' }, places: [{ name: 'La Tante DC 10 Restaurant', address: 'Airport Area, Accra, Ghana', lat: 5.6, lng: -0.17, rating: 4.2, website: '', type: 'restaurant' }], error: '' }) });
+  });
+  await p5b.goto(`${BASE}/app.html?text=${encodeURIComponent('https://www.tiktok.com/t/ZPNnxhyQx/')}`, { waitUntil: 'load' });
+  await p5b.waitForTimeout(1200);
+  const cubVis = p => p.evaluate(() => {
+    const s = document.getElementById('quick-add-overlay');
+    return !!s && !s.classList.contains('hidden');
+  });
+  check(await cubVis(p5b), 'a shared TikTok post opens the Cub sheet');
+  check(await p5b.evaluate(() => !!localStorage.getItem('ftb_pending_share_v1')), 'the Cub share is stashed');
+  await p5b.evaluate(() => window.Cub.resetSession());
+  check(!(await cubVis(p5b)), 'the account reset closes the Cub sheet');
+  check(await p5b.evaluate(() => !!localStorage.getItem('ftb_pending_share_v1')), 'the reset no longer eats the Cub share stash');
+  const cubSwitched = await p5b.evaluate(async () => {
+    if (typeof switchAccountData !== 'function') return 'unavailable';
+    try { await switchAccountData('', () => true); return 'done'; } catch (e) { return 'threw: ' + e.message; }
+  });
+  check(cubSwitched === 'done', 'the account switch completes with a Cub share waiting (' + cubSwitched + ')');
+  await p5b.waitForTimeout(300);
+  check(await cubVis(p5b), 'after sign-in settles the Cub sheet is back with the shared post');
+  await p5b.close();
+
   // 8. A short-link share carries no name at all: the form opens as
   // "Shared Place", the server follows the link, and the name it finds
   // replaces the placeholder (and is learned by the stash).

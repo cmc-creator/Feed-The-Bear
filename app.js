@@ -1382,7 +1382,12 @@ async function switchAccountData (uid, isCurrent, captured = captureAccountData(
   // (it hides every dialog for the account switch) - the share itself
   // survives in its stash, so reopen it now that the diary is settled.
   // No stash, or the form already open: a no-op.
-  if (typeof resumeWebShare === 'function') resumeWebShare();
+  // A social share (TikTok and friends) rides with the Cub the same way:
+  // its sheet was open and reading the post when the switch closed it, so
+  // reopen it too - this was the half that went missing, and a cold-start
+  // TikTok share died silently on the home screen (Connie, 2026-12-07).
+  const webResumed = typeof resumeWebShare === 'function' ? resumeWebShare() : false;
+  if (!webResumed) window.Cub?.resumeShare?.();
 }
 
 // Map tags saved from Discover ("steak_house", "mexican;pizza", "regional") read like a person wrote them.
@@ -3817,7 +3822,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v204';
+const APP_BUILD = 'ftb-v205';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;

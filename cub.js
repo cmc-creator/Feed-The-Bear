@@ -662,10 +662,16 @@ window.Cub = (() => {
     }
   }
 
-  function close () {
+  function close (opts = {}) {
     app().invalidateFoodMedia();
-    // Closed on purpose (or saved): the shared post is dealt with.
-    try { localStorage.removeItem(PENDING_SHARE_KEY); } catch { /* private mode */ }
+    // Closed on purpose (or saved): the shared post is dealt with. A
+    // session reset is not a dismissal, though: the account switch closes
+    // every sheet while sign-in settles, and eating the stash there lost
+    // shares that landed on a cold start for good (Connie, 2026-12-07) -
+    // the switch's completion pass resumes from the stash instead.
+    if (!opts.keepShare) {
+      try { localStorage.removeItem(PENDING_SHARE_KEY); } catch { /* private mode */ }
+    }
     linkBusy = false;
     const wasOpen = sheet && !sheet.classList.contains('hidden');
     sheet?.classList.add('hidden');
@@ -920,7 +926,7 @@ window.Cub = (() => {
 
   function resetSession () {
     endWelcome();
-    close();
+    close({ keepShare: true });
     hideBubble();
     lastAsk = null;
   }
