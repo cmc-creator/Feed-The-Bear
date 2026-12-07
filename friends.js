@@ -576,9 +576,9 @@ function grantDailyBonus () {
     }
   }
   if (typeof saveUserProfile === 'function') saveUserProfile(next);
-  if (typeof showToast === 'function') {
-    showToast('Daily bonus', `+${reward} cave points for stopping by! ${streak}-day streak${bonusDecor ? ` — day 7! You also got the ${bonusDecor[1].label}.` : ' — come back tomorrow for more.'}`, 'success');
-  }
+  // The points and streak land silently now: a toast on every open was
+  // the first popup of the daily pile-up (Connie, 2026-12-07). The cave
+  // still shows the streak and the balance.
   return true;
 }
 // A reward notice the server left on your profile (e.g. a friend joined
@@ -587,6 +587,9 @@ function grantDailyBonus () {
 function drainCaveRewardNotice () {
   const profile = (typeof loadUserProfile === 'function' && loadUserProfile()) || null;
   if (!profile || !profile.caveRewardNotice) return;
+  // One unbidden surface per session: if the slot is already used, the
+  // notice stays on the profile and shows in a later session instead.
+  if (typeof window !== 'undefined' && window.claimCalmSlot && !window.claimCalmSlot()) return;
   const text = String(profile.caveRewardNotice.text || '');
   if (typeof saveUserProfile === 'function') saveUserProfile({ ...profile, caveRewardNotice: null });
   if (text && typeof showToast === 'function') showToast('A friend joined!', text, 'success');
@@ -1710,6 +1713,12 @@ function openFoodiePlan (restaurantId = '', friendKey = '') {
 /* ── Share moments: right after you log a meal ── */
 function offerShareMeal ({ r, dish = '', verdict = '', photo = '', video = '', note = '', media, rememberedVisit = false }) {
   if (!r || !window.StoryCard) return;
+  // Not after every meal: at most once a day, and only when nothing else
+  // unbidden has used this session's slot (Connie, 2026-12-07: the card
+  // after every single log was part of the popup pile-up).
+  try { if (localStorage.getItem('ftb_share_offer_day_v1') === new Date().toDateString()) return; } catch { /* private mode */ }
+  if (typeof window !== 'undefined' && window.claimCalmSlot && !window.claimCalmSlot()) return;
+  try { localStorage.setItem('ftb_share_offer_day_v1', new Date().toDateString()); } catch { /* storage full */ }
   const momentMedia = media ?? mediaOf(r.visits?.at(-1) || r);
   const momentPhotos = StoryCard.photosFor({ media: momentMedia }, photo);
   video = video || momentMedia.find(m => m.video)?.video || '';

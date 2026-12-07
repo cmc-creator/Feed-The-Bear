@@ -60,10 +60,11 @@ const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   ] }) }); });
   await p.goto(`${BASE}/app.html`);
   await p.waitForTimeout(1800);
-  // The heads-up: a contest in your state tomorrow.
+  // No heads-up on open anymore: an unbidden toast about a contest days
+  // away was part of the popup pile-up (Connie, 2026-12-07). The events
+  // are still listed in Play below, where they belong.
   await p.waitForTimeout(6500);
-  check(await p.evaluate(() => document.body.innerText.includes('Wing Off is')), 'a contest in your state in the next few days gets a heads-up');
-  check(asked.some(q => q === '?state=AZ'), `your state is searched too (${asked.join(' ')})`);
+  check(!(await p.evaluate(() => document.body.innerText.includes('Wing Off is'))), 'no unbidden contest heads-up toast on open');
   await p.evaluate(() => { document.querySelectorAll('.modal-overlay, [role=dialog]').forEach(e => e.classList.add('hidden')); document.querySelectorAll('.toast').forEach(t => t.remove()); openMobileHub(); });
   await p.waitForSelector('.fe-card', { timeout: 6000 }).catch(() => {});
   const names = await p.locator('.fe-name').allInnerTexts();

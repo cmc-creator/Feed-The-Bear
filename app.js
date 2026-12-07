@@ -3822,7 +3822,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v205';
+const APP_BUILD = 'ftb-v206';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;
@@ -3871,6 +3871,9 @@ function noteGoodMoment () {
   const ready = !s.answered && !(s.at && Date.now() - s.at < RATE_ASK_EVERY)
     && (loadProductEvents().counts.app_opened || 0) >= 3 && (state.restaurants || []).length >= 3;
   if (!ready) return false;
+  // The one unbidden slot: if something else already used this session's,
+  // the ask stays eligible for a later session instead of queueing up.
+  if (!window.claimCalmSlot()) return false;
   s.at = Date.now();
   saveRateAsk(s);
   setTimeout(() => whenCubQuiet(showRatePrompt), 1200);
@@ -5478,6 +5481,20 @@ function _cubSayTimeUp () {
   if (el?._held) { el._held = false; _cubSay.shownAt = Date.now(); _cubSay.timer = setTimeout(_dismissCubSay, 3500); return; }
   _dismissCubSay();
 }
+// Calm rule (Connie, 2026-12-07: "way too many pop ups, intrusive"):
+// the app gets ONE unbidden surface at a time - a rate ask, a reward
+// toast, a share offer. First come wins; the rest wait hours instead
+// of lining up behind each other. Anything the user asked for (their
+// own taps, saves, errors) is never gated by this.
+window.claimCalmSlot = function () {
+  try {
+    const at = Number(localStorage.getItem('ftb_calm_slot_v1') || 0);
+    if (at && Date.now() - at < 4 * 60 * 60 * 1000) return false;
+    localStorage.setItem('ftb_calm_slot_v1', String(Date.now()));
+    return true;
+  } catch { return true; }
+};
+
 // Floating prompts (rate us, share nudges) wait until Byte Cub is quiet.
 function whenCubQuiet (fn, tries = 20) {
   const busy = _cubSay.el?.isConnected || _cubSay.queue.length || document.querySelector(CUB_HUSH);
@@ -10067,8 +10084,12 @@ document.addEventListener('DOMContentLoaded', () => {
       startWatching();
       renderCards();
       loadHomeDiscovery();
-      // After sign-in has settled: contests coming up, and the daily nudges' area.
-      setTimeout(() => { window.checkFoodEventHeadsUp?.(); shareNudgeArea(); }, 6000);
+      // After sign-in has settled: the daily nudges' area sync (silent).
+      // The food-event heads-up toast that used to ride along here is
+      // gone - an unbidden toast on open, for an event days away, was
+      // part of the popup pile-up (Connie, 2026-12-07). Events still
+      // live in Bear Challenges where they belong.
+      setTimeout(() => { shareNudgeArea(); }, 6000);
     },
     err => {
       state.locationEnabled = false;
@@ -11307,10 +11328,11 @@ function checkWeeklySuggestion () {
   banner.remove();
   if (!e.target.closest('.wsb-dismiss')) openDetailModal(suggestion.id);
   });
-  // Byte Cub says it, instead of another banner on the screen.
-  const plain = document.createElement('div');
-  plain.innerHTML = weeklyPickSentence(suggestion, favCuisine);
-  whenCubQuiet(() => showToast("Byte Cub's pick of the week", plain.textContent, 'info', { label: 'See it', run: () => openDetailModal(suggestion.id) }));
+  // The pick lives as a card in the Home flow, never as a floating
+  // toast: the toast version sat on top of whatever was open, even the
+  // Cave Shop (Connie, 2026-12-07, the popup pile-up). The banner was
+  // built for this all along but never actually inserted.
+  main.prepend(banner);
 }
 
 function weeklyPickSentence (pick, favCuisine) {

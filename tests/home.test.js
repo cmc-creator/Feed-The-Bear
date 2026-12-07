@@ -50,15 +50,22 @@ asGrizzly(); // uses Grizzly-only features
   check(await p.locator('#detail-overlay').isVisible(), "tapping Byte Cub's pick opens the place it names");
   await p.evaluate(() => { closeDetailModal?.(); document.body.classList.remove('home-full'); });
   await p.evaluate(() => {
+    // Lean Home hides the pick card; it lives in the full Home view.
+    document.body.classList.add('home-full');
     state.restaurants.push({ id: 'w1', name: 'Nobu', cuisine: 'Japanese', status: 'want-to-try', tags: [], visits: [] });
     state.settings.lastWeeklySuggest = 0;
     checkWeeklySuggestion();
   });
-  await p.waitForFunction(() => /Nobu/.test(document.getElementById('toast-container')?.innerText || ''), null, { timeout: 12000 }).catch(() => {});
-  const pickText = await p.locator('#toast-container .toast-msg').innerText().catch(() => '');
-  check(/^Try Nobu this week\. .+[.!]$/.test(pickText), `Byte Cub says the Pick of the Week as a full sentence ("${pickText}")`);
-  await p.click('#toast-container .cub-say-act');
-  check(await p.locator('#detail-overlay').isVisible(), 'See it opens the spot');
+  // The Pick of the Week is a card in the Home flow now, never a
+  // floating toast (Connie, 2026-12-07: the toast sat on top of
+  // whatever was open, even the Cave Shop).
+  await p.waitForFunction(() => /Nobu/.test(document.querySelector('.weekly-suggest-banner')?.innerText || ''), null, { timeout: 12000 }).catch(() => {});
+  const pickText = await p.locator('.weekly-suggest-banner .wsb-text').innerText().catch(() => '');
+  check(/^Try Nobu this week\. .+[.!]$/.test(pickText), `the Pick of the Week card says it as a full sentence ("${pickText}")`);
+  check(!/Nobu/.test(await p.locator('#toast-container').innerText().catch(() => '')), 'no floating toast carries the pick');
+  await p.click('.weekly-suggest-banner .wsb-view');
+  check(await p.locator('#detail-overlay').isVisible(), 'the card opens the spot');
+  await p.evaluate(() => { closeDetailModal?.(); document.body.classList.remove('home-full'); });
   await p.screenshot({ path: path.join(SHOTS, 'home.png') }).catch(() => {});
 
   // Desktop keeps the wider layout working.

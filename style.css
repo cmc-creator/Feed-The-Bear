@@ -1215,10 +1215,13 @@ button:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px 0;
+  padding: 20px 24px 12px;
   position: sticky;
   top: 0;
-  background: linear-gradient(180deg, rgba(71,48,31,.95), rgba(51,34,24,.95));
+  /* Fully opaque: at 95% the scrolled content ghosted through the band
+     (item names showing through the Cave Shop header, 2026-12-07). */
+  background: linear-gradient(180deg, rgb(71,48,31), rgb(51,34,24));
+  border-bottom: 1px solid rgba(194,157,115,.18);
   z-index: 1;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
