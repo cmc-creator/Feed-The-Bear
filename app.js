@@ -3817,7 +3817,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v201';
+const APP_BUILD = 'ftb-v202';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;
@@ -11973,6 +11973,11 @@ async function resolveSharedPlaceName (sharedUrl) {
   // Only while this share's form is still open and the name untouched.
   if (!mo || mo.classList.contains('hidden') || !nameEl || nameEl.value !== 'Shared Place') return;
   nameEl.value = resolved;
+  // A name found on Places (the site itself blocked the reader) comes
+  // with the address - fill it too when the form has none yet.
+  const addrEl = document.getElementById('form-address');
+  const resolvedAddr = String(data?.address || '').trim().slice(0, 200);
+  if (addrEl && resolvedAddr && !addrEl.value) addrEl.value = resolvedAddr;
   // The stash learns the name too, so a resume shows it directly.
   try {
     const pending = JSON.parse(localStorage.getItem(PENDING_WEBSHARE_KEY) || 'null');

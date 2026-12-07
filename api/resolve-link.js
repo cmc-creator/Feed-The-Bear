@@ -94,6 +94,46 @@ function nameFromMapsUrl (finalUrl) {
   return '';
 }
 
+// Last resort when the page itself gives no name (a bot-check 403, a
+// script-only page): look the business up on Google Places by its own
+// web address. Strict acceptance: the place's website domain must
+// match the final URL's domain, so a wrong name can never be stamped
+// (Connie's High Tide share, 2026-12-06: the link lands on the
+// restaurant's Cloudflare-challenged site and nothing else names it).
+const GENERIC_PATH_SEGMENTS = new Set(['menu', 'menus', 'home', 'index', 'about', 'contact', 'order', 'order-online', 'reservations', 'reserve', 'locations', 'location', 'shop', 'store', 'www']);
+async function nameFromPlacesByDomain (finalUrl) {
+  const key = process.env.GOOGLE_PLACES_API_KEY;
+  if (!key) return { name: '', address: '' };
+  let host = '', seg = '';
+  try {
+    const u = new URL(finalUrl);
+    host = u.hostname.replace(/^www\./, '').toLowerCase();
+    seg = (u.pathname.split('/').filter(Boolean)[0] || '').replace(/[-_]+/g, ' ').trim().toLowerCase();
+  } catch { return { name: '', address: '' }; }
+  if (!host || /google|goo\.gl|tiktok|instagram|facebook|youtube|yelp/.test(host)) return { name: '', address: '' };
+  const query = host + (seg && seg.length >= 3 && !GENERIC_PATH_SEGMENTS.has(seg) ? ' ' + seg : '');
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'places.displayName,places.websiteUri,places.formattedAddress' },
+      body: JSON.stringify({ textQuery: query, maxResultCount: 5 }),
+      signal: ctrl.signal,
+    }).finally(() => clearTimeout(timer));
+    if (!r.ok) return { name: '', address: '' };
+    const places = (await r.json()).places || [];
+    for (const p of places) {
+      let siteHost = '';
+      try { siteHost = new URL(p.websiteUri || '').hostname.replace(/^www\./, '').toLowerCase(); } catch { /* no site */ }
+      if (siteHost && siteHost === host && p.displayName?.text) {
+        return { name: p.displayName.text.trim(), address: p.formattedAddress || '' };
+      }
+    }
+  } catch { /* no fallback name */ }
+  return { name: '', address: '' };
+}
+
 // Read at most MAX_HTML bytes of a response body.
 async function readCapped (resp) {
   if (!resp.body?.getReader) return (await resp.text()).slice(0, MAX_HTML);
@@ -123,21 +163,29 @@ async function resolveLink (link) {
     }
     // Final response. A bot-check answer (Cloudflare marks it with a
     // cf-mitigated: challenge header and a non-success status) carries
-    // no name at all - never read a name off it.
+    // no name at all - never read a name off it. The business can
+    // still be named by looking its own web address up on Places.
     if (resp.status < 200 || resp.status >= 300 || resp.headers.get('cf-mitigated') === 'challenge') {
-      return { name: '', finalUrl: url };
+      const fb = await nameFromPlacesByDomain(url);
+      return { name: fb.name, address: fb.address, finalUrl: url };
     }
     // A Maps place URL names the place on its own.
     const fromMaps = nameFromMapsUrl(url);
     if (fromMaps) return { name: fromMaps, finalUrl: url };
     const type = resp.headers.get('content-type') || '';
-    if (!/text\/html/i.test(type)) return { name: '', finalUrl: url };
+    if (!/text\/html/i.test(type)) {
+      const fb = await nameFromPlacesByDomain(url);
+      return { name: fb.name, address: fb.address, finalUrl: url };
+    }
     const html = await readCapped(resp).catch(() => '');
     const site = metaTag(html, 'og:site_name');
     if (site && !isChallengeTitle(site)) return { name: site, finalUrl: url };
     const title = (html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || '';
     const ogTitle = metaTag(html, 'og:title');
-    return { name: nameFromTitle(title) || (isChallengeTitle(ogTitle) ? '' : ogTitle), finalUrl: url };
+    const pageName = nameFromTitle(title) || (isChallengeTitle(ogTitle) ? '' : ogTitle);
+    if (pageName) return { name: pageName, finalUrl: url };
+    const fb = await nameFromPlacesByDomain(url);
+    return { name: fb.name, address: fb.address, finalUrl: url };
   }
   return { name: '', finalUrl: '' };
 }
@@ -151,11 +199,12 @@ module.exports = async function handler (req, res) {
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
   if (await overLimit(`resolvelink:${ip}`, 30, 600)) return res.status(429).json({ error: 'Slow down a little and try again in a few minutes.' });
   if (!await guard(req, res)) return;
-  const { name, finalUrl } = await resolveLink(link);
+  const { name, address, finalUrl } = await resolveLink(link);
   console.log('[FTB] resolve-link ' + JSON.stringify({ host: hostOf(link), got: !!name }));
   res.setHeader('Cache-Control', 'private, max-age=0');
-  return res.status(200).json({ name, finalUrl });
+  return res.status(200).json({ name, address: address || '', finalUrl });
 };
 module.exports.nameFromTitle = nameFromTitle; // tests
 module.exports.nameFromMapsUrl = nameFromMapsUrl; // tests
 module.exports.isChallengeTitle = isChallengeTitle; // tests
+module.exports.nameFromPlacesByDomain = nameFromPlacesByDomain; // tests
