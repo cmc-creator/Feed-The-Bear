@@ -3822,28 +3822,55 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v206';
+const APP_BUILD = 'ftb-v207';
 let _freshCheckedAt = 0;
+let _updateRetryTimer = null;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;
   _freshCheckedAt = Date.now();
   let live = '';
   try { live = ((await (await fetch(`/sw.js?v=${Date.now()}`, { cache: 'no-store' })).text()).match(/ftb-v\d+/) || [''])[0]; } catch { return; }
   if (!live || live === APP_BUILD) return;
-  try { if (sessionStorage.getItem('ftb_reloaded_for') === live) return; sessionStorage.setItem('ftb_reloaded_for', live); } catch { /* private mode */ }
   try { (await navigator.serviceWorker?.getRegistration())?.update(); } catch { /* fine */ }
-  // A share in flight is sacred: if this page arrived from a share, or a
-  // shared place is still waiting to be saved, never reload under it -
-  // the reload is exactly what used to eat website shares mid-save.
-  let shareInFlight = false;
-  try {
-    const sp = new URLSearchParams(window.location.search);
-    shareInFlight = sp.has('share-target') || sp.has('title') || sp.has('text') || sp.has('url')
-      || !!localStorage.getItem('ftb_pending_webshare_v1');
-  } catch { /* private mode */ }
-  const busy = shareInFlight || document.body.classList.contains('overlay-open') || document.querySelector('[role="dialog"]:not(.hidden), .fft-overlay, input:focus, textarea:focus');
-  if (!busy) { location.reload(); return; }
-  showToast('A fresh version is ready', 'Tap Update to get the latest.', 'info', { label: 'Update', run: () => location.reload() });
+  // Try to reload for the new build. Returns false while the user is
+  // busy. The reloaded-for stamp is set ONLY at the moment of an actual
+  // reload: the old flow stamped first and asked later, so one busy
+  // check burned the session's only chance - the toast it fell back to
+  // could sit hidden behind the very dialog that made it busy, and the
+  // app then stayed builds behind forever (Connie's phone, 2026-12-07).
+  const tryReload = () => {
+    // A share in flight is sacred: if this page arrived from a share, or
+    // a shared place is still waiting to be saved, never reload under
+    // it - the reload is exactly what used to eat website shares.
+    let shareInFlight = false;
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      shareInFlight = sp.has('share-target') || sp.has('title') || sp.has('text') || sp.has('url')
+        || !!localStorage.getItem('ftb_pending_webshare_v1') || !!localStorage.getItem('ftb_pending_share_v1');
+    } catch { /* private mode */ }
+    const busy = shareInFlight || document.body.classList.contains('overlay-open') || document.querySelector('[role="dialog"]:not(.hidden), .fft-overlay, input:focus, textarea:focus');
+    if (busy) return false;
+    try {
+      if (sessionStorage.getItem('ftb_reloaded_for') === live) return true; // already reloaded for this one
+      sessionStorage.setItem('ftb_reloaded_for', live);
+    } catch { /* private mode */ }
+    location.reload();
+    return true;
+  };
+  if (tryReload()) return;
+  // Busy: keep retrying quietly instead of giving up after one toast.
+  // After about five minutes of continuous busy, offer the button -
+  // and since nothing was stamped, later checks can offer it again.
+  if (_updateRetryTimer) return;
+  let tries = 0;
+  _updateRetryTimer = setInterval(() => {
+    tries++;
+    if (tryReload() || tries >= 20) {
+      clearInterval(_updateRetryTimer);
+      _updateRetryTimer = null;
+      if (tries >= 20) showToast('A fresh version is ready', 'Tap Update to get the latest.', 'info', { label: 'Update', run: () => location.reload() });
+    }
+  }, 15000);
 }
 window.checkForNewBuild = checkForNewBuild;
 setTimeout(checkForNewBuild, 4000);

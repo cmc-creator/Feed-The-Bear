@@ -3,7 +3,7 @@
    Offline-first cache strategy
    ════════════════════════════════════════════════════════════ */
 
-const CACHE = 'ftb-v206';
+const CACHE = 'ftb-v207';
 const ASSETS = [
   './',
   './index.html',
@@ -89,7 +89,10 @@ self.addEventListener('fetch', e => {
     e.respondWith(
       caches.open(CACHE).then(async c => {
         const cached = await c.match(e.request);
-        const refetch = fetch(e.request).then(resp => {
+        // no-store on the refetch: the images carry an hour of HTTP
+        // caching, so a plain fetch could hand back the very copy we
+        // are trying to replace and the new photo would never land.
+        const refetch = fetch(e.request, { cache: 'no-store' }).then(resp => {
           if (resp.ok) c.put(e.request, resp.clone());
           return resp;
         }).catch(() => null);
