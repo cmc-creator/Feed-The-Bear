@@ -1018,11 +1018,12 @@ async function refreshFriendsLive (force = false) {
   });
   if (changed) {
     saveFriends(list, { touch: false });
+    repairFriendNotes();
     renderFriendsFeedHome();
     if (!document.getElementById('friends-overlay')?.classList.contains('hidden')) renderFriendsList();
   }
 }
-window.addEventListener('load', () => setTimeout(() => refreshFriendsLive(), 3000));
+window.addEventListener('load', () => setTimeout(() => { refreshFriendsLive(); repairFriendNotes(); }, 3000));
 
 function feedAgo (day) {
   const [y, m, d] = String(day).split('-').map(Number);
@@ -1111,13 +1112,61 @@ function friendSaveChoice (cls, i) {
 }
 
 // The note stamped on a spot you save from a friend must say what the friend
-// actually did. "Recommended" is only for a place they tried and liked; a
-// place they only want to try is never a recommendation.
+// actually did. "Recommended" is only for a place they have BEEN to and
+// liked: a visit rated 4 or more, or a dish they would get again. A place
+// they only saved or crave is a want, never a recommendation, and no
+// evidence at all earns only a neutral "shared it" (Connie, 2026-12-06:
+// "Jeremy hasn't been there so he can't recommend it").
 function friendNoteFor (x, whoName) {
   if (x.k === 'save') return `${whoName} wants to try it.`;
-  if (x.k === 'dish') return `${whoName} recommended it.`;
-  const liked = (x.r || 0) >= 4 || (x.g && x.g.length > 0);
+  // A 'dish' item only ever exists for a dish they would get again, and
+  // a kind-less item carrying a rating is a visit in the oldest shape.
+  const visited = x.k === 'visit' || x.k === 'dish' || x.k === 'pick' || (!x.k && Number(x.r) > 0);
+  if (!visited) return `${whoName} shared it.`;
+  const liked = (x.r || 0) >= 4 || (x.g && x.g.length > 0) || x.k === 'dish';
   return liked ? `${whoName} recommended it.` : `${whoName} ate there.`;
+}
+
+// What a friend's current data actually proves about one place, or null
+// when the place is not in their data at all.
+function friendEvidenceFor (entry, spotName) {
+  const key = spotKey(spotName);
+  if (!key || !entry) return null;
+  let wants = false;
+  for (const x of friendSpotItems(entry.data, entry.recent)) {
+    if (spotKey(x.n) !== key) continue;
+    if (x.k === 'dish') return { visited: true, liked: true };
+    if (x.k === 'visit' || x.k === 'pick') return { visited: true, liked: (x.r || 0) >= 4 || (x.g && x.g.length > 0) };
+    if (x.k === 'save') wants = true;
+  }
+  if ((entry.data?.w || []).some(w => spotKey(w.at) === key)) wants = true;
+  return wants ? { visited: false, liked: false } : null;
+}
+
+// Notes stamped by older builds never got rechecked, so a false
+// "recommended it" could sit on a card for months (Connie's Manuel's
+// card, 2026-12-06). Re-derive every auto-stamped friend note from the
+// friend's current data whenever friends load: an unverifiable
+// recommendation claim is downgraded, never left standing.
+const FRIEND_NOTE_RE = /^(.+?) (recommended it|ate there|wants to try it|shared it)\.$/;
+function repairFriendNotes () {
+  if (!Array.isArray(state.restaurants)) return;
+  const friends = getFriends();
+  let changed = false;
+  state.restaurants.forEach(r => {
+    if (!r || !(r.tags || []).includes('From a friend')) return;
+    const m = FRIEND_NOTE_RE.exec(String(r.notes || ''));
+    if (!m) return;
+    const who = m[1];
+    const entry = friends.find(f => f.name === who);
+    const ev = entry ? friendEvidenceFor(entry, r.name) : null;
+    const next = !ev
+      ? (m[2] === 'recommended it' ? `${who} shared it.` : r.notes)
+      : !ev.visited ? `${who} wants to try it.`
+        : ev.liked ? `${who} recommended it.` : `${who} ate there.`;
+    if (next !== r.notes) { r.notes = next; r.updatedAt = Date.now(); changed = true; }
+  });
+  if (changed) saveData();
 }
 
 // `quiet`: no redraw or toast (adding several at once). Returns the new spot.
