@@ -90,7 +90,15 @@ async function tiktokPost (link) {
     } : null;
     const text = [it.desc, ...extra, ...stickers, it.author?.nickname, poi ? `Location: ${[poi.name, poi.address, poi.city].filter(Boolean).join(', ')}` : '']
       .filter(Boolean).map(s => String(s).trim()).join('\n').slice(0, 1500);
-    return { text, poi };
+    // Some posts name the place nowhere in the caption: a photo post can
+    // carry only hashtags. Two things still help then: TikTok's own search
+    // suggestions for the post (often oddly specific, like "plane
+    // restaurant in accra"), and the photo itself, whose signs and
+    // storefronts a vision read can name.
+    const hints = [...new Set((it.suggestedWords || []).map(w => String(w?.word || w || '').trim()).filter(Boolean))].slice(0, 10);
+    const firstPhoto = it.imagePost?.images?.[0]?.imageURL?.urlList?.[0] || '';
+    const image = String(firstPhoto || it.video?.cover || it.video?.originCover || '').slice(0, 1000);
+    return { text, poi, hints, image };
   } catch { return null; }
 }
 
@@ -130,27 +138,50 @@ async function captionFor (link) {
   return [...new Set(parts.filter(Boolean).map(s => String(s).trim()))].join('\n').slice(0, 1500);
 }
 
-async function guessRestaurant (text) {
+const GUESS_ASK = 'Which restaurant, cafe, bar or food truck is it about? Reply with JSON only: '
+  + '{"name": "...", "city": "...", "dish": "..."}. Use "" for anything not stated. '
+  + 'If no specific place is named, use "" for name.';
+
+async function geminiGuess (parts, timeoutMs) {
   const key = process.env.GEMINI_API_KEY;
-  if (!key || !text) return null;
-  const prompt = `This is the caption of a social media food post, or text a user typed.\n"""${text}"""\n`
-    + 'Which restaurant, cafe, bar or food truck is it about? Reply with JSON only: '
-    + '{"name": "...", "city": "...", "dish": "..."}. Use "" for anything not stated. '
-    + 'If no specific place is named, use "" for name.';
+  if (!key) return null;
   try {
     const r = await timedFetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        contents: [{ role: 'user', parts }],
         generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1536, temperature: 0 },
       }),
-    }, 9000);
+    }, timeoutMs || 9000);
     if (!r.ok) return null;
     const j = await r.json();
     const out = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
     const g = JSON.parse(out.replace(/^```(?:json)?|```$/g, '').trim());
     return { name: String(g.name || '').slice(0, 100), city: String(g.city || '').slice(0, 80), dish: String(g.dish || '').slice(0, 80) };
+  } catch { return null; }
+}
+
+async function guessRestaurant (text) {
+  if (!text) return null;
+  const prompt = `This is the caption of a social media food post, or text a user typed.\n"""${text}"""\n` + GUESS_ASK;
+  return geminiGuess([{ text: prompt }]);
+}
+
+// The post's own photo, read for the name the caption never gave: a sign,
+// a storefront, a menu. Only the post's first photo or cover is read, and
+// only when the words found nothing.
+async function guessFromPhoto (imageUrl) {
+  if (!imageUrl) return null;
+  try {
+    const r = await timedFetch(imageUrl, { headers: { 'User-Agent': UA } }, 8000);
+    if (!r.ok) return null;
+    const type = String(r.headers.get('content-type') || '').split(';')[0].trim();
+    if (!/^image\/(jpeg|png|webp)$/.test(type)) return null;
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!buf.length || buf.length > 3500000) return null;
+    const prompt = 'This is a photo from a social media food post. Read any sign, storefront, menu or packaging text in it. ' + GUESS_ASK;
+    return await geminiGuess([{ text: prompt }, { inlineData: { mimeType: type, data: buf.toString('base64') } }], 12000);
   } catch { return null; }
 }
 
@@ -210,6 +241,10 @@ module.exports = async function handler (req, res) {
   // The TikTok app's share text ("Check out this video…") says nothing useful.
   const words = tiktok?.text ? typed.replace(/check out .{0,60}?(video|tiktok)!?|#tiktok/gi, '').trim() : typed;
   const text = [words, caption].filter(Boolean).join('\n');
+  // TikTok's search suggestions for the post ride along for the guesser:
+  // on a hashtags-only photo post they can be the only words that point
+  // anywhere ("plane restaurant in accra").
+  const guessText = tiktok?.hints?.length ? `${text}\nSearch hints for this post: ${tiktok.hints.join('; ')}` : text;
   // A location-tagged TikTok names the place outright, so Places and Gemini
   // (just for the dish) run side by side; otherwise Gemini's guess is searched,
   // and without one, plain typed text is searched as-is. But a tag is not
@@ -221,14 +256,36 @@ module.exports = async function handler (req, res) {
   const venuePoi = poi && !areaPoi ? poi : null;
   let guess, places;
   if (venuePoi) {
-    [guess, places] = await Promise.all([guessRestaurant(text), findPlaces([venuePoi.name, venuePoi.address || venuePoi.city].filter(Boolean).join(', '), lat, lng)]);
+    [guess, places] = await Promise.all([guessRestaurant(guessText), findPlaces([venuePoi.name, venuePoi.address || venuePoi.city].filter(Boolean).join(', '), lat, lng)]);
   } else {
-    guess = await guessRestaurant(text);
+    guess = await guessRestaurant(guessText);
     const city = guess?.city || (areaPoi ? (poi.city || poi.name) : '');
     places = await findPlaces(guess?.name ? [guess.name, city].filter(Boolean).join(', ') : (link ? '' : typed), lat, lng);
     // The name alone can match an area instead of the venue; say "restaurant".
     if (!places.length && guess?.name) {
       places = await findPlaces([`${guess.name} restaurant`, city].filter(Boolean).join(', '), lat, lng);
+    }
+  }
+
+  // Words found nothing (a hashtags-only photo post is the known case).
+  // Two last reads, in order: TikTok's specific search hints for the post,
+  // searched as-is with no location bias (the place may be across the
+  // world from the reader), then the post's own photo.
+  if (!places.length && tiktok?.hints?.length) {
+    const generic = /near me|nearby|recommend|best restaurant|to eat|food near|restaurant near|^restaurant$|you took me/i;
+    const specific = tiktok.hints.filter(h => !generic.test(h)).slice(0, 3);
+    for (const h of specific) {
+      places = await findPlaces(h);
+      if (places.length) break;
+    }
+  }
+  let photoGuess = null;
+  if (!places.length && tiktok?.image) {
+    photoGuess = await guessFromPhoto(tiktok.image);
+    if (photoGuess?.name) {
+      places = await findPlaces([photoGuess.name, photoGuess.city].filter(Boolean).join(', '));
+      if (!places.length) places = await findPlaces([`${photoGuess.name} restaurant`, photoGuess.city].filter(Boolean).join(', '));
+      if (places.length && !guess?.name) guess = photoGuess;
     }
   }
 
@@ -240,6 +297,8 @@ module.exports = async function handler (req, res) {
     poi: poi?.name || '',
     poiKind: poi?.kind || '',
     guess: guess?.name || '',
+    hints: tiktok?.hints?.length || 0,
+    photoGuess: photoGuess?.name || '',
     places: places.map(p => p.name),
   }));
 
