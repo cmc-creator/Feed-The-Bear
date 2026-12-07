@@ -73,7 +73,15 @@ function cleanEvents (list, today = new Date().toISOString().slice(0, 10), max =
   }).map(e => (e.kind === 'challenge' && !isDay(e.date) ? { ...e, date: '', endDate: '' } : e)).filter(e => {
     if (!e.name || !e.state) return false;
     if (e.date === '' ? e.kind !== 'challenge' : (!isDay(e.date) || (e.endDate || e.date) < today)) return false;
-    const key = [e.name, e.date, e.state, e.city, e.venue].map(v => v.trim().toLowerCase()).join('|');
+    // Identity: a dated event is one happening per name, day and city -
+    // the discovery search keeps re-finding the same contest with the
+    // venue phrased differently ("Block Party (Downtown Tempe)" vs
+    // "Chase Field area"), and venue-in-the-key let the 2026 Cactus
+    // Bowl Churro Challenge through three times. Any-day challenges
+    // are per-restaurant offers, so their venue stays in the key and
+    // separate branches of one named challenge all survive.
+    const base = [e.name, e.date, e.state, e.city].map(v => v.trim().toLowerCase()).join('|');
+    const key = e.date === '' ? `${base}|${e.venue.trim().toLowerCase()}` : base;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

@@ -8085,6 +8085,7 @@ body[data-ui-motion='playful'] .restaurant-grid.card-enter-run .restaurant-card:
   width: 100%;
 }
 .personalize-save-btn { width: 100%; margin-top: 20px; }
+.settings-build-note { text-align: center; font-size: 0.78rem; opacity: 0.55; margin: 12px 0 2px; }
 .personalize-section-title {
   margin: 20px 0 4px;
   font-size: .72rem;
