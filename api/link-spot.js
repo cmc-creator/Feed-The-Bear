@@ -98,7 +98,7 @@ async function tiktokPost (link) {
     const hints = [...new Set((it.suggestedWords || []).map(w => String(w?.word || w || '').trim()).filter(Boolean))].slice(0, 10);
     const firstPhoto = it.imagePost?.images?.[0]?.imageURL?.urlList?.[0] || '';
     const image = String(firstPhoto || it.video?.cover || it.video?.originCover || '').slice(0, 1000);
-    return { text, poi, hints, image };
+    return { text, poi, hints, image, author: String(it.author?.nickname || '').slice(0, 80) };
   } catch { return null; }
 }
 
@@ -140,7 +140,8 @@ async function captionFor (link) {
 
 const GUESS_ASK = 'Which restaurant, cafe, bar or food truck is it about? Reply with JSON only: '
   + '{"name": "...", "city": "...", "dish": "..."}. Use "" for anything not stated. '
-  + 'If no specific place is named, use "" for name.';
+  + 'If no specific place is named, use "" for name. '
+  + 'The post creator\'s username or handle is never the restaurant name.';
 
 async function geminiGuess (parts, timeoutMs) {
   const key = process.env.GEMINI_API_KEY;
@@ -191,6 +192,18 @@ async function guessFromPhoto (imageUrl) {
 // that has no street number and no ratings at all ("Vancouver, BC, Canada").
 const AREA_TYPES = new Set(['locality', 'political', 'administrative_area_level_1', 'administrative_area_level_2', 'administrative_area_level_3', 'country', 'sublocality', 'sublocality_level_1', 'neighborhood', 'postal_code', 'postal_town', 'colloquial_area']);
 const isVenue = p => !AREA_TYPES.has(p.type) && (/\d/.test(p.address) || p.rating > 0 || p.reviews > 0);
+
+// Name matching for guess-derived results: a place only counts as the
+// guessed restaurant when the names genuinely overlap (one contains the
+// other once generic words are stripped). Places answers a bad guess with
+// confident junk, and junk must read as "no result" so the fallbacks run.
+const normName = s => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const NAME_GENERIC = /\b(restaurant|cafe|coffee|bar|grill|kitchen|eatery|food|the|and|of|llc|inc)\b/g;
+const coreName = s => normName(s).replace(NAME_GENERIC, ' ').replace(/\s+/g, ' ').trim();
+const nameMatches = (placeName, wantName) => {
+  const a = coreName(placeName), b = coreName(wantName);
+  return !!a && !!b && Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a));
+};
 
 async function findPlaces (query, lat, lng) {
   const key = process.env.GOOGLE_PLACES_API_KEY;
@@ -244,7 +257,15 @@ module.exports = async function handler (req, res) {
   // TikTok's search suggestions for the post ride along for the guesser:
   // on a hashtags-only photo post they can be the only words that point
   // anywhere ("plane restaurant in accra").
-  const guessText = tiktok?.hints?.length ? `${text}\nSearch hints for this post: ${tiktok.hints.join('; ')}` : text;
+  // The creator's nickname rides in the caption text, and the guesser once
+  // latched onto it as the restaurant ("Ms Miami", 2026-12-06: the search
+  // for it returned three junk places, and their non-emptiness blocked the
+  // hint and photo fallbacks). The guesser never sees the author line.
+  const authorName = tiktok?.author || '';
+  const guessBase = authorName
+    ? text.split('\n').filter(l => l.trim() !== authorName).join('\n')
+    : text;
+  const guessText = tiktok?.hints?.length ? `${guessBase}\nSearch hints for this post: ${tiktok.hints.join('; ')}` : guessBase;
   // A location-tagged TikTok names the place outright, so Places and Gemini
   // (just for the dish) run side by side; otherwise Gemini's guess is searched,
   // and without one, plain typed text is searched as-is. But a tag is not
@@ -259,12 +280,19 @@ module.exports = async function handler (req, res) {
     [guess, places] = await Promise.all([guessRestaurant(guessText), findPlaces([venuePoi.name, venuePoi.address || venuePoi.city].filter(Boolean).join(', '), lat, lng)]);
   } else {
     guess = await guessRestaurant(guessText);
+    // A guess that is just the creator's name is no guess at all.
+    if (guess?.name && authorName && normName(guess.name).replace(/ /g, '') === normName(authorName).replace(/ /g, '')) guess = null;
     const city = guess?.city || (areaPoi ? (poi.city || poi.name) : '');
     places = await findPlaces(guess?.name ? [guess.name, city].filter(Boolean).join(', ') : (link ? '' : typed), lat, lng);
     // The name alone can match an area instead of the venue; say "restaurant".
     if (!places.length && guess?.name) {
       places = await findPlaces([`${guess.name} restaurant`, city].filter(Boolean).join(', '), lat, lng);
     }
+    // Places answers a bad guess with confident junk (the "Ms Miami"
+    // search returned a Miami lounge, an MS grill and an MS cafe). A place
+    // only counts when its name actually matches the guessed name; junk is
+    // treated as no result, so the hint and photo reads below still run.
+    if (guess?.name && places.length) places = places.filter(p => nameMatches(p.name, guess.name));
   }
 
   // Words found nothing (a hashtags-only photo post is the known case).
@@ -285,6 +313,7 @@ module.exports = async function handler (req, res) {
     if (photoGuess?.name) {
       places = await findPlaces([photoGuess.name, photoGuess.city].filter(Boolean).join(', '));
       if (!places.length) places = await findPlaces([`${photoGuess.name} restaurant`, photoGuess.city].filter(Boolean).join(', '));
+      if (places.length) places = places.filter(p => nameMatches(p.name, photoGuess.name));
       if (places.length && !guess?.name) guess = photoGuess;
     }
   }
