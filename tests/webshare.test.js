@@ -107,13 +107,30 @@ const vis = p => p.evaluate(() => {
   await p6.route(/overpass|nominatim|open-meteo|googleapis|firebase|gstatic/, r => r.abort());
   await p6.route(/\/api\/resolve-link/, async r => { await new Promise(done => setTimeout(done, 2500)); await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: "Cooper's Hawk", finalUrl: 'https://chwinery.com/' }) }); });
   await p6.goto(`${BASE}/app.html?text=${encodeURIComponent('https://share.google/abc123XYZ')}`, { waitUntil: 'load' });
-  await p6.waitForTimeout(1200);
+  // Read the name the moment the form first shows: a fixed sleep raced
+  // the (slow, variable) page load and flaked in both directions.
+  await p6.waitForFunction(() => { const mo = document.getElementById('modal-overlay'); return !!mo && !mo.classList.contains('hidden'); }, null, { timeout: 9000 }).catch(() => {});
   check(await vis(p6), 'short-link share opens the form');
   check((await p6.inputValue('#form-name')) === 'Shared Place', 'the form starts as "Shared Place" (no name in the link)');
   await p6.waitForFunction(() => document.getElementById('form-name').value === "Cooper's Hawk", null, { timeout: 9000 }).catch(() => {});
   check((await p6.inputValue('#form-name')) === "Cooper's Hawk", 'the resolved name replaces "Shared Place"');
   check(await p6.evaluate(() => (JSON.parse(localStorage.getItem('ftb_pending_webshare_v1') || '{}').title || '') === "Cooper's Hawk"), 'the stash learned the resolved name');
   await p6.close();
+
+  // 9. A bot-check title is not a name, from either direction: the
+  // share itself carries "Just a moment..." as its title (the page sat
+  // on a Cloudflare challenge when she shared it), and the resolver
+  // answers with the same junk. The form must stay "Shared Place" and
+  // the stash must learn nothing (Connie, 2026-12-06).
+  const p7 = await newPage(browser, { seed });
+  await p7.route(/overpass|nominatim|open-meteo|googleapis|firebase|gstatic/, r => r.abort());
+  await p7.route(/\/api\/resolve-link/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: 'Just a moment...', finalUrl: 'https://example.com/' }) }));
+  await p7.goto(`${BASE}/app.html?title=${encodeURIComponent('Just a moment...')}&url=${encodeURIComponent('https://share.google/zzz999')}`, { waitUntil: 'load' });
+  await p7.waitForTimeout(7000);
+  check(await vis(p7), 'challenge-titled share still opens the form');
+  check((await p7.inputValue('#form-name')) === 'Shared Place', 'a bot-check title never becomes the name');
+  check(await p7.evaluate(() => (JSON.parse(localStorage.getItem('ftb_pending_webshare_v1') || '{}').title || '') === ''), 'the stash does not learn the junk name');
+  await p7.close();
 
   await browser.close();
   finish('webshare');

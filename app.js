@@ -3817,7 +3817,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v200';
+const APP_BUILD = 'ftb-v201';
 let _freshCheckedAt = 0;
 async function checkForNewBuild () {
   if (Date.now() - _freshCheckedAt < 5 * 60 * 1000 || !navigator.onLine) return;
@@ -11903,6 +11903,12 @@ function looksLikeSharedUrl (value) {
 
 const SOCIAL_SHARE_RE = /tiktok\.com|instagram\.com|youtube\.com|youtu\.be|facebook\.com|fb\.watch|x\.com|twitter\.com|threads\.net|yelp\.com/i;
 
+// Bot-check and error screens are not restaurants: a share taken while
+// a page sat on one carries its title ("Just a moment..."), and the
+// name resolver can read one off a challenged site. Never let either
+// become a place's name (Connie, 2026-12-06).
+const CHALLENGE_TITLE_RE = /just a moment|attention required|access denied|please verify|checking your browser|security check|are you a robot|error 10\d\d/i;
+
 /* A place shared in from a website (the browser's share sheet, or the
    Android app's SEND intent, which lands here as ?text=) opens the full
    form - and until now nothing kept a copy. Any reload, reopen or
@@ -11920,12 +11926,14 @@ function clearWebShare () {
 }
 function openSharedPlace ({ title = '', url = '', text = '', addr = '', guide = false } = {}) {
   const sharedUrl = url || (looksLikeSharedUrl(text) ? text.trim().split(/\s+/).find(looksLikeSharedUrl) || '' : '');
+  if (CHALLENGE_TITLE_RE.test(title)) title = '';
   // A share often carries the place's name as a line of its own above
   // the link (Chrome and Maps shares do); the old code threw it away
   // and every website share landed as "Shared Place".
-  const textLine = String(text || '').split(/\r?\n/).map(l => l.trim()).find(l => l && !looksLikeSharedUrl(l)) || '';
+  const rawLine = String(text || '').split(/\r?\n/).map(l => l.trim()).find(l => l && !looksLikeSharedUrl(l)) || '';
+  const textLine = CHALLENGE_TITLE_RE.test(rawLine) ? '' : rawLine;
   const name = (guide ? title.trim() : title.replace(/\s*[-|].*$/, '').trim())
-    || (text && !looksLikeSharedUrl(text) ? textLine || text.trim() : textLine)
+    || (text && !looksLikeSharedUrl(text) ? textLine || (CHALLENGE_TITLE_RE.test(text) ? '' : text.trim()) : textLine)
     || 'Shared Place';
   openAddModal();
   document.getElementById('form-name').value = name.slice(0, 120);
@@ -11945,12 +11953,21 @@ function openSharedPlace ({ title = '', url = '', text = '', addr = '', guide = 
 
 async function resolveSharedPlaceName (sharedUrl) {
   let data = null;
-  try {
-    const resp = await apiGet('/api/resolve-link?url=' + encodeURIComponent(sharedUrl));
-    if (resp.ok) data = await resp.json().catch(() => null);
-  } catch { /* offline or signed out: the form keeps "Shared Place" */ }
+  // Same cold-start wall as the Cub's lookup: a share landing can ask
+  // before sign-in finishes restoring and get the unsigned refusal.
+  // Wait for sign-in once and retry, or the form sits on "Shared
+  // Place" forever and the share looks lost (Connie, 2026-12-06).
+  for (let attempt = 0; attempt < 2 && !data; attempt++) {
+    try {
+      const resp = await apiGet('/api/resolve-link?url=' + encodeURIComponent(sharedUrl));
+      if (resp.ok) data = await resp.json().catch(() => null);
+      else if (attempt === 0) {
+        for (let w = 0; w < 60 && !window._ftbAuthReady; w++) await new Promise(r => setTimeout(r, 100));
+      }
+    } catch { /* offline or signed out: the form keeps "Shared Place" */ break; }
+  }
   const resolved = String(data?.name || '').trim().slice(0, 120);
-  if (!resolved) return;
+  if (!resolved || CHALLENGE_TITLE_RE.test(resolved)) return;
   const mo = document.getElementById('modal-overlay');
   const nameEl = document.getElementById('form-name');
   // Only while this share's form is still open and the name untouched.
@@ -11979,7 +11996,10 @@ function resumeWebShare () {
 
 function handleWebShareTarget () {
   const params = new URLSearchParams(window.location.search);
-  const title = params.get('title') || '';
+  // A bot-check title ("Just a moment...") is junk from the start:
+  // never stash it, never hand it to the Cub or the form.
+  const rawTitle = params.get('title') || '';
+  const title = CHALLENGE_TITLE_RE.test(rawTitle) ? '' : rawTitle;
   const url   = params.get('url')   || '';
   const text  = params.get('text')  || '';
   const reserved = params.has('action') || params.has('upgrade') || params.has('session_id') || params.has('room') || params.has('landing');
@@ -12002,7 +12022,10 @@ function handleWebShareTarget () {
   stashWebShare({ title, url, text, addr: params.get('addr') || '', guide: params.get('share-target') === '1' });
   history.replaceState(null,'', window.location.pathname);
   // A TikTok/Instagram/YouTube post: the Cub reads it and finds the restaurant.
-  const shared = [sharedUrl, text, title].filter(Boolean).join(' ');
+  // A title that is just the platform's own name ("TikTok") is not part
+  // of the post - leaving it in made the Cub guess it as the place name.
+  const barePlatform = /^(tiktok|instagram|youtube|facebook|threads|yelp|x)$/i.test(title.trim());
+  const shared = [sharedUrl, text, barePlatform ? '' : title].filter(Boolean).join(' ');
   if (window.Cub && SOCIAL_SHARE_RE.test(shared)) {
   clearWebShare();
   window.Cub.openAdd(shared);

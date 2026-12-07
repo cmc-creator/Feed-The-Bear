@@ -57,12 +57,21 @@ function metaTag (html, prop) {
   return decode((html.match(re) || html.match(re2) || [])[1] || '').trim();
 }
 
+// Bot-check and error pages are not restaurants. A site behind
+// Cloudflare answers this fetcher (no JavaScript, plain UA) with its
+// challenge page, whose title is literally "Just a moment..." - and
+// that string was landing in the add form as the place's name
+// (Connie, 2026-12-06: "it says just a moment"). Any candidate name
+// matching one of these is junk: return no name and let the form ask.
+const CHALLENGE_TITLE_RE = /just a moment|attention required|access denied|please verify|checking your browser|security check|are you a robot|error 10\d\d/i;
+function isChallengeTitle (t) { return CHALLENGE_TITLE_RE.test(String(t || '')); }
+
 // "Newsletter - September 2045 | Cooper's Hawk" -> "Cooper's Hawk":
 // with a pipe, the brand is the short end (the site name slot in SEO
 // titles); with only a dash, the name leads ("Luigi's - Pizza & Pasta").
 function nameFromTitle (raw) {
   const t = decode(raw).replace(/\s+/g, ' ').trim();
-  if (!t) return '';
+  if (!t || isChallengeTitle(t)) return '';
   if (t.includes(' | ')) {
     const parts = t.split(' | ').map(s => s.trim()).filter(Boolean);
     if (parts.length > 1) {
@@ -112,16 +121,23 @@ async function resolveLink (link) {
       try { url = new URL(loc, url).toString(); } catch { return { name: '', finalUrl: '' }; }
       continue;
     }
-    // Final response. A Maps place URL names the place on its own.
+    // Final response. A bot-check answer (Cloudflare marks it with a
+    // cf-mitigated: challenge header and a non-success status) carries
+    // no name at all - never read a name off it.
+    if (resp.status < 200 || resp.status >= 300 || resp.headers.get('cf-mitigated') === 'challenge') {
+      return { name: '', finalUrl: url };
+    }
+    // A Maps place URL names the place on its own.
     const fromMaps = nameFromMapsUrl(url);
     if (fromMaps) return { name: fromMaps, finalUrl: url };
     const type = resp.headers.get('content-type') || '';
     if (!/text\/html/i.test(type)) return { name: '', finalUrl: url };
     const html = await readCapped(resp).catch(() => '');
     const site = metaTag(html, 'og:site_name');
-    if (site) return { name: site, finalUrl: url };
+    if (site && !isChallengeTitle(site)) return { name: site, finalUrl: url };
     const title = (html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || '';
-    return { name: nameFromTitle(title) || metaTag(html, 'og:title'), finalUrl: url };
+    const ogTitle = metaTag(html, 'og:title');
+    return { name: nameFromTitle(title) || (isChallengeTitle(ogTitle) ? '' : ogTitle), finalUrl: url };
   }
   return { name: '', finalUrl: '' };
 }
@@ -142,3 +158,4 @@ module.exports = async function handler (req, res) {
 };
 module.exports.nameFromTitle = nameFromTitle; // tests
 module.exports.nameFromMapsUrl = nameFromMapsUrl; // tests
+module.exports.isChallengeTitle = isChallengeTitle; // tests

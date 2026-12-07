@@ -200,9 +200,28 @@ window.Cub = (() => {
       const s = state;
       const q = new URLSearchParams({ q: String(text).slice(0, 600) });
       if (Number.isFinite(s.userLat)) { q.set('lat', s.userLat); q.set('lng', s.userLng); }
-      const resp = await app().apiGet(`/api/link-spot?${q}`);
-      const data = await resp.json().catch(() => ({}));
-      if (seq !== linkSeq || !sheet) return;
+      // A share landing is a cold start: sign-in may still be restoring
+      // when the first lookup goes out, and the server answers those
+      // unsigned (its "Sign in to look places up" wall). Wait for the
+      // sign-in to settle and try once more before giving up on the
+      // post - otherwise a shared link just sits at "Watching that
+      // post…" and never finds its restaurant (Connie, 2026-12-06).
+      let data = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        let walled = false;
+        try {
+          const resp = await app().apiGet(`/api/link-spot?${q}`);
+          data = await resp.json().catch(() => ({}));
+          walled = !resp.ok && /sign in/i.test(String(data?.error || ''));
+        } catch { walled = true; data = null; }
+        if (seq !== linkSeq || !sheet) return;
+        if (!walled || attempt === 1) break;
+        for (let w = 0; w < 60 && !window._ftbAuthReady; w++) {
+          await new Promise(r => setTimeout(r, 100));
+          if (seq !== linkSeq || !sheet) return;
+        }
+      }
+      if (!data) throw new Error('link lookup failed');
       const dish = data.guess?.dish || '';
       suggestions = (data.places || []).slice(0, 3).map(pl => ({
         name: pl.name, address: pl.address || '', lat: Number(pl.lat), lng: Number(pl.lng), website: pl.website || '',
@@ -251,9 +270,14 @@ window.Cub = (() => {
       if (pick.dish) sheet.querySelector('.qa-dish').value = pick.dish;
       say('Found it! Opening the form so you can check it and save.');
       track('quick_add_social_to_form', {});
+      const p0 = pick;
       setTimeout(() => {
+        // She may have saved or closed inside the pause: the pick is
+        // gone (or a different one) and the form must not pop over it.
+        // Reading pick.name after that crashed this toast before.
+        if (pick !== p0) return;
         moreDetails();
-        app().showToast('Found ' + pick.name, 'Filled in on your Want to Try list - check it and tap Save.', 'success');
+        app().showToast('Found ' + p0.name, 'Filled in on your Want to Try list - check it and tap Save.', 'success');
       }, 650);
       return;
     }
@@ -386,7 +410,17 @@ window.Cub = (() => {
   // post itself hides the name, which TikTok shares often do.)
   function openFormFromShareFallback (text) {
     const url = (String(text).match(SOCIAL_LINK) || [''])[0];
-    const nameGuess = String(text).replace(/https?:\/\/\S+/g, ' ').split(/\r?\n/).map(l => l.trim()).find(l => l.length > 1) || '';
+    // The name guess must be a name, not share-sheet filler: drop the
+    // "Check this out" lead-ins and the bare platform name the share
+    // sheet tacks on, and leave the field empty when nothing that
+    // reads like a place name survives (the form asks for the name).
+    let nameGuess = String(text).replace(/https?:\/\/\S+/g, ' ').split(/\r?\n/).map(l => l.trim()).find(l => l.length > 1) || '';
+    nameGuess = nameGuess
+      .replace(/^(check (this|it|out)|watch( this)?|shared?( (this|it|from|via))?|from|via)\b[:\s-]*/i, '')
+      .replace(/\b(on|via|from|at)\s+(tiktok|instagram|youtube|facebook|threads|yelp)\s*$/i, '')
+      .replace(/^(tiktok|instagram|youtube|facebook|threads|yelp)$/i, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
     pick = { name: nameGuess.slice(0, 120), address: '', website: url, source: 'social', sourceUrl: url, cuisine: '', dish: '' };
     setStatus('want-to-try');
     say('I could not spot the restaurant in that post, so here is the form with the link filled in. Add the name and tap Save.');

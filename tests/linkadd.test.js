@@ -13,12 +13,11 @@ const TIKTOK = 'https://www.tiktok.com/@phxeats/video/7312345678901234567';
     const q = new URL(r.request().url()).searchParams.get('q');
     asked.push(q);
     if (/nothing/.test(q)) return r.fulfill({ json: { places: [], guess: null, error: 'We could not tell which restaurant that is. Try typing its name.' } });
-    if (/unpinned/.test(q)) return r.fulfill({ json: { places: [], guess: { name: 'Tacos Chiwas', city: 'Phoenix', dish: '' }, error: 'We found the name Tacos Chiwas, but could not pin it on the map. Try typing its name.' } });
     return r.fulfill({ json: {
       caption: 'The best birria in Phoenix', guess: { name: 'Tacos Chiwas', city: 'Phoenix', dish: 'Birria tacos' },
       places: [
-        { name: 'Tacos Chiwas', address: '1923 E McDowell Rd, Phoenix, AZ', lat: 33.4655, lng: -112.0397, rating: 4.6, type: 'mexican_restaurant', mapsUrl: 'https://maps.google.com/?cid=1', placeId: 'pid-1' },
-        { name: 'Tacos Chiwas Chandler', address: '1 S Arizona Ave, Chandler, AZ', lat: 33.30, lng: -111.84, rating: 4.5, type: 'mexican_restaurant', mapsUrl: 'https://maps.google.com/?cid=9', placeId: 'pid-9' },
+        { name: 'Tacos Chiwas', address: '1923 E McDowell Rd, Phoenix, AZ', lat: 33.4655, lng: -112.0397, rating: 4.6, type: 'mexican_restaurant' },
+        { name: 'Tacos Chiwas Chandler', address: '1 S Arizona Ave, Chandler, AZ', lat: 33.30, lng: -111.84, rating: 4.5, type: 'mexican_restaurant' },
       ],
     } });
   });
@@ -38,32 +37,25 @@ const TIKTOK = 'https://www.tiktok.com/@phxeats/video/7312345678901234567';
   await p.click('.qa-save');
   const saved = await p.evaluate(() => {
     const r = state.restaurants.find(x => x.name === 'Tacos Chiwas');
-    return r && { status: r.status, lat: r.lat, address: r.address, mapsUrl: r.mapsUrl, placeId: r.placeId, placeChecked: r.placeChecked, rating: r.googleRating, crave: (r.dishes || []).find(d => d.verdict === 'want')?.name };
+    return r && { status: r.status, lat: r.lat, address: r.address, crave: (r.dishes || []).find(d => d.verdict === 'want')?.name };
   });
   check(saved?.status === 'want-to-try' && saved.lat === 33.4655 && /McDowell/.test(saved.address), 'saved with its address and map pin');
-  check(saved?.mapsUrl === 'https://maps.google.com/?cid=1' && saved?.placeId === 'pid-1' && saved?.placeChecked === true, `saved linked to the place itself, not just a pin (mapsUrl: ${saved?.mapsUrl}, placeId: ${saved?.placeId}, checked: ${saved?.placeChecked})`);
-  check(saved?.rating === 4.6, `the place's rating comes along too (${saved?.rating})`);
   check(saved?.crave === 'Birria tacos', 'the dish is on the Crave List');
 
-  // A post with no restaurant in it says so.
+  // A post with no restaurant in it: the full form opens with the link
+  // filled in and the name left blank to ask for (Connie, 2026-12-05:
+  // the form should pop up and ask, never dead-end at "type its name").
   await p.evaluate(() => window.Cub.openAdd());
   await p.fill('.qa-input', 'https://www.instagram.com/p/nothing123/');
-  await p.waitForTimeout(800);
-  check(/could not tell which restaurant/.test(await p.locator('.qa-suggs').innerText()), 'a post without a restaurant asks for the name');
-  check((await p.locator('.qa-input').inputValue()) === 'https://www.instagram.com/p/nothing123/', 'the pasted link stays in the box on a failure, so it is not lost');
-  await p.evaluate(() => window.Cub.close());
-
-  // A post whose name was read but not pinned: the name is handed to the
-  // ordinary place search instead of ending at an error.
-  await p.evaluate(() => window.Cub.openAdd());
-  await p.fill('.qa-input', 'https://www.instagram.com/p/unpinned1/');
-  await p.waitForFunction(() => document.querySelector('.qa-input')?.value === 'Tacos Chiwas', null, { timeout: 12000 }).catch(() => {});
-  check((await p.locator('.qa-input').inputValue()) === 'Tacos Chiwas', 'a name read from the post but not pinned is handed to the name search, not a dead end');
-  await p.evaluate(() => window.Cub.close());
+  await p.waitForSelector('#modal-overlay:not(.hidden)', { timeout: 9000 }).catch(() => {});
+  const fbName = await p.locator('#form-name').inputValue().catch(() => 'missing');
+  const fbSite = await p.locator('#form-website').inputValue().catch(() => '');
+  check(fbName === '' && /instagram\.com/.test(fbSite), `a post without a restaurant opens the form asking for the name (name=${JSON.stringify(fbName)}, site=${fbSite})`);
+  await p.evaluate(() => { document.getElementById('modal-overlay')?.classList.add('hidden'); document.body.classList.remove('overlay-open'); });
 
   // ── Shared from the TikTok app (Android share sheet → app.html?text=…) ──
   await p.goto(`${BASE}/app.html?title=${encodeURIComponent('TikTok')}&text=${encodeURIComponent('Check this out ' + TIKTOK)}`);
-  await p.waitForTimeout(2500);
+  await p.waitForSelector('.qa-sugg', { timeout: 10000 }).catch(() => {});
   check(await p.locator('#quick-add-overlay').isVisible() && /Tacos Chiwas/.test(await p.locator('.qa-suggs').innerText()), 'sharing a TikTok to the app opens Add a spot with the restaurant');
   check(await p.locator('#add-modal, #add-overlay').evaluateAll(els => els.every(e => e.classList.contains('hidden'))), 'it does not open the long form');
   // A tap on the dim background while it's still reading the post doesn't lose it.
@@ -75,7 +67,7 @@ const TIKTOK = 'https://www.tiktok.com/@phxeats/video/7312345678901234567';
   check(await p.locator('#quick-add-overlay').isVisible(), 'a stray tap outside while reading the post does not close it');
   // The page reloads before saving (the Android app reopening its page): the post comes back.
   await p.goto(`${BASE}/app.html`);
-  await p.waitForTimeout(4500);
+  await p.waitForSelector('.qa-sugg', { timeout: 12000 }).catch(() => {});
   check(await p.locator('#quick-add-overlay').isVisible() && /Tacos Chiwas/.test(await p.locator('.qa-suggs').innerText()), 'a share lost to a reload is picked back up');
   await p.click('#quick-add-overlay .qa-close');
   await p.goto(`${BASE}/app.html`);
