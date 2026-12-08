@@ -36,7 +36,10 @@ const docs = {
   'users/connieUid/meta/profile': { cave: { theme: 'christmas', decor: [], furniture: [], name: "Connie's Christmas Den" }, pts: 600, friends: [] },
   'profiles/samshare0001': { uid: 'samUid', u: 'Sam', profile: { cave: { t: 'beach', d: [] }, pts: 20 } },
   'users/samUid/meta/profile': { cave: { theme: 'beach', decor: [], furniture: [] }, pts: 20, friends: [] },
-  'profiles/wandashare01': { uid: 'wandaUid', u: 'Wanda', profile: { cave: { t: 'winter', d: [] }, pts: 5 } },
+  // Wanda's live publish says forest, her saved profile says winter:
+  // the cave page shows the saved one (it is the source of truth),
+  // so this card must agree with her page, not with the publish.
+  'profiles/wandashare01': { uid: 'wandaUid', u: 'Wanda', profile: { cave: { t: 'forest', d: [] }, pts: 5 } },
   'users/wandaUid/meta/profile': { cave: { theme: 'winter', decor: [], furniture: [] }, pts: 5, friends: [] },
   'profiles/amyshare0001': { uid: 'amyUid', u: 'Amy', profile: { cave: { t: 'neon', d: [] }, pts: 3 } },
   // Amy follows Wanda (by share id, the way the app stores friends).
@@ -107,6 +110,7 @@ const at = async (ms, query) => { Date.now = () => ms; try { return await call('
   // ── Friends first: Amy's rotation leads with Wanda ──
   const amy = await at(D0, { for: 'amy_eats' });
   check(amy.handle === 'wanda_eats', `Amy's Cave of the Day is her friend Wanda's, not the global pick (${amy.handle})`);
+  check(amy.theme === 'winter', `and it wears Wanda's saved theme, like her cave page does - not her stale forest publish (${amy.theme})`);
   check((await at(D0)).handle === 'amy_eats', 'the same day, the anonymous pick is unchanged');
   check(/private/.test(amy.headers['Cache-Control'] || ''), 'a per-viewer answer is never shared-cached');
   const amyCycle = [];

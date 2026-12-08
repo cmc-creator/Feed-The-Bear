@@ -77,12 +77,28 @@ function caveNameOf (cave) {
   return String((cave && (cave.name ?? cave.n)) ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
 }
 
+// The parts of a cave value this endpoint reads, from either stored
+// form ({theme, decor, furniture, name} or the short {t, d, f, n}).
+function caveParts (cave) {
+  const src = cave && typeof cave === 'object' ? cave : {};
+  return {
+    theme: caveThemeOf(src),
+    decor: Array.isArray(src.decor) ? src.decor : (Array.isArray(src.d) ? src.d : []),
+    furniture: Array.isArray(src.furniture) ? src.furniture : (Array.isArray(src.f) ? src.f : []),
+    name: caveNameOf(src),
+  };
+}
+// The untouched starter cave (mirrors api/creator.js isDefaultCave).
+function isDefaultCave (c) {
+  return c.theme === 'cozy' && c.decor.length === 2 && c.decor[0] === 'lights' && c.decor[1] === 'plant' && !c.furniture.length;
+}
+
 // A cave's display details: the owner's name, the cave's own name,
-// its theme and its points. Read the way the public cave page reads
-// them (api/creator.js): the live profile first, with the saved
-// profile (users/{uid}/meta/profile, the merge-written source of
-// truth) winning whenever the live one has fallen back to the cozy
-// default after a stale publish.
+// its theme and its points. Read exactly the way the public cave
+// page reads them (api/creator.js): the saved profile
+// (users/{uid}/meta/profile, the merge-written source of truth)
+// wins whenever it carries a real cave; the live profile is the
+// fallback, so this card and the cave page always agree.
 async function caveDetails (db, h) {
   let name = String(h.u || h.handle || CONNIE_NAME).slice(0, 30);
   let caveName = '';
@@ -91,17 +107,14 @@ async function caveDetails (db, h) {
   try {
     const profile = (await db.doc(`profiles/${h.id}`).get()).data() || {};
     if (typeof profile.u === 'string' && profile.u.trim()) name = profile.u.trim().slice(0, 30);
-    const liveCave = profile.profile?.cave;
-    theme = caveThemeOf(liveCave);
-    caveName = caveNameOf(liveCave);
     points = Math.max(0, Math.floor(Number(profile.profile?.pts) || 0));
     let saved = {};
     try { saved = (await db.doc(`users/${h.uid}/meta/profile`).get()).data() || {}; } catch { saved = {}; }
-    const savedTheme = caveThemeOf(saved.cave);
-    const isDefault = theme === 'cozy'
-      && JSON.stringify((liveCave?.d || liveCave?.decor) || []) === JSON.stringify(['lights', 'plant']);
-    if (isDefault && savedTheme !== 'cozy') theme = savedTheme;
-    if (!caveName) caveName = caveNameOf(saved.cave);
+    const live = caveParts(profile.profile?.cave);
+    const savedCave = caveParts(saved.cave);
+    const chosen = !isDefaultCave(savedCave) ? savedCave : live;
+    theme = chosen.theme;
+    caveName = chosen.name || live.name || savedCave.name;
     points = Math.max(points, Math.max(0, Math.floor(Number(saved.pts) || 0)));
   } catch { /* live-only fallback: cozy theme, handle name */ }
   return { name, caveName, theme, points };
