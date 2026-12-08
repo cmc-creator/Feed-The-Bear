@@ -241,8 +241,18 @@ async function shareMake (id) {
   return payload;
 }
 
-/* ── Add form: photo, name, would-make-again, recipe ── */
+/* ── Add form: photo, name, would-make-again, recipe ──
+   Form sessions: every open AND every close bumps the session
+   counter and resets the form, so no state ever sits in the
+   closed form waiting to be inherited. A photo pick captures
+   the session that started it; if that session has ended by
+   the time the pick lands (the picker's file read can stall
+   while the WebView wakes up after the system picker, and the
+   read then completes late), the photo belongs to a form that
+   no longer exists and is dropped - it must never materialize
+   in the fresh form she opened instead (ftb-v220). */
 let _makeFormPhoto = '';
+let _makeFormSession = 0;
 function setMakeFormPhoto (photo) {
   _makeFormPhoto = photo || '';
   const img = document.getElementById('make-form-photo-preview');
@@ -258,6 +268,7 @@ function setMakeFormPhoto (photo) {
     else img.removeAttribute('src');
     img.classList.toggle('hidden', !_makeFormPhoto);
   }
+  document.getElementById('make-photo-empty')?.classList.toggle('hidden', !!_makeFormPhoto);
   document.getElementById('make-photo-remove-btn')?.classList.toggle('hidden', !_makeFormPhoto);
   document.getElementById('make-photo-change-hint')?.classList.toggle('hidden', !_makeFormPhoto);
 }
@@ -285,8 +296,14 @@ function shrinkMakePhoto (photo) {
 
 async function pickMakePhoto (source) {
   if (typeof pickFoodPhoto !== 'function') return;
+  const session = _makeFormSession;
   const photo = await pickFoodPhoto(source);
   if (!photo) return;
+  // The pick outlived the form session that started it (closed,
+  // with or without a save, and possibly reopened since): that
+  // photo is not this form's to show. Dropping it here is the
+  // fix for a previous dish's photo appearing in a fresh form.
+  if (session !== _makeFormSession) return;
   // Show the pick the moment it lands. The preview is how she
   // checks she grabbed the right photo, so it never waits on the
   // resize below: that second decode can stall while the WebView
@@ -299,27 +316,35 @@ async function pickMakePhoto (source) {
   // doc, so smaller is kinder): swap the smaller redraw in when it
   // lands, raced against a timeout so it can never hold the photo
   // hostage. If she has already removed or replaced the photo by
-  // then, her newer state wins and the swap is skipped.
+  // then, or the form session has ended, her newer state wins and
+  // the swap is skipped.
   try {
     const smaller = await Promise.race([
       shrinkMakePhoto(photo),
       new Promise(r => setTimeout(() => r(''), 2500)),
     ]);
-    if (smaller && _makeFormPhoto === photo) setMakeFormPhoto(smaller);
+    if (smaller && session === _makeFormSession && _makeFormPhoto === photo) setMakeFormPhoto(smaller);
   } catch { /* keep the picked photo as-is */ }
 }
 
-function openMakeForm () {
+function resetMakeForm () {
+  _makeFormSession++;
   setMakeFormPhoto('');
   const name = document.getElementById('make-name'); if (name) name.value = '';
   const again = document.getElementById('make-again'); if (again) again.checked = false;
   const notes = document.getElementById('make-notes'); if (notes) notes.value = '';
   const link = document.getElementById('make-link'); if (link) link.value = '';
   document.getElementById('make-form-error')?.classList.add('hidden');
+}
+function openMakeForm () {
+  resetMakeForm();
   document.getElementById('make-form-overlay')?.classList.remove('hidden');
   document.body.classList.add('overlay-open');
 }
 function closeMakeForm () {
+  // Reset on close too, not just on open: the closed form holds
+  // nothing, so no path back in can inherit the last dish.
+  resetMakeForm();
   document.getElementById('make-form-overlay')?.classList.add('hidden');
   if (typeof maybeHideOverlay === 'function') maybeHideOverlay();
 }
@@ -377,6 +402,8 @@ function hideMakeCelebration () {
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('make-photo-camera-btn')?.addEventListener('click', () => pickMakePhoto('photo'));
   document.getElementById('make-photo-choose-btn')?.addEventListener('click', () => pickMakePhoto('library'));
+  // The empty photo well is one big tap target for the same pick.
+  document.getElementById('make-photo-empty')?.addEventListener('click', () => pickMakePhoto('library'));
   document.getElementById('make-photo-remove-btn')?.addEventListener('click', () => setMakeFormPhoto(''));
   // The preview is the pick check: tapping it picks again.
   document.getElementById('make-form-photo-preview')?.addEventListener('click', () => { if (_makeFormPhoto) pickMakePhoto('library'); });

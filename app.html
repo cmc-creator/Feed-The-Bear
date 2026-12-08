@@ -115,26 +115,37 @@
   <div id="make-form-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="make-form-title">
     <div class="modal-card makes-card">
       <div class="modal-header"><h2 id="make-form-title">Add a dish I made</h2><button class="icon-btn" aria-label="Close" onclick="closeMakeForm()">✕</button></div>
-      <div class="make-photo-row">
-        <div class="make-photo-preview-wrap">
+      <div class="make-form-body">
+        <div class="make-photo-well">
           <img id="make-form-photo-preview" class="make-form-photo hidden" alt="Your dish" title="Tap to pick a different photo" />
-          <p id="make-photo-change-hint" class="make-photo-hint hidden">Tap the photo to change it</p>
+          <button type="button" class="make-photo-empty" id="make-photo-empty">
+            <span class="make-photo-empty-icon" aria-hidden="true">📷</span>
+            <span class="make-photo-empty-title">Add a photo of your dish</span>
+            <span class="make-photo-empty-sub">Tap to take one or choose from your library</span>
+          </button>
         </div>
+        <p id="make-photo-change-hint" class="make-photo-hint hidden">Tap the photo to change it</p>
         <div class="make-photo-btns">
           <button type="button" class="btn-secondary" id="make-photo-camera-btn">Take a photo</button>
           <button type="button" class="btn-secondary" id="make-photo-choose-btn">Choose a photo</button>
-          <button type="button" class="btn-secondary hidden" id="make-photo-remove-btn">Remove photo</button>
+          <button type="button" class="btn-ghost hidden" id="make-photo-remove-btn">Remove photo</button>
         </div>
+        <div class="make-field">
+          <label class="form-label" for="make-name">Dish name</label>
+          <input id="make-name" class="form-input" type="text" maxlength="80" placeholder="e.g. Sunday lasagna" />
+          <p id="make-form-error" class="make-form-error hidden">Give your dish a name first.</p>
+        </div>
+        <label class="make-again-row"><input type="checkbox" id="make-again" /> <span>I would make this again</span></label>
+        <div class="make-field">
+          <label class="form-label" for="make-notes">Recipe notes (optional)</label>
+          <textarea id="make-notes" class="form-input" rows="4" maxlength="2000" placeholder="Ingredients, steps, or the tweaks that made it work"></textarea>
+        </div>
+        <div class="make-field">
+          <label class="form-label" for="make-link">Recipe link (optional)</label>
+          <input id="make-link" class="form-input" type="url" maxlength="500" placeholder="https://example.com/recipe" />
+        </div>
+        <button type="button" class="btn-primary" style="width:100%;margin-top:18px" onclick="saveMakeForm()">Save my dish</button>
       </div>
-      <label class="form-label" for="make-name">Dish name</label>
-      <input id="make-name" class="form-input" type="text" maxlength="80" placeholder="e.g. Sunday lasagna" />
-      <p id="make-form-error" class="make-form-error hidden">Give your dish a name first.</p>
-      <label class="make-again-row"><input type="checkbox" id="make-again" /> <span>I would make this again</span></label>
-      <label class="form-label" for="make-notes">Recipe notes (optional)</label>
-      <textarea id="make-notes" class="form-input" rows="4" maxlength="2000" placeholder="Ingredients, steps, or the tweaks that made it work"></textarea>
-      <label class="form-label" for="make-link">Recipe link (optional)</label>
-      <input id="make-link" class="form-input" type="url" maxlength="500" placeholder="https://example.com/recipe" />
-      <button type="button" class="btn-primary" style="width:100%;margin-top:10px" onclick="saveMakeForm()">Save my dish</button>
     </div>
   </div>
 

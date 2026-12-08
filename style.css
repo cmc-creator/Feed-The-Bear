@@ -2347,15 +2347,33 @@ body.celebrate-glow::before {
 .make-cave-state { font-size: .72rem; font-weight: 700; color: var(--primary); }
 .makes-empty { font-size: .85rem; color: var(--text-dim); margin: 10px 0 4px; line-height: 1.45; }
 .makes-card { max-width: 560px; }
-.make-photo-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
-.make-form-photo { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; flex-shrink: 0; }
-.make-photo-btns { display: flex; flex-direction: column; gap: 6px; }
-.make-again-row { display: flex; align-items: center; gap: 8px; font-size: .9rem; margin: 10px 0; cursor: pointer; }
-.make-again-row input { width: 18px; height: 18px; }
-.make-form-error { color: #e0654f; font-size: .82rem; margin: 4px 0 0; }
-.make-photo-preview-wrap { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+/* Add-dish form: a padded body like the app's other forms, a
+   full-width photo well on top (the same 16/10 frame the dish
+   cards use), then evenly spaced fields. */
+.make-form-body { padding: 18px 20px 22px; }
+.make-photo-well { border-radius: 14px; }
+.make-form-photo { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; display: block; }
 .make-form-photo:not(.hidden) { cursor: pointer; }
-.make-photo-hint { font-size: .72rem; color: var(--text-dim); margin: 0; max-width: 96px; line-height: 1.35; }
+.make-photo-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; aspect-ratio: 16 / 10; padding: 16px; text-align: center;
+  background: var(--surface2); border: 1.5px dashed rgba(200, 162, 106, .55); border-radius: 14px;
+  color: var(--text-muted); font-family: inherit; cursor: pointer;
+}
+.make-photo-empty-icon { font-size: 1.7rem; line-height: 1; }
+.make-photo-empty-title { font-size: .92rem; font-weight: 700; color: var(--gold); }
+.make-photo-empty-sub { font-size: .78rem; color: var(--text-dim); }
+.make-photo-hint { font-size: .75rem; color: var(--text-dim); margin: 6px 0 0; }
+.make-photo-btns { display: flex; gap: 8px; margin-top: 10px; }
+.make-photo-btns > button { flex: 1; justify-content: center; min-height: 44px; }
+.make-field { margin-top: 14px; }
+.make-again-row {
+  display: flex; align-items: center; gap: 10px; font-size: .9rem; margin: 14px 0 0;
+  padding: 11px 12px; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); cursor: pointer;
+}
+.make-again-row input { width: 18px; height: 18px; flex-shrink: 0; }
+.make-form-error { color: #e0654f; font-size: .82rem; margin: 4px 0 0; }
 
 /* ── I Made This celebration: the bear hopes for a bite ──
    Direct feedback on your own tap of Save: the cub pops in under

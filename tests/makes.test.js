@@ -415,6 +415,90 @@ const TINY_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAA
     return withNotes && noPhoto;
   }), 'make card variants (photo with notes, no photo) render at full size without failing');
 
+  // ── 12. ftb-v220: the add form opens blank, every time ──
+  // The owner went to add a new dish and her last dish's photo
+  // (the Ramen) was still in the form. The cause: pickMakePhoto
+  // awaited the picker and then set the photo unconditionally -
+  // a pick whose file read stalls while the WebView wakes after
+  // the system picker completes LATE, after the form session
+  // that started it has closed (and a fresh one opened), and
+  // the stale photo landed in the new form. The fix is a form
+  // session counter: open and close both bump it and reset the
+  // form, and a pick (or its shrink swap) that belongs to an
+  // ended session is dropped.
+  {
+    const fs = require('fs');
+    const path = require('path');
+    const html = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
+    check(html.includes('class="make-photo-well"') && html.includes('id="make-photo-empty"'),
+      'the add form leads with a photo well and its empty state');
+  }
+  const formBlank = () => p.evaluate(() => {
+    const img = document.getElementById('make-form-photo-preview');
+    return img.classList.contains('hidden') && (img.getAttribute('src') || '') === ''
+      && document.getElementById('make-photo-remove-btn')?.classList.contains('hidden')
+      && !document.getElementById('make-photo-empty')?.classList.contains('hidden')
+      && document.getElementById('make-name')?.value === ''
+      && document.getElementById('make-notes')?.value === ''
+      && document.getElementById('make-link')?.value === ''
+      && document.getElementById('make-again')?.checked === false;
+  });
+  // (a) Save a dish WITH a photo, reopen: no photo state, blank fields.
+  await p.evaluate(() => { window.pickFoodPhoto = async () => window.__stubPhoto; openMakeForm(); });
+  await p.click('#make-photo-choose-btn');
+  await p.waitForFunction(() => !document.getElementById('make-form-photo-preview')?.classList.contains('hidden'));
+  await p.fill('#make-name', 'Reset Stew');
+  await p.fill('#make-notes', 'Simmered.');
+  await p.fill('#make-link', 'https://example.com/stew');
+  await p.check('#make-again');
+  await p.evaluate(() => saveMakeForm());
+  check(await p.evaluate(() => {
+    const m = getMakes().find(x => x.name === 'Reset Stew');
+    return !!m && m.photo.length > 1000 && m.photo.startsWith('data:image');
+  }), '(a) setup: the dish saved with its photo');
+  await p.evaluate(() => openMakeForm());
+  check(await formBlank(), '(a) reopening the form after a save shows no photo and blank fields');
+  // (c) A second dish saved with NO photo pick must not inherit one.
+  await p.fill('#make-name', 'Plain Rice');
+  await p.evaluate(() => saveMakeForm());
+  check(await p.evaluate(() => {
+    const m = getMakes().find(x => x.name === 'Plain Rice');
+    return !!m && m.photo === '';
+  }), '(c) a dish saved without a photo pick has no photo');
+  // (b) Pick a photo, close WITHOUT saving, reopen: the pick is gone.
+  await p.evaluate(() => openMakeForm());
+  await p.click('#make-photo-choose-btn');
+  await p.waitForFunction(() => !document.getElementById('make-form-photo-preview')?.classList.contains('hidden'));
+  await p.evaluate(() => closeMakeForm());
+  await p.evaluate(() => openMakeForm());
+  check(await formBlank(), '(b) a photo picked then abandoned by closing is gone on reopen');
+  await p.evaluate(() => closeMakeForm());
+  // (d) The stale pick itself: a pick that resolves after its
+  // form session ended must not land in the fresh form, and a
+  // dish saved there must not inherit it.
+  await p.evaluate(() => {
+    window.__resolvePick = null;
+    window.pickFoodPhoto = () => new Promise(res => { window.__resolvePick = res; });
+    openMakeForm();
+  });
+  await p.click('#make-photo-choose-btn');
+  await p.waitForTimeout(200);
+  await p.evaluate(() => { closeMakeForm(); openMakeForm(); });
+  check(await formBlank(), '(d) the reopened form is blank while the old pick is still pending');
+  await p.evaluate(() => window.__resolvePick(window.__stubPhoto));
+  await p.waitForTimeout(600);
+  check(await p.evaluate(() => {
+    const img = document.getElementById('make-form-photo-preview');
+    return img.classList.contains('hidden') && (img.getAttribute('src') || '') === '';
+  }), '(d) the stale pick landing late does not appear in the fresh form');
+  await p.fill('#make-name', 'Fresh Start Soup');
+  await p.evaluate(() => saveMakeForm());
+  check(await p.evaluate(() => {
+    const m = getMakes().find(x => x.name === 'Fresh Start Soup');
+    return !!m && m.photo === '';
+  }), '(d) a dish saved after the stale pick landed has no inherited photo');
+  await p.evaluate(() => { window.pickFoodPhoto = async () => window.__stubPhoto; });
+
   check(p.errors.length === 0, `no page errors (${p.errors.slice(0, 2).join(' | ')})`);
   await browser.close();
   finish('makes');
