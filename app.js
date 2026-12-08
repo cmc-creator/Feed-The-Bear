@@ -3834,7 +3834,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v224';
+const APP_BUILD = 'ftb-v225';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -15975,6 +15975,7 @@ function initHomeDiscoverySection () {
   stageHomeModules();
   renderCaveOfTheDayHome();
   if (typeof renderMyCaveHome === 'function') renderMyCaveHome();
+  if (typeof renderHomeHero === 'function') renderHomeHero();
   if (typeof renderDailyChallengeHome === 'function') renderDailyChallengeHome();
   renderForYouHome();
   renderWeeklyRecapHome();

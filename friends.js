@@ -2455,6 +2455,7 @@ function renderCaveSetup () {
   if (!themeBox || !decorBox) return;
   // The home card shows the same balance, so it stays fresh too.
   if (typeof renderMyCaveHome === 'function') renderMyCaveHome();
+  if (typeof renderHomeHero === 'function') renderHomeHero();
   // Earn the unlocks the moment they cross a tier, so the picker shows them.
   const fresh = refreshCaveUnlocks();
   let cave = getCave();
@@ -2609,6 +2610,45 @@ function renderMyCaveHome () {
   card.classList.remove('hidden');
 }
 window.renderMyCaveHome = renderMyCaveHome;
+
+/* ── Home Hero ────────────────────────────────────────────────
+   The band at the very top of Home: the signed-in bear's own cave
+   scene, with the cave name and points over it in the cave page's
+   caption style. The Christmas cave carries the animated bear loop
+   (the v219 cave-page pattern: video over the still, the still is
+   the poster and the fallback). Reduced motion keeps the still. */
+let _heroVideoObs = null;
+function renderHomeHero () {
+  const hero = document.getElementById('home-hero');
+  if (!hero) return;
+  const cave = getCave();
+  const theme = caveThemeInfo(cave.theme) || {};
+  const img = document.getElementById('home-hero-img');
+  if (img && theme.photo) img.src = '/assets/caves/' + theme.photo;
+  const nameEl = document.getElementById('home-hero-name');
+  if (nameEl) nameEl.textContent = theme.label || 'My Bear Cave';
+  const ptsEl = document.getElementById('home-hero-points');
+  if (ptsEl) ptsEl.textContent = `${cavePoints().total} cave points`;
+  const video = document.getElementById('home-hero-video');
+  if (video) {
+    const reduced = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+    const live = cave.theme === 'christmas' && !reduced;
+    video.classList.toggle('hidden', !live);
+    if (live) {
+      if (!_heroVideoObs && typeof IntersectionObserver === 'function') {
+        _heroVideoObs = new IntersectionObserver(entries => entries.forEach(e => {
+          if (e.isIntersecting) video.play?.().catch(() => {});
+          else video.pause?.();
+        }), { threshold: 0.05 });
+        _heroVideoObs.observe(hero);
+      }
+      video.play?.().catch(() => {});
+    } else {
+      video.pause?.();
+    }
+  }
+}
+window.renderHomeHero = renderHomeHero;
 
 function closeFoodieFriends () {
   document.getElementById('friends-overlay').classList.add('hidden');

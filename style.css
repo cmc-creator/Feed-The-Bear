@@ -10236,3 +10236,163 @@ body:has(.share-nudge, #save-diary-nudge, #rate-prompt, .photo-reveal) #toast-co
 .never-again-list { display: flex; flex-direction: column; gap: 10px; }
 .never-open { background: none; border: none; padding: 0; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .never-undo { margin-top: 6px; align-self: flex-start; }
+
+/* ═══ Home visual pass (ftb-v225): Home steps into the cave ═══
+   One hero band at the very top of Home carries the signed-in
+   bear's own cave scene; the stats row rides on its lower edge.
+   Home surfaces trade flat dark/grey and blue tints for the cave
+   palette: gold, wood, stone, warm light. Nothing moves and no
+   handler changes - this block only restyles. */
+
+/* The hero exists only on Home (not while home-filtering, when
+   the results grid takes the screen). */
+#home-hero { display: none; }
+body[data-view="all"]:not(.home-filtering) #home-hero { display: block; }
+.home-hero {
+  position: relative;
+  height: 192px;
+  overflow: hidden;
+  background: #171310;
+}
+.home-hero-scene,
+.home-hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+.home-hero-scene { animation: home-hero-drift 48s ease-in-out infinite alternate; }
+@keyframes home-hero-drift {
+  from { transform: scale(1.03); }
+  to   { transform: scale(1.12) translateY(-1.5%); }
+}
+.home-hero-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(85% 95% at 50% 108%, rgba(255,170,60,.22), transparent 72%),
+    linear-gradient(180deg, rgba(12,7,3,.42), transparent 36%, transparent 58%, rgba(12,7,3,.34));
+}
+.home-hero-caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #f6ecdc;
+  text-shadow: 0 2px 8px rgba(0,0,0,.65);
+}
+.home-hero-name {
+  font-size: 1.22rem;
+  font-weight: 800;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-hero-points { color: #ffd98a; font-weight: 800; font-size: .88rem; white-space: nowrap; }
+@media (max-width: 360px) {
+  .home-hero { height: 120px; }
+  .home-hero-name { font-size: 1.05rem; }
+  .home-hero-points { font-size: .8rem; }
+}
+body[data-ui-motion="reduced"] .home-hero-scene { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-scene { animation: none; }
+}
+
+/* The stats row sits on the hero's lower edge on Home: pulled up
+   over the scene with a warm translucent backdrop. The campfire
+   I Made This picture keeps its place at the row's right. */
+body[data-view="all"]:not(.home-filtering) .stats-bar {
+  margin-top: -64px;
+  position: relative;
+  z-index: 4;
+  background: linear-gradient(180deg, rgba(45,30,20,.80), rgba(25,17,12,.93));
+  backdrop-filter: blur(3px);
+  border-bottom-color: rgba(216,174,127,.25);
+}
+body[data-view="all"]:not(.home-filtering) .stat-value.accent-blue { color: #ffd98a; }
+
+/* Warm the Home chrome (dark mode only; light mode keeps its own
+   treatment): the header's glow and the filter bar's stone. */
+body:not(.light-mode)[data-view="all"] .app-header::before {
+  background:
+    radial-gradient(120% 110% at 0% 0%, rgba(200,162,106,.30), transparent 55%),
+    linear-gradient(120deg, rgba(198,114,94,.20), transparent 58%),
+    linear-gradient(180deg, rgba(24,17,11,.92), rgba(24,17,11,.88));
+}
+body:not(.light-mode)[data-view="all"] .filter-bar {
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(200,162,106,.16), transparent 58%),
+    linear-gradient(180deg, rgba(52,36,24,.94), rgba(30,20,14,.95));
+}
+
+/* Bear Swipe: out of the green-grey, into the cave. */
+.bear-swipe-home {
+  border-color: rgba(216,174,127,.34);
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
+}
+.bear-swipe-title { color: #f6ecdc; }
+.bear-swipe-sub { color: rgba(240,226,203,.78); }
+.bear-swipe-card { border-color: rgba(216,174,127,.30); }
+
+/* Quick-action tiles: the blue is gone; wood and gold instead. */
+.home-quick-btn {
+  border-color: rgba(216,174,127,.35);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(200,162,106,.16), transparent 55%),
+    linear-gradient(165deg, rgba(56,38,25,.97), rgba(33,22,16,.96));
+  color: #f6ecdc;
+  box-shadow: 0 10px 20px rgba(0,0,0,.32), 0 0 0 1px rgba(216,174,127,.06) inset;
+}
+.home-quick-btn:hover {
+  border-color: rgba(231,192,145,.6);
+  box-shadow: 0 14px 28px rgba(0,0,0,.4), 0 0 0 1px rgba(216,174,127,.14) inset;
+}
+.home-quick-sub { color: rgba(240,226,203,.72); }
+
+/* Byte Cub's pick and the mood cards join the same palette. */
+.ai-rec-banner {
+  background: linear-gradient(135deg, rgba(200,162,106,.16), rgba(200,162,106,.05));
+  border-color: rgba(200,162,106,.35);
+}
+.ai-rec-label { color: var(--gold); }
+.ai-rec-refresh { color: var(--gold); }
+.ai-rec-refresh:hover { background: rgba(200,162,106,.14); }
+.mood-pick-card {
+  background: linear-gradient(150deg, rgba(46,30,20,.98), rgba(200,162,106,.10));
+  border-color: rgba(216,174,127,.28);
+}
+
+/* The two scene cards on Home get the gold edge. */
+.my-cave-home-card,
+.cave-of-the-day-card {
+  border-color: rgba(216,174,127,.42);
+  box-shadow: 0 12px 26px rgba(0,0,0,.36);
+}
+.my-cave-home-body,
+.cave-of-the-day-body {
+  background: linear-gradient(180deg, rgba(52,36,24,.55), rgba(33,22,16,.35));
+}
+
+/* The I Made This button inside the My Bear Cave module: same
+   warm wood as the quick tiles (its .btn-secondary class is
+   global and stays untouched everywhere else). */
+#my-cave-makes-btn {
+  border-color: rgba(216,174,127,.4);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(200,162,106,.18), transparent 55%),
+    linear-gradient(165deg, rgba(56,38,25,.97), rgba(33,22,16,.96));
+  color: #f6ecdc;
+}
