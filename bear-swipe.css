@@ -161,3 +161,114 @@ body.light-mode .bs-btn-no { background: rgba(207,109,99,.1); color: var(--red);
 .bs-header > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 .bs-btn { min-width: 0; padding: 10px; overflow-wrap: anywhere; white-space: normal; line-height: 1.4; }
 @media (max-width: 768px) { .bs-icon-btn { width: 44px; height: 44px; flex-shrink: 0; } }
+
+/* ═══ Bear Swipe visual pass (ftb-v231): the deck steps into the cave ═══
+   Surface 5 of the visual upgrade, same language as the v225 Home,
+   v226 Lists, v229 place page and v230 form passes: warm stone,
+   wood and gold, firelight shadows, cream words. The swipe screen
+   is dealt by the fire now: a firelit surround behind the deck,
+   the card framed in gold, and the green holdouts (the YUM stamp,
+   the Yum button, the progress fill, the craving bars) traded for
+   the gold family. Nope keeps the ember tint the v226 Directions
+   button wears; its stamp keeps its warm red, the way Delete
+   keeps its red elsewhere. Nothing moves that did not move
+   before and no handler changes - this block only restyles, so
+   there is no new motion to gate for reduced motion. The deck's
+   own effects (claw, bite, NOM) are untouched. */
+
+/* The backdrop becomes the cave: deep warm browns with the fire
+   glowing low behind the deck. Only while the deck is dealt
+   (data-v2 is set by Bear Swipe's own init). */
+body:not(.light-mode) #bear-swipe-home[data-v2="1"] {
+  background:
+    radial-gradient(90% 62% at 50% 110%, rgba(255,170,60,.20), transparent 70%),
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(165deg, rgba(52,36,24,.97), rgba(26,17,11,.97));
+  border-color: rgba(216,174,127,.45);
+  box-shadow: 0 18px 40px rgba(0,0,0,.45), 0 0 0 1px rgba(216,174,127,.08) inset, 0 0 34px rgba(240,184,80,.07);
+}
+/* A soft firelight pool behind the cards themselves. */
+body:not(.light-mode) .bs-stage {
+  background: radial-gradient(82% 72% at 50% 62%, rgba(255,170,60,.10), transparent 70%);
+  border-radius: 18px;
+}
+
+/* The card: a gold frame and the firelight shadow, the photo a
+   touch richer, and the facts composed over the warm fade the
+   v226 cards wear instead of the black one. The frame and fade
+   sit on the photo card, so they warm in both modes. */
+.bs-card {
+  border: 1px solid rgba(216,174,127,.38);
+  box-shadow: 0 18px 38px rgba(0,0,0,.50), 0 0 0 1px rgba(216,174,127,.07) inset, 0 0 28px rgba(240,184,80,.06);
+}
+.bs-photo { filter: saturate(1.06); }
+.bs-info {
+  background:
+    radial-gradient(90% 60% at 50% 112%, rgba(255,170,60,.20), transparent 70%),
+    linear-gradient(transparent, rgba(26,15,7,.92));
+}
+.bs-cuisine { box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25); }
+
+/* The YUM stamp goes gold - it sits on the photo, so both modes. */
+.bs-hint-yes { color: #ffd98a; border-color: #ffd98a; }
+
+/* Progress and the craving bars fill with gold, never green. */
+.bs-progress span { background: linear-gradient(90deg, #e7c48a, #f0b850); }
+.bs-bar i { background: linear-gradient(90deg, #e7c48a, #f0b850); }
+
+/* The verdicts: Yum wears the full gold gradient (the v229 Quick
+   Capture recipe, dark words on gold), Nope takes the ember tint.
+   The header's round buttons sit in warm stone. */
+.bs-btn-yes {
+  color: #2a1a05;
+  background: linear-gradient(135deg, #ffe2a3, #f0b850);
+  border: 2px solid #fff3d6;
+  box-shadow: 0 8px 20px rgba(240,184,80,.28);
+}
+body:not(.light-mode) .bs-btn-no {
+  color: #f3bda9;
+  background: linear-gradient(145deg, rgba(198,114,94,.22), rgba(198,114,94,.10));
+  border-color: rgba(198,114,94,.55);
+}
+body:not(.light-mode) .bs-icon-btn {
+  background: rgba(216,174,127,.10);
+  border-color: rgba(216,174,127,.35);
+  color: #f6ecdc;
+}
+/* The result screen's Decision Mode button wears the app's
+   global .btn-secondary (dark slate blue everywhere else); on
+   this screen it takes the warm stone the v229 page gave the
+   same class, scoped to the module so no other surface moves. */
+body:not(.light-mode) #bear-swipe-home .btn-secondary {
+  background: rgba(216,174,127,.10);
+  color: #e8dcc4;
+  border-color: rgba(216,174,127,.35);
+}
+
+/* Out of cards, and the craving reveal: firelit panels in the
+   v226 empty-list recipe - warm ground, gold edge, firelight
+   from above - with the words and buttons they already had. */
+body:not(.light-mode) .bs-loading {
+  background:
+    radial-gradient(110% 120% at 50% 0%, rgba(255,170,60,.13), transparent 62%),
+    linear-gradient(165deg, rgba(52,36,24,.96), rgba(30,20,14,.97));
+  border: 1px solid rgba(216,174,127,.32);
+  border-radius: 18px;
+  color: rgba(240,226,203,.85);
+  box-shadow: 0 0 32px rgba(240,184,80,.08), inset 0 0 0 1px rgba(216,174,127,.05);
+}
+body:not(.light-mode) .bs-result {
+  background:
+    radial-gradient(110% 120% at 50% 0%, rgba(255,170,60,.12), transparent 62%),
+    linear-gradient(165deg, rgba(52,36,24,.94), rgba(30,20,14,.95));
+  border: 1px solid rgba(216,174,127,.30);
+  border-radius: 16px;
+  padding: 20px 14px 16px;
+  box-shadow: 0 16px 34px rgba(0,0,0,.36), 0 0 0 1px rgba(216,174,127,.06) inset;
+}
+.bs-collage img { border: 1px solid rgba(216,174,127,.30); }
+body:not(.light-mode) .bs-saved-spot {
+  background: linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.34);
+  color: #f6ecdc;
+}
