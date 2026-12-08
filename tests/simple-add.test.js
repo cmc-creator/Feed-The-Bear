@@ -70,6 +70,16 @@ const { BASE, ROOT, check, launch, newPage, closeAllDialogs, finish } = require(
   await p.click('.sn-media');
   check(await p.evaluate(() => window.__post.files[0].type.startsWith('image/') && window.__post.text.includes('Simple Taco Place')),
     'one post-save share action sends the real photo and caption to the social share sheet');
+  // The share offer is once a day by design and also needs the shared calm
+  // slot free (Connie's 2026-12-07 popup calm-down): the save above used
+  // both, so a second offer in the same session is refused before it can
+  // render. Roll forward the way a real return visit would - clear the day
+  // marker and the calm slot - so the past-visit save below earns its own
+  // offer and its caption can be read.
+  await p.evaluate(() => {
+    localStorage.removeItem('ftb_share_offer_day_v1');
+    localStorage.removeItem('ftb_calm_slot_v1');
+  });
   await p.evaluate(() => Cub.openAdd());
   await p.fill('.qa-input', 'Remembered Cafe');
   await p.locator('.qa-input').press('Enter');
