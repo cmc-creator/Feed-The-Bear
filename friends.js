@@ -2384,6 +2384,7 @@ function openHandleSettings () {
   document.getElementById('handle-overlay')?.classList.remove('hidden');
   document.body.classList.add('overlay-open');
   renderCaveSetup();
+  if (typeof renderMakes === 'function') renderMakes();
   renderMyHandle();
 }
 function closeHandleSettings () {

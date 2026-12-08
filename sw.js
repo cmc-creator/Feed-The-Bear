@@ -3,7 +3,7 @@
    Offline-first cache strategy
    ════════════════════════════════════════════════════════════ */
 
-const CACHE = 'ftb-v208';
+const CACHE = 'ftb-v209';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const ASSETS = [
   './app.js',
   './grizzly.js',
   './friends.js',
+  './makes.js',
   './insights.js',
   './play.js',
   './games.js',

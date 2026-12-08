@@ -1229,7 +1229,7 @@ const ACCOUNT_LOCAL_KEYS = [
   'ftb_cub_chats_v1', 'ftb_cub_ask_skip_v1', 'ftb_waiting_spot_v1', SWIPE_PREFS_KEY,
   'ftb_bear_swipe_v2', DAILY_QUEST_KEY, 'ftb_challenges_v1', 'ftb_reminders', 'ftb_travel_v1',
   'ftb_crave_alerts_v1', 'ftb_near_alerts_v1', 'ftb_dinner_votes_v1', 'ftb_area_sent_v1',
-  'ftb_collab_id_v1',
+  'ftb_collab_id_v1', 'ftb_makes_v1', 'ftb_makes_at_v1',
 ];
 const APPEARANCE_KEYS = ['theme', 'themeChoice', 'themeManual', 'uiDensity', 'uiCorners', 'uiMotion',
   'onboardingDone', 'profileSetupDone', 'locationBannerDismissed', 'locationEnabled'];
@@ -3822,7 +3822,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v208';
+const APP_BUILD = 'ftb-v209';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -5413,7 +5413,7 @@ function renderAll () {
   // Home sections are isolated: a failure in one must never cascade and
   // abort renderAll (which would leave later init wiring unattached).
   // grizzly.js can still be loading on a slow connection.
-  [function renderGrizzlyUi () { window.renderGrizzlyUi?.(); }, function renderBearChallenges () { window.renderFoodChallengesHome?.(); }, maybeAskForRating, renderTodayStatusRow, renderWeeklyGoal, renderOpenNowHome, renderCraveHome, renderFriendsFeedHome, renderForYouHome, renderWeeklyRecapHome, renderMoodPicksHome]
+  [function renderGrizzlyUi () { window.renderGrizzlyUi?.(); }, function renderBearChallenges () { window.renderFoodChallengesHome?.(); }, function renderMakesSection () { window.renderMakes?.(); }, maybeAskForRating, renderTodayStatusRow, renderWeeklyGoal, renderOpenNowHome, renderCraveHome, renderFriendsFeedHome, renderForYouHome, renderWeeklyRecapHome, renderMoodPicksHome]
   .forEach(fn => { try { fn(); } catch (err) { console.error(`${fn.name} failed:`, err); window.ftbReportError?.(err?.message || err, fn.name); } });
 }
 

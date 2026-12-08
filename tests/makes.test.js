@@ -1,0 +1,146 @@
+// I Made This (ftb-v209): the home-cooking showcase in your cave.
+// - A make is created with its required fields (dish name) plus the
+//   would-make-again flag, recipe notes and a recipe link, and all of
+//   it persists in ftb_makes_v1 across a reload.
+// - A make with no name is refused.
+// - Makes render in the cave section and in their own showcase feed,
+//   and the owner can delete one from either place.
+// - A make NEVER enters restaurant surfaces: buildProfileData picks
+//   (the recommendation rule: been there and liked it), the live
+//   friend profile, and state.restaurants all stay restaurant-only.
+const { BASE, check, launch, newPage, finish } = require('./lib');
+
+const seed = () => ([
+  { id: 'sA', name: 'Taqueria Uno', cuisine: 'Mexican', status: 'visited', myRating: 5, tags: [], visits: [], dateAdded: '2026-11-01', updatedAt: 1,
+    dishes: [{ id: 'd1', name: 'Green Chile Burrito', verdict: 'again', rating: 5, note: 'extra spicy', date: '2026-11-10' }] },
+]);
+
+// 1x1 transparent PNG, the smallest honest photo.
+const TINY_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+(async () => {
+  const browser = await launch();
+  const p = await newPage(browser, { seed: seed() });
+  await p.route(/overpass|nominatim|place-info/, r => r.abort());
+  await p.route('https://www.gstatic.com/firebasejs/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await p.addInitScript(() => {
+    const auth = {
+      currentUser: null,
+      setPersistence: async () => {},
+      onAuthStateChanged (fn) { queueMicrotask(() => fn(null)); return () => {}; },
+      signOut: async () => {},
+    };
+    window.firebase = {
+      initializeApp () {},
+      auth: Object.assign(() => auth, { GoogleAuthProvider: class {}, Auth: { Persistence: { LOCAL: 'local' } } }),
+      firestore: () => ({
+        doc: () => ({ get: async () => ({ exists: false, data: () => ({}) }), set: async () => {} }),
+        collection: () => ({ get: async () => ({ docs: [] }) }),
+        batch: () => ({ set: () => {}, delete: () => {}, commit: async () => {} }),
+      }),
+    };
+  });
+  await p.goto(`${BASE}/app.html`);
+  await p.waitForTimeout(1200);
+
+  // ── 1. Empty state in the cave section ──
+  await p.evaluate(() => openHandleSettings());
+  await p.waitForFunction(() => !document.getElementById('handle-overlay')?.classList.contains('hidden'));
+  check(await p.evaluate(() => {
+    const empty = document.getElementById('makes-empty');
+    return !!empty && !empty.classList.contains('hidden') && empty.textContent.includes('Nothing here yet');
+  }), 'cave section shows the first-post empty state when there are no makes');
+  check(await p.evaluate(() => !!document.getElementById('makes-add-btn')), 'cave section has an obvious Add button');
+
+  // ── 2. Create through the add form ──
+  await p.evaluate(() => openMakeForm());
+  await p.waitForFunction(() => !document.getElementById('make-form-overlay')?.classList.contains('hidden'));
+  await p.fill('#make-name', 'Sunday Lasagna');
+  await p.check('#make-again');
+  await p.fill('#make-notes', 'Three cheeses, rest 20 minutes.');
+  await p.fill('#make-link', 'https://example.com/lasagna');
+  await p.evaluate(() => saveMakeForm());
+  check(await p.evaluate(() => document.getElementById('make-form-overlay')?.classList.contains('hidden')), 'saving the form closes it');
+  const created = await p.evaluate(() => getMakes()[0]);
+  check(!!created && created.name === 'Sunday Lasagna', 'make created with the dish name');
+  check(created.again === true, 'would-make-again saved from the form toggle');
+  check(created.notes === 'Three cheeses, rest 20 minutes.', 'recipe notes saved');
+  check(created.link === 'https://example.com/lasagna', 'recipe link saved');
+  check(!!created.id && !!created.createdAt, 'make has an id and a created date');
+
+  // ── 3. A make needs a name ──
+  check(await p.evaluate(() => addMake({ name: '   ' }) === null && getMakes().length === 1), 'a make with no dish name is refused');
+  await p.evaluate(() => openMakeForm());
+  await p.evaluate(() => saveMakeForm());
+  check(await p.evaluate(() => {
+    const err = document.getElementById('make-form-error');
+    return !!err && !err.classList.contains('hidden') && getMakes().length === 1
+      && !document.getElementById('make-form-overlay')?.classList.contains('hidden');
+  }), 'saving the form with no name shows the hint and keeps the form open');
+  await p.evaluate(() => closeMakeForm());
+
+  // ── 4. Would-make-again persists, photo renders ──
+  await p.evaluate(photo => addMake({ name: 'Pancake Stack', again: true, photo }), TINY_PHOTO);
+  await p.reload();
+  await p.waitForTimeout(1200);
+  check(await p.evaluate(() => {
+    const list = getMakes();
+    const m = list.find(x => x.name === 'Pancake Stack');
+    return list.length === 2 && !!m && m.again === true && m.photo.startsWith('data:image/png');
+  }), 'makes and the would-make-again flag persist across a reload');
+  await p.evaluate(() => openHandleSettings());
+  await p.waitForFunction(() => document.querySelector('#makes-grid .make-card'));
+  check(await p.evaluate(() => {
+    const cards = [...document.querySelectorAll('#makes-grid .make-card')];
+    const pancake = cards.find(el => el.textContent.includes('Pancake Stack'));
+    return cards.length === 2 && !!pancake && !!pancake.querySelector('img.make-card-photo')
+      && pancake.textContent.includes('Would make again');
+  }), 'cave grid shows the makes with photo and would-make-again badge');
+  check(await p.evaluate(() => document.getElementById('makes-empty')?.classList.contains('hidden')), 'empty state hides once a make exists');
+
+  // ── 5. Never in restaurant surfaces ──
+  check(await p.evaluate(() => {
+    const picks = buildProfileData().picks.map(x => x.n);
+    return picks.includes('Taqueria Uno') && !picks.includes('Sunday Lasagna') && !picks.includes('Pancake Stack');
+  }), 'recommendation picks stay restaurant-only, no makes');
+  check(await p.evaluate(() => {
+    startSharingLive();
+    const live = buildLiveProfile();
+    return !!live && !('makes' in live.profile) && !JSON.stringify(live).includes('Sunday Lasagna')
+      && !JSON.stringify(live).includes('Pancake Stack');
+  }), 'the live friend profile carries no makes');
+  check(await p.evaluate(() => state.restaurants.length === 1
+    && !state.restaurants.some(r => r.name === 'Sunday Lasagna')), 'makes never enter the restaurant list');
+
+  // ── 6. Showcase feed: notes, link, delete ──
+  await p.evaluate(() => openMakesShowcase());
+  await p.waitForFunction(() => document.querySelector('#makes-feed .make-card'));
+  check(await p.evaluate(() => {
+    const cards = [...document.querySelectorAll('#makes-feed .make-card')];
+    const lasagna = cards.find(el => el.textContent.includes('Sunday Lasagna'));
+    return cards.length === 2 && !!lasagna
+      && lasagna.textContent.includes('Three cheeses')
+      && !!lasagna.querySelector('a.make-card-link');
+  }), 'showcase feed shows the makes with recipe notes and link');
+  await p.evaluate(() => {
+    const card = [...document.querySelectorAll('#makes-feed .make-card')].find(el => el.textContent.includes('Sunday Lasagna'));
+    card.querySelector('[data-make-delete]').click();
+  });
+  await p.waitForFunction(() => getMakes().length === 1);
+  check(await p.evaluate(() => getMakes()[0].name === 'Pancake Stack'
+    && ![...document.querySelectorAll('#makes-feed .make-card')].some(el => el.textContent.includes('Sunday Lasagna'))),
+    'delete in the showcase removes the make everywhere');
+  await p.evaluate(() => closeMakesShowcase());
+
+  // ── 7. Delete from the cave grid too ──
+  await p.evaluate(() => {
+    const card = [...document.querySelectorAll('#makes-grid .make-card')].find(el => el.textContent.includes('Pancake Stack'));
+    card.querySelector('[data-make-delete]').click();
+  });
+  check(await p.evaluate(() => getMakes().length === 0
+    && !document.getElementById('makes-empty')?.classList.contains('hidden')), 'delete in the cave grid works and the empty state returns');
+
+  check(p.errors.length === 0, `no page errors (${p.errors.slice(0, 2).join(' | ')})`);
+  await browser.close();
+  finish('makes');
+})().catch(e => { console.error('FATAL', e); process.exit(1); });

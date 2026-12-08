@@ -683,6 +683,50 @@ function _mergeFriendsFromCloud (cloud) {
   }
 }
 
+// ─── I MADE THIS (home-cooking showcase) ─────────────────────
+// Kept on meta/profile beside the friends list, so your makes
+// follow you to every device. Photos are data URLs, so the cloud
+// copy is capped: newest first, and if it still nears the doc
+// budget the oldest photos stay on this device only.
+const FB_MAKES_BUDGET = 700 * 1024;
+function cloudSafeMakes (makes) {
+  const list = (Array.isArray(makes) ? makes : []).slice(0, 30).map(m => ({ ...m }));
+  let json = JSON.stringify(list);
+  for (let i = list.length - 1; i >= 0 && json.length > FB_MAKES_BUDGET; i--) {
+    if (list[i].photo) { list[i] = { ...list[i], photo: '' }; json = JSON.stringify(list); }
+  }
+  return list;
+}
+
+let _makesSyncTimer = null;
+function fbSaveMakesCloud () {
+  const uid = window._ftbUid;
+  if (!uid || !_db || typeof getMakes !== 'function') return;
+  clearTimeout(_makesSyncTimer);
+  const generation = _authGeneration;
+  _makesSyncTimer = setTimeout(() => {
+    if (generation !== _authGeneration || uid !== window._ftbUid || window._ftbSyncBlocked) return;
+    _db.doc(`users/${uid}/meta/profile`).set({
+      makes: cloudSafeMakes(getMakes()), makesAt: makesUpdatedAt() || Date.now(),
+    }, { merge: true }).catch(err => console.warn('[FTB] makes sync failed:', err.code || err));
+  }, 1500);
+}
+window.fbSaveMakesCloud = fbSaveMakesCloud;
+
+function _mergeMakesFromCloud (cloud) {
+  if (typeof getMakes !== 'function' || typeof saveMakes !== 'function') return;
+  const cloudAt = Number(cloud?.makesAt) || 0;
+  const localAt = makesUpdatedAt();
+  const cloudHas = Array.isArray(cloud?.makes) && cloud.makes.length > 0;
+  if (cloudHas && (cloudAt > localAt || (localAt === 0 && !getMakes().length))) {
+    saveMakes(cloud.makes, { touch: false });
+    try { localStorage.setItem('ftb_makes_at_v1', String(cloudAt || Date.now())); } catch { /* storage full */ }
+    if (typeof renderMakes === 'function') renderMakes();
+  } else if (localAt > cloudAt && getMakes().length) {
+    fbSaveMakesCloud();
+  }
+}
+
 // Delete restaurant docs from Firestore so deletions propagate across devices
 async function fbDeleteRestaurantsCloud (uid, ids) {
   if (!uid || uid !== window._ftbUid || window._ftbSyncBlocked || !Array.isArray(ids) || !ids.length) return;
@@ -1113,6 +1157,7 @@ async function handleFirebaseUser (user) {
       }
 
       _mergeFriendsFromCloud(cloudProfile);
+      _mergeMakesFromCloud(cloudProfile);
       // Let the people you follow see you under "Following you" (once each).
       setTimeout(() => { if (!isCurrent()) return; window.loadFollowing?.(); window.loadFollowers?.(); window.noteExistingFollows?.(); window.noteInviteJoined?.(); window.myShareLink?.(); window.checkFoodFight?.({ force: true }); }, 5000);
       // Opened an invite before signing in: follow them and show their spots now.
@@ -1121,7 +1166,7 @@ async function handleFirebaseUser (user) {
       // Merge profile (cloud wins for plan fields)
       if (cloudProfile) {
         const localProf = loadUserProfile() || {};
-        const { friends, friendsAt, profileShareId, ...cloudRest } = cloudProfile;
+        const { friends, friendsAt, profileShareId, makes, makesAt, ...cloudRest } = cloudProfile;
         const localNewer = Number(localProf.updatedAt || 0) > Number(cloudProfile.updatedAt || 0);
         const mergedProfile = localNewer ? { ...cloudRest, ...localProf, plan: cloudProfile.plan } : { ...localProf, ...cloudRest };
         // Default/partial legacy cloud profiles are not an explicit photo removal.
