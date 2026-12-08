@@ -93,6 +93,10 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
   await p.click('.sn-go');
   check(await p.evaluate(() => window.__bucketStory.kicker === 'On my food bucket list' && !window.__bucketStory.sections.length),
     'Want to Try shares as a bucket-list card, never Just ate, and keeps meal notes private by default');
+  // offerShareMeal is once-a-day plus the shared 4h calm slot (ftb-v206);
+  // each offer above used up today's. Roll forward the way a return visit
+  // on a later day would, so the next direct offer earns one too.
+  await p.evaluate(() => { localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
   await p.evaluate(() => {
     offerShareMeal({ r: state.restaurants[0], note: 'A note I choose to share' });
   });
@@ -112,6 +116,7 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
   check(await p.evaluate(() => window.__bucketStory.kind === 'spot'
     && window.__bucketStory.photos.join('|') === 'https://example.com/my-photo.jpg|https://example.com/my-second-photo.jpg'
     && window.__bucketStory.place === 'Tacos & Friends'), 'detail sharing uses the same personal-photo place card and excludes listing imagery');
+  await p.evaluate(() => { localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
   await p.evaluate(() => {
     const r = state.restaurants[0];
     r.visits = [{ photo: 'https://example.com/old-meal.jpg', video: 'old-clip' }];
@@ -121,6 +126,7 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
   await p.click('.sn-go');
   check(await p.evaluate(() => __bucketStory.photos.length === 0 && __bucketStory.media.length === 0),
     'a new meal without attachments never borrows pictures from restaurant history');
+  await p.evaluate(() => { localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
   await p.evaluate(() => {
     offerShareMeal({ r: state.restaurants[0], photo: 'https://example.com/current-meal.jpg',
       media: [{ photo: 'https://example.com/current-meal.jpg' }] });
@@ -173,7 +179,13 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
     window._ftbAccountSwitching = false;
     window._ftbUid = 'old-social-account';
     let finish;
-    handleApi = () => new Promise(resolve => { finish = resolve; });
+    // Renders during the wait ask for the share link again (renderAll
+    // calls myShareLink); those calls get the same slow answer instead
+    // of stealing the one resolver the assertions below wait on.
+    handleApi = () => new Promise(resolve => {
+      if (finish) resolve({ ok: true, data: { handle: 'private_old_handle', public: true } });
+      else finish = resolve;
+    });
     const pending = myShareLink();
     clearAccountUI(deviceAppearance());
     window._ftbUid = 'new-social-account';
