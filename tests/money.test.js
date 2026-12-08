@@ -97,6 +97,11 @@ async function upgradeTitle (p) {
   check(await upgradeTitle(p) === 'Your personal food concierge', 'Byte Cub pitches itself');
 
   // Upgrading while signed out: sign in first, remembered for the return trip
+  // The modal's plan defaults to monthly (the cheapest first step), and the
+  // earlier pitches in this file leave it there - pick yearly first, so the
+  // remembered intent is the yearly plan this check asserts.
+  await p.click('#upgrade-yearly-btn');
+  await p.waitForTimeout(200);
   await p.click('#upgrade-cta-btn');
   await p.waitForTimeout(400);
   check(await p.locator('#auth-overlay').isVisible().catch(() => false), 'signed-out upgrade opens sign-in');
