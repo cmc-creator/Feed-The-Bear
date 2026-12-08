@@ -168,7 +168,19 @@ const { BASE, ROOT, check, launch, newPage, closeAllDialogs, finish } = require(
   const icode = (String(shared?.url || '').match(/[?&]i=([a-z0-9]{16,32})/) || [])[1];
   check(!!icode && /^Hey Mom!/.test(shared.text), `the invite has its own code and says hi to them (${shared?.url})`);
   check(claims.some(b => b.action === 'invite' && b.code === icode), 'and the code is registered with the server');
-  check(!claims.some(b => JSON.stringify(b).includes('Mom')), 'the name stays on the phone, never sent');
+  // Decided behavior (Connie, 2026-12-08): the name rides along with the
+  // invite so it shows who it was for on any of the inviter's phones, and
+  // the server keeps it inviter-only.
+  const inviteClaim = claims.find(b => b.action === 'invite' && b.code === icode);
+  const namedCode = 'namedinvite0123456';
+  await call('connie', { method: 'POST', body: { action: 'invite', code: namedCode, name: 'Mom' } });
+  const connieRows = (await call('connie', { query: { invites: '1' } })).data.invites || [];
+  const samRows = (await call('sam', { query: { invites: '1' } })).data.invites || [];
+  check(inviteClaim?.name === 'Mom'
+    && docs[`invites/${namedCode}`]?.name === 'Mom'
+    && connieRows.some(row => row.code === namedCode && row.name === 'Mom')
+    && !samRows.some(row => row.code === namedCode),
+    'the name is sent with the invite and shown to the inviter, and to no one else');
   let listText = await p.locator('#friends-list').innerText();
   check(/Sent invites \(1\)/i.test(listText) && /Mom/.test(listText) && /not opened yet/.test(listText), 'it shows under Sent invites by name, not opened yet');
   inviteRows = [{ code: icode, opened: true, joined: false }];
