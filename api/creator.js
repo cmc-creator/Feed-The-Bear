@@ -331,8 +331,8 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
     .cta a { display: block; max-width: 520px; margin: 0 auto; padding: 16px; border-radius: 16px; background: var(--accent); color: #1b130b; font-weight: 800; font-size: 1.05rem; text-align: center; text-decoration: none; }
     .cta small { display: block; text-align: center; color: var(--dim); font-size: .78rem; margin-top: 6px; }
     .home { display: block; text-align: center; margin-top: 24px; color: var(--gold); }
-    .cave-home-row { text-align: left; margin-bottom: 8px; }
-    .cave-home { display: inline-block; padding: 10px 18px; border-radius: 999px; background: var(--accent); color: #1b130b; font-weight: 800; font-size: 1rem; text-decoration: none; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+    .cave-home-row { text-align: left; padding-top: calc(14px + env(safe-area-inset-top, 0px)); margin-bottom: 16px; }
+    .cave-home { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 10px 20px; border-radius: 999px; background: var(--accent); color: #1b130b; font-weight: 800; font-size: 1rem; text-decoration: none; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
   </style>
 </head>
 <body data-cave-theme="${esc(theme)}">
