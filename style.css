@@ -10666,3 +10666,320 @@ body:not(.light-mode)[data-view="want-to-try"] #no-results h2,
 body:not(.light-mode)[data-view="visited"] #no-results h2 { color: #f6ecdc; }
 body:not(.light-mode)[data-view="want-to-try"] #no-results p,
 body:not(.light-mode)[data-view="visited"] #no-results p { color: rgba(240,226,203,.75); }
+
+/* ═══ Place page visual pass (ftb-v229): the place page steps into the cave ═══
+   Surface 3 of the visual upgrade, same language as the v225 Home
+   and v226 Lists passes: warm stone, wood and gold, firelight
+   shadows, cream words. Every rule is scoped to the detail
+   overlay (#detail-overlay) or to detail-only classes, so no
+   other surface changes. Purple leaves this page: the Byte Cub
+   badge and the AI thinking dots in the detail summary go gold,
+   the way the v222 pass handled the form's AI elements. Want
+   stays dreamy gold, Been There stays earned bronze, exactly as
+   the v226 cards set them up. Nothing moves and no handler
+   changes - this block only restyles. No new motion is added, so
+   there is nothing new to gate for reduced motion. */
+
+/* The card itself: deep warm ground instead of green-dark. */
+body:not(.light-mode) .detail-card {
+  background: linear-gradient(180deg, rgba(34,23,15,.99), rgba(22,15,10,.99));
+  border-color: rgba(216,174,127,.30);
+  box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(216,174,127,.08) inset;
+}
+
+/* The photo becomes a proper hero: taller, with the warm fade
+   at its foot the v226 cards wear instead of the black one.
+   These sit on the photo, so they warm in both modes. */
+.detail-hero { min-height: 264px; }
+@media (max-width: 360px) { .detail-hero { min-height: 228px; } }
+.detail-hero::after {
+  background:
+    radial-gradient(90% 55% at 50% 112%, rgba(255,170,60,.22), transparent 70%),
+    linear-gradient(to top, rgba(26,15,7,.92) 0%, rgba(26,15,7,.35) 55%, transparent 100%);
+}
+#detail-overlay #detail-name { color: #f6ecdc; }
+#detail-overlay .detail-address { color: rgba(246,236,220,.88); }
+.detail-cuisine-badge {
+  background: rgba(43,26,14,.86);
+  border: 1px solid rgba(216,174,127,.55);
+  color: #f6ecdc;
+  box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.detail-close {
+  background: rgba(26,15,7,.55);
+  border: 1px solid rgba(216,174,127,.35);
+  color: #f6ecdc;
+}
+
+/* The facts row: three warm stone tiles instead of flat panels. */
+body:not(.light-mode) .detail-rating-block {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border: 1px solid rgba(216,174,127,.30);
+  box-shadow: 0 10px 22px rgba(0,0,0,.32), 0 0 0 1px rgba(216,174,127,.06) inset;
+}
+body:not(.light-mode) .detail-rating-block label { color: rgba(240,226,203,.62); }
+
+/* Your Order is the heart of the page, so it gets the full
+   treatment: the warm card, her get-again dish in filled gold,
+   the someday dishes in a hollow gold outline - the same
+   someday-vs-supper read as the v226 cards. */
+body:not(.light-mode) .your-order {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.42);
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
+}
+body:not(.light-mode) .your-order-head h4 { color: #f6ecdc; }
+body:not(.light-mode) .your-order-sub { color: rgba(240,226,203,.62); }
+body:not(.light-mode) .yo-share {
+  border-color: rgba(216,174,127,.5); background: rgba(200,162,106,.14); color: #f6ecdc;
+}
+body:not(.light-mode) .yo-top-dish {
+  background: linear-gradient(145deg, rgba(200,162,106,.30), rgba(200,162,106,.14));
+  border-color: rgba(231,192,145,.65);
+  box-shadow: 0 8px 18px rgba(200,162,106,.18);
+  color: #fff6e6;
+}
+body:not(.light-mode) .yo-top-dish-label { color: #ffd98a; }
+body:not(.light-mode) .yo-top-dish-note { color: rgba(240,226,203,.72); }
+body:not(.light-mode) .yo-group-label { display: inline-block; border-radius: 999px; }
+body:not(.light-mode) .yo-group-again .yo-group-label {
+  background: rgba(200,162,106,.22); color: #ffd98a; padding: 2px 7px;
+}
+body:not(.light-mode) .yo-group-want .yo-group-label {
+  background: transparent; color: #e7c48a;
+  border: 1px solid rgba(216,174,127,.45); padding: 1px 6px;
+}
+body:not(.light-mode) .yo-group-ok .yo-group-label {
+  background: transparent; color: rgba(240,226,203,.75);
+  border: 1px solid rgba(216,174,127,.30); padding: 1px 6px;
+}
+body:not(.light-mode) .yo-group-skip .yo-group-label {
+  background: transparent; color: #f0a497;
+  border: 1px solid rgba(240,164,151,.45); padding: 1px 6px;
+}
+body:not(.light-mode) .yo-dish-name { color: #f6ecdc; }
+body:not(.light-mode) .yo-dish-stars { text-shadow: 0 0 12px rgba(240,184,80,.35); }
+body:not(.light-mode) .yo-dish-note { color: rgba(240,226,203,.66); }
+/* No dishes yet: a firelit invitation, not a grey shrug. */
+body:not(.light-mode) .your-order-empty {
+  background:
+    radial-gradient(110% 120% at 50% 0%, rgba(255,170,60,.13), transparent 62%),
+    linear-gradient(165deg, rgba(52,36,24,.90), rgba(30,20,14,.92));
+  border: 1px solid rgba(216,174,127,.28);
+  border-radius: 12px;
+  padding: 16px 14px;
+  text-align: center;
+  color: rgba(240,226,203,.82);
+}
+body:not(.light-mode) .yo-btn {
+  background: rgba(216,174,127,.10); border-color: rgba(216,174,127,.30); color: #e9dcc6;
+}
+body:not(.light-mode) .yo-btn.yo-again {
+  background: rgba(200,162,106,.24); border-color: rgba(216,174,127,.55); color: #fff6e6;
+}
+body:not(.light-mode) .yo-btn.yo-want {
+  background: rgba(200,162,106,.13); border-color: rgba(216,174,127,.45); color: #e7c48a;
+}
+body:not(.light-mode) .yo-btn.yo-skip { color: rgba(240,226,203,.6); }
+body:not(.light-mode) .yo-move,
+body:not(.light-mode) .yo-remove {
+  background: rgba(216,174,127,.10); border-color: rgba(216,174,127,.30); color: #e9dcc6;
+}
+body:not(.light-mode) .yo-pending { background: rgba(216,174,127,.10); color: rgba(240,226,203,.75); }
+body:not(.light-mode) .menu-scan-btn {
+  border-color: rgba(216,174,127,.55); background: rgba(200,162,106,.08); color: #f6ecdc;
+}
+body:not(.light-mode) .menu-scan-result {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.12), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.30);
+}
+body:not(.light-mode) .menu-scan-title { color: #ffd98a; }
+
+/* Quick Capture: the same warm card; unlit stars become unlit
+   stone, and the active segment wears gold - bright for price,
+   dreamy for Want to Try, bronze for Visited, so the status
+   reads the same way it does on the v226 cards. */
+body:not(.light-mode) .detail-quick {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.30);
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
+}
+body:not(.light-mode) .dq-label { color: rgba(240,226,203,.65); }
+body:not(.light-mode) .dq-star { color: rgba(231,196,138,.26); }
+body:not(.light-mode) .dq-seg-btn {
+  background: rgba(216,174,127,.10); color: rgba(240,226,203,.72);
+  border: 1px solid rgba(216,174,127,.22);
+}
+body:not(.light-mode) .dq-seg-btn:hover { color: #fff6e6; }
+body:not(.light-mode) .dq-seg-btn.active {
+  background: linear-gradient(135deg, #ffe2a3, #f0b850);
+  color: #2a1a05; border-color: #fff3d6;
+  box-shadow: 0 4px 14px rgba(240,184,80,.35);
+}
+body:not(.light-mode) .dq-seg-btn[data-status="want-to-try"].active {
+  background: linear-gradient(135deg, rgba(133,90,18,.92), rgba(79,54,10,.92));
+  color: #ffedb5; border-color: rgba(255,217,138,.7);
+  box-shadow: 0 0 16px rgba(240,184,80,.40);
+}
+body:not(.light-mode) .dq-seg-btn[data-status="visited"].active {
+  background: linear-gradient(145deg, rgba(122,79,32,.95), rgba(74,46,16,.95));
+  color: #f6ecdc; border-color: rgba(216,174,127,.6);
+  box-shadow: 0 4px 14px rgba(0,0,0,.35);
+}
+
+/* Tags take the v226 card chips. */
+body:not(.light-mode) .detail-tag {
+  background: rgba(200,162,106,.14); color: #e9cf9f; border-color: rgba(200,162,106,.30);
+}
+body:not(.light-mode) .detail-tag:hover { background: rgba(200,162,106,.26); }
+
+/* Notes and Links: warm cards, and the note itself sits in a
+   dark warm inset like a page in a journal. */
+body:not(.light-mode) .detail-notes {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.12), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border: 1px solid rgba(216,174,127,.28);
+  box-shadow: 0 14px 30px rgba(0,0,0,.36), 0 0 0 1px rgba(216,174,127,.06) inset;
+}
+body:not(.light-mode) .detail-notes h4 { color: rgba(240,226,203,.72); }
+body:not(.light-mode) .detail-notes-edit {
+  background: rgba(18,11,6,.55); border-color: rgba(216,174,127,.30); color: #f6ecdc;
+}
+body:not(.light-mode) .detail-notes-edit:focus { border-color: rgba(231,192,145,.7); }
+body:not(.light-mode) .detail-notes-saved { color: #ffd98a; }
+body:not(.light-mode) .detail-links {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.12), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border: 1px solid rgba(216,174,127,.28);
+  box-shadow: 0 14px 30px rgba(0,0,0,.36), 0 0 0 1px rgba(216,174,127,.06) inset;
+}
+body:not(.light-mode) .detail-links h4 { color: #f6ecdc; }
+body:not(.light-mode) .detail-link-row a { color: #f3e7cf; }
+body:not(.light-mode) .detail-link-row a span { color: rgba(240,226,203,.6); }
+body:not(.light-mode) .detail-links-empty { color: rgba(240,226,203,.66); }
+
+/* The friends strip trades its green tint for the gold one;
+   its avatars already wear gold. */
+body:not(.light-mode) .detail-friends {
+  background: rgba(200,162,106,.08); border-color: rgba(216,174,127,.32);
+}
+
+/* Location and hours join the family too. The open/soon/closed
+   dot keeps its semantic colours, as the list chips did. */
+body:not(.light-mode) .detail-location {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.12), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.30);
+}
+body:not(.light-mode) .detail-hours-link {
+  background: rgba(216,174,127,.12); color: #f3e7cf;
+  border: 1px solid rgba(216,174,127,.28);
+}
+body:not(.light-mode) .detail-hours-toggle ul { color: rgba(240,226,203,.66); }
+
+/* Visit Log: warm rows on the warm ground, gold stars (they
+   already were), a warm panel for the check-in form. */
+body:not(.light-mode) .detail-visit-log { border-top-color: rgba(216,174,127,.22); }
+body:not(.light-mode) .visit-log-header h4 { color: #f6ecdc; }
+body:not(.light-mode) .visit-log-item {
+  background: linear-gradient(160deg, rgba(46,30,20,.92), rgba(28,19,13,.92));
+  border: 1px solid rgba(216,174,127,.22);
+}
+body:not(.light-mode) .visit-date { color: rgba(240,226,203,.6); }
+body:not(.light-mode) .visit-note { color: rgba(240,226,203,.85); }
+body:not(.light-mode) .visit-log-empty { color: rgba(240,226,203,.66); }
+body:not(.light-mode) .detail-checkin-form {
+  background: rgba(216,174,127,.07); border-color: rgba(216,174,127,.30);
+}
+body:not(.light-mode) .checkin-star { color: rgba(231,196,138,.30); }
+body:not(.light-mode) .checkin-star.active,
+body:not(.light-mode) .checkin-star:hover { color: var(--gold); }
+
+/* Plan a Visit: warm panel, warm inputs. */
+body:not(.light-mode) .detail-reminder-wrap {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.10), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.94), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.28);
+}
+body:not(.light-mode) .detail-reminder-wrap h4 { color: #f6ecdc; }
+body:not(.light-mode) .reminder-row input[type="date"],
+body:not(.light-mode) .reminder-row input[type="time"] {
+  background: rgba(18,11,6,.55); border-color: rgba(216,174,127,.30); color: #f6ecdc;
+  color-scheme: dark;
+}
+
+/* The meta line warms up, and its status pill - written with
+   inline styles in openDetailModal - takes the exact v226
+   badges: dreamy gold for Want to Try, bronze for Visited.
+   (The pill is matched by the colour only it carries.) */
+body:not(.light-mode) .detail-meta { color: rgba(240,226,203,.62); }
+.detail-meta span[style*="74,144,217"] {
+  background: linear-gradient(135deg, rgba(133,90,18,.90), rgba(79,54,10,.90)) !important;
+  border: 1px solid rgba(255,217,138,.70);
+  color: #ffedb5 !important;
+  box-shadow: 0 0 16px rgba(240,184,80,.35), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.detail-meta span[style*="46,204,113"] {
+  background: rgba(43,26,14,.88) !important;
+  border: 1px solid rgba(216,174,127,.55);
+  color: #f6ecdc !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+/* Purple leaves the page: the Byte Cub badge becomes the gold
+   badge family the GRIZZLY badge already wears, and the AI
+   thinking dots bounce gold instead of violet. Both live only
+   inside #detail-ai-summary, so both modes warm. */
+#detail-ai-summary .ai-badge {
+  background: linear-gradient(135deg, #f3d39b, #e0a85a);
+  border: 1px solid rgba(224,168,90,.65);
+  color: #2a1a0e;
+}
+#detail-ai-summary .ai-thinking-inline span { background: #e8a93a; }
+body:not(.light-mode) #detail-ai-summary {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.12), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.32);
+  border-left: 3px solid var(--gold);
+}
+body:not(.light-mode) #detail-ai-summary .ai-dish-item {
+  background: rgba(216,174,127,.10); border-left-color: #f0b850;
+}
+
+/* The page's own buttons join the family: the secondary row in
+   warm stone, the ghosts in warm outline, and the green
+   btn-orange actions (Check In, Save Visit, Set Reminder) in
+   the gold gradient. Directions already wears .btn-primary's
+   gold, and Delete keeps its red - it means it. All scoped to
+   this overlay, so the same classes elsewhere keep their look. */
+body:not(.light-mode) #detail-overlay .btn-secondary {
+  background: rgba(216,174,127,.10); color: #e8dcc4; border-color: rgba(216,174,127,.35);
+}
+body:not(.light-mode) #detail-overlay .btn-secondary:hover {
+  background: rgba(216,174,127,.22); color: #fff6e6; border-color: rgba(231,192,145,.60);
+}
+body:not(.light-mode) #detail-overlay .btn-ghost {
+  color: rgba(240,226,203,.75); border-color: rgba(216,174,127,.30);
+}
+body:not(.light-mode) #detail-overlay .btn-ghost:hover {
+  color: #fff6e6; background: rgba(216,174,127,.10); border-color: rgba(231,192,145,.55);
+}
+body:not(.light-mode) #detail-overlay .btn-orange {
+  background: linear-gradient(135deg, #f0b850, #dda24f); color: #2a1a05;
+}
+body:not(.light-mode) #detail-overlay .btn-orange:hover {
+  background: linear-gradient(135deg, #ffc766, #e8a93a);
+}
