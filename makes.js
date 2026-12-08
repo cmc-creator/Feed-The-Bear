@@ -299,18 +299,39 @@ async function pickMakePhoto (source) {
   const session = _makeFormSession;
   const photo = await pickFoodPhoto(source);
   if (!photo) return;
-  // The pick outlived the form session that started it (closed,
+  acceptMakePhoto(photo, session);
+}
+
+/* A photo dropped on the form's photo well (ftb-v237): the first
+   file runs through mediaFromFile - the picker's own per-file
+   pipeline, with its type check, compression, and error toasts -
+   and then down the exact same accept path as a pick. There is
+   no second way an image gets into this form. */
+async function acceptMakeDrop (files) {
+  const file = files?.[0];
+  if (!file || typeof mediaFromFile !== 'function') return;
+  const session = _makeFormSession;
+  const media = await mediaFromFile(file);
+  if (media?.photo) acceptMakePhoto(media.photo, session);
+}
+
+/* One photo for the form, however it arrived (picker or drop).
+   The session that asked for it must still be the live one, the
+   preview shows the moment it lands, and the storage shrink
+   swaps in behind it. */
+async function acceptMakePhoto (photo, session) {
+  // The request outlived the form session that started it (closed,
   // with or without a save, and possibly reopened since): that
   // photo is not this form's to show. Dropping it here is the
   // fix for a previous dish's photo appearing in a fresh form.
   if (session !== _makeFormSession) return;
-  // Show the pick the moment it lands. The preview is how she
+  // Show the photo the moment it lands. The preview is how she
   // checks she grabbed the right photo, so it never waits on the
   // resize below: that second decode can stall while the WebView
   // wakes back up after the system picker, and a stalled decode
   // used to leave the form sitting photoless with no word why.
-  // The picked shot is already capped at dish-photo size by
-  // pickFoodPhoto, so it is safe to show and to keep as-is.
+  // The shot is already capped at dish-photo size by the picker
+  // pipeline, so it is safe to show and to keep as-is.
   setMakeFormPhoto(photo);
   // Best-effort shrink for storage (makes sync through the profile
   // doc, so smaller is kinder): swap the smaller redraw in when it
@@ -324,7 +345,7 @@ async function pickMakePhoto (source) {
       new Promise(r => setTimeout(() => r(''), 2500)),
     ]);
     if (smaller && session === _makeFormSession && _makeFormPhoto === photo) setMakeFormPhoto(smaller);
-  } catch { /* keep the picked photo as-is */ }
+  } catch { /* keep the photo as-is */ }
 }
 
 function resetMakeForm () {
@@ -408,6 +429,31 @@ document.addEventListener('DOMContentLoaded', () => {
   // The preview is the pick check: tapping it picks again.
   document.getElementById('make-form-photo-preview')?.addEventListener('click', () => { if (_makeFormPhoto) pickMakePhoto('library'); });
   document.getElementById('make-celebration')?.addEventListener('click', hideMakeCelebration);
+  // Drag and drop onto the photo well (desktop): the well lights
+  // up as the drop target, and a drop that misses it - anywhere
+  // else on the form popup - is swallowed, so the browser never
+  // navigates away to the dropped file and loses the form.
+  const well = document.getElementById('make-photo-well');
+  if (well) {
+    well.addEventListener('dragover', e => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      well.classList.add('drag-over');
+    });
+    well.addEventListener('dragleave', e => {
+      if (!well.contains(e.relatedTarget)) well.classList.remove('drag-over');
+    });
+    well.addEventListener('drop', e => {
+      e.preventDefault();
+      well.classList.remove('drag-over');
+      acceptMakeDrop(e.dataTransfer?.files);
+    });
+  }
+  const formOverlay = document.getElementById('make-form-overlay');
+  if (formOverlay) {
+    formOverlay.addEventListener('dragover', e => e.preventDefault());
+    formOverlay.addEventListener('drop', e => e.preventDefault());
+  }
   renderMakes();
 });
 
@@ -420,6 +466,7 @@ window.sanitizeMake = sanitizeMake;
 window.renderMakes = renderMakes;
 window.openMakesShowcase = openMakesShowcase;
 window.closeMakesShowcase = closeMakesShowcase;
+window.acceptMakeDrop = acceptMakeDrop;
 window.openMakeForm = openMakeForm;
 window.closeMakeForm = closeMakeForm;
 window.saveMakeForm = saveMakeForm;

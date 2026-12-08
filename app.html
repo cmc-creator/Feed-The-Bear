@@ -119,15 +119,15 @@
     <div class="modal-card makes-card">
       <div class="modal-header"><h2 id="make-form-title">Add a dish I made</h2><button class="icon-btn" aria-label="Close" onclick="closeMakeForm()">✕</button></div>
       <div class="make-form-body">
-        <div class="make-photo-well">
+        <div class="make-photo-well" id="make-photo-well">
           <img id="make-form-photo-preview" class="make-form-photo hidden" alt="Your dish" title="Tap to pick a different photo" />
           <button type="button" class="make-photo-empty" id="make-photo-empty">
             <span class="make-photo-empty-icon" aria-hidden="true">📷</span>
             <span class="make-photo-empty-title">Add a photo of your dish</span>
-            <span class="make-photo-empty-sub">Tap to take one or choose from your library</span>
+            <span class="make-photo-empty-sub">Drag a photo here, or tap to pick one</span>
           </button>
         </div>
-        <p id="make-photo-change-hint" class="make-photo-hint hidden">Tap the photo to change it</p>
+        <p id="make-photo-change-hint" class="make-photo-hint hidden">Tap the photo to change it, or drop a new one here</p>
         <div class="make-photo-btns">
           <button type="button" class="btn-secondary" id="make-photo-camera-btn">Take a photo</button>
           <button type="button" class="btn-secondary" id="make-photo-choose-btn">Choose a photo</button>

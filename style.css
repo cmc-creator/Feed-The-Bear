@@ -2470,6 +2470,62 @@ body.celebrate-glow::before {
   .make-celebration-drool { animation: none; opacity: .9; transform: translateY(2px) rotate(45deg) scale(1); }
 }
 
+/* ── I Made This showcase: the visual pass (ftb-v237) ──────
+   The showcase missed the Dec 7 gold/wood upgrade the rest of
+   the app got. This overlay was never in the padded-modals
+   list, so its content ran edge to edge inside the card and a
+   dish photo became one giant cropped block filling the whole
+   width, over a flat cold panel. Now the card is padded like
+   the wrapped modals, each dish sits in a warm wood frame like
+   a Home restaurant card, and the photo rests inside that
+   frame at its natural aspect - height-capped and covered only
+   when a photo is taller than the frame, never stretched into
+   a wall. Scoped to the showcase feed; the cave grid preview
+   cards keep their square tiles. */
+#makes-overlay .modal-card { max-width: 520px; padding: 0 20px 22px; }
+#makes-overlay .modal-card > .modal-header { margin: 0 -20px 14px; }
+.makes-feed { gap: 14px; margin-top: 14px; }
+.makes-feed .make-card {
+  background:
+    radial-gradient(130% 100% at 0% 0%, rgba(109,143,84,.12), transparent 54%),
+    linear-gradient(166deg, rgba(53,35,24,.98), rgba(28,18,13,.97));
+  border: 1px solid rgba(188,151,109,.3);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 30px rgba(0,0,0,.4);
+  padding: 12px;
+}
+.makes-feed .make-card-photo {
+  aspect-ratio: auto;
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid rgba(194,157,115,.4);
+  box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  background: rgba(24,16,11,.6);
+}
+.makes-feed .make-card-body { padding: 12px 4px 2px; gap: 6px; }
+.makes-feed .make-card-name { font-size: 1rem; }
+.makes-feed .make-card-date { font-size: .75rem; }
+.makes-feed .make-again-badge {
+  background: linear-gradient(135deg, #e1b67c, #c99556);
+  color: #1b130b;
+  padding: 3px 10px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+}
+.makes-feed .make-card-actions { gap: 8px; margin-top: 8px; }
+.makes-feed .make-card-actions .btn-sm { padding: 7px 14px; font-size: .8rem; }
+#makes-overlay .makes-empty { margin: 14px 2px 2px; }
+
+/* Add-form photo well is also a drop zone (ftb-v237): while a
+   drag is over it, the frame lights up gold so the target is
+   obvious, in the same language as the rest of the form. */
+.make-photo-well { position: relative; }
+.make-photo-well.drag-over { outline: 2px dashed rgba(200,162,106,.85); outline-offset: 3px; }
+.make-photo-well.drag-over .make-photo-empty { border-color: var(--gold); background: rgba(200,162,106,.14); }
+.make-photo-well.drag-over .make-form-photo { filter: brightness(1.1); }
+
 /* ── Bear Cave setup (decorate your public page) ───────────── */
 .cave-setup { margin: 16px 18px 0; border-top: 1px solid var(--border); padding-top: 14px; }
 .cave-setup-title { font-weight: 800; font-size: 1rem; }
