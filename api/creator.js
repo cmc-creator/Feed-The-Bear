@@ -831,7 +831,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </main>
 <div class="cta">
   <a href="${esc(join)}">Follow ${esc(name)} &amp; save these spots</a>
-  <small>Free · You also get 30 days of Grizzly free</small>
+  <small>Free · You also get 14 days of Grizzly free</small>
 </div>
 <script>
 // You can't follow your own cave: hide the follow CTA when the viewer

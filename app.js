@@ -3884,7 +3884,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v240';
+const APP_BUILD = 'ftb-v241';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -12223,6 +12223,28 @@ function _caveSpotFromParams (params) {
   return inList.find(r => addr && (r.address || '').trim().toLowerCase() === addr) || inList[0] || null;
 }
 
+// Cave-page intents end back on her cave page (see
+// handleLaunchActions): the action runs in the app, then the tab
+// returns to /@handle so she can keep editing there. If the handle
+// cannot be read, the fallback is the list she was editing.
+function _returnToCave (fallbackView) {
+  return async () => {
+    let h = '';
+    try { h = (typeof window.myHandle === 'function' && await window.myHandle()) || ''; } catch { /* offline: fall through */ }
+    if (h) { window.location.assign('/@' + encodeURIComponent(h)); return; }
+    if (fallbackView) setView(fallbackView);
+  };
+}
+// Run `back` once the named overlay has closed (saved or cancelled).
+function _returnWhenClosed (overlaySel, back) {
+  let tries = 0;
+  const poll = () => {
+    const el = document.querySelector(overlaySel);
+    if (!el || el.classList.contains('hidden')) { setTimeout(back, 900); return; }
+    if (++tries < 900) setTimeout(poll, 400);
+  };
+  setTimeout(poll, 600);
+}
 function handleLaunchActions () {
   const params = new URLSearchParams(window.location.search);
   const action = (params.get('action') || '').toLowerCase();
@@ -12237,7 +12259,11 @@ function handleLaunchActions () {
   let tries = 0;
   const open = () => {
     if (window._ftbUid || typeof _signInRequired !== 'function' || !_signInRequired()) {
+      // Same back-to-the-cave rule as edit/move/remove below: the
+      // button sat on a cave page, so when the form closes she goes
+      // back to that cave, not left sitting on Home.
       openAddModal();
+      _returnWhenClosed('#modal-overlay', _returnToCave(list === 'been' ? 'visited' : 'want-to-try'));
       if (list === 'been') {
         const radio = document.querySelector('input[name="form-status"][value="visited"]');
         if (radio && !radio.checked) { radio.checked = true; radio.dispatchEvent(new Event('change')); }
@@ -12261,10 +12287,20 @@ function handleLaunchActions () {
     if (settled && (window._ftbUid || typeof _signInRequired !== 'function' || !_signInRequired())) {
       const spot = _caveSpotFromParams(params);
       if (!spot) { showToast('Not on this device', 'That spot is not in your list here. Open Lists to check.', 'info'); return; }
-      if (action === 'edit') openEditModal(spot.id);
-      else if (action === 'remove') deleteSavedRestaurant(spot.id);
-      else if (list === 'want') markVisited(spot.id);
-      else markWantToTry(spot.id);
+      // She was editing from her cave page, so when the action is
+      // done she goes back to her cave page - never left sitting on
+      // Home (Connie, 2026-12-08: a move from the cave "bounced me
+      // to home, I wanted to finish editing my lists"). The save
+      // functions themselves never navigate; the app simply booted
+      // on Home and left her there. If her handle cannot be read,
+      // she lands on the list she was editing instead.
+      // Edit and remove fall back to the list the spot sits in; a
+      // move falls back to the list the spot lands in, so she sees
+      // the move she just made.
+      if (action === 'edit') { const back = _returnToCave(list === 'been' ? 'visited' : 'want-to-try'); openEditModal(spot.id); _returnWhenClosed('#modal-overlay', back); }
+      else if (action === 'remove') { const back = _returnToCave(list === 'been' ? 'visited' : 'want-to-try'); deleteSavedRestaurant(spot.id).then(() => setTimeout(back, 900)); }
+      else if (list === 'want') { const back = _returnToCave('visited'); markVisited(spot.id); setTimeout(back, 1900); }
+      else { const back = _returnToCave('want-to-try'); markWantToTry(spot.id); setTimeout(back, 1900); }
     }
     else if (++tries < 120) setTimeout(act, 1000);
   };
@@ -12280,7 +12316,7 @@ function handleLaunchActions () {
   // Same sign-in wait as above, then the makes form opens.
   let tries = 0;
   const open = () => {
-    if ((window._ftbUid || typeof _signInRequired !== 'function' || !_signInRequired()) && typeof openMakeForm === 'function') openMakeForm();
+    if ((window._ftbUid || typeof _signInRequired !== 'function' || !_signInRequired()) && typeof openMakeForm === 'function') { openMakeForm(); _returnWhenClosed('#make-form-overlay', _returnToCave('all')); }
     else if (++tries < 120) setTimeout(open, 1000);
   };
   setTimeout(open, 800);
