@@ -2358,10 +2358,60 @@ function openEditProfile () {
   };
 }
 
+// ── Settings, Account section ────────────────────────────────
+// Who you are signed in as, your username, cave, plan and backup
+// state, in the place a user looks for them. Until this section
+// existed, Settings had no account row of any kind, so there was
+// nowhere to check whether two devices were even on the same
+// account. Identity comes from the same live state the account
+// portal reads (window._ftbUid / _ftbUserEmail / _ftbPlan via
+// isPremium), the handle from friends.js, the backup line from
+// firebase.js paintSyncStatus - no second source for any of it.
+function renderSettingsAccount () {
+  const signedIn = !!window._ftbUid;
+  const inBox = document.getElementById('settings-account-in');
+  const outBox = document.getElementById('settings-account-out');
+  if (inBox) inBox.classList.toggle('hidden', !signedIn);
+  if (outBox) outBox.classList.toggle('hidden', signedIn);
+  if (signedIn) {
+    const emailEl = document.getElementById('settings-account-email');
+    if (emailEl) emailEl.textContent = window._ftbUserEmail || 'Signed in';
+    const caveEl = document.getElementById('settings-account-cave');
+    if (caveEl) caveEl.textContent = typeof caveDisplayName === 'function' ? caveDisplayName() : 'My Cave';
+    const planEl = document.getElementById('settings-account-plan');
+    if (planEl) {
+      const grizzly = typeof isPremium === 'function' && isPremium();
+      planEl.textContent = !grizzly ? 'Cub - Complimentary' : window._ftbRewardUntil ? 'Grizzly - free month' : 'Grizzly';
+    }
+    const handleEl = document.getElementById('settings-account-handle');
+    if (handleEl) {
+      handleEl.textContent = '...';
+      if (typeof window.myHandle === 'function') {
+        window.myHandle().then(h => { if (window._ftbUid) handleEl.textContent = h ? '@' + h : 'No username yet'; }).catch(() => { handleEl.textContent = ''; });
+      } else handleEl.textContent = '';
+    }
+    const out = document.getElementById('settings-signout-btn');
+    if (out) out.onclick = () => {
+      document.getElementById('personalize-overlay')?.classList.add('hidden');
+      document.body.classList.remove('overlay-open');
+      if (typeof fbSignOut === 'function') setTimeout(fbSignOut, 150);
+    };
+  } else {
+    const inBtn = document.getElementById('settings-signin-btn');
+    if (inBtn) inBtn.onclick = () => {
+      document.getElementById('personalize-overlay')?.classList.add('hidden');
+      document.body.classList.remove('overlay-open');
+      if (typeof openAuthModal === 'function') openAuthModal();
+    };
+  }
+  if (typeof window.paintSyncStatus === 'function') window.paintSyncStatus();
+}
+
 function openPersonalizeSettings () {
   const overlay = document.getElementById('personalize-overlay');
   if (!overlay) return;
   document.getElementById('settings-owner-row')?.classList.toggle('hidden', String(window._ftbUserEmail || '').toLowerCase() !== OWNER_EMAIL);
+  renderSettingsAccount();
 
   const themeSel = document.getElementById('personalize-theme-select');
   const densitySel = document.getElementById('personalize-density-select');
@@ -3834,7 +3884,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v237';
+const APP_BUILD = 'ftb-v238';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -15983,42 +16033,65 @@ function initBearSwipeHome () {
 // Fetched from api/cave-of-the-day (a daily rotation through every
 // public cave, friends first: when we know the viewer's own public
 // handle, it rides along so their friends' caves lead their
-// rotation). The card in app.html already holds the Connie
-// fallback, so a failed fetch just leaves that in place — the
-// slot is never empty.
+// rotation). The card first renders before sign-in has settled, so
+// the load waits for sign-in (bounded, the same settled test the
+// profile setup uses) before asking for the handle - without the
+// wait every viewer silently got the shared rotation. A sign-in
+// that lands after the card loaded refreshes it with the handle
+// via window.refreshCaveOfTheDayHome (the post-sign-in batch in
+// firebase.js calls it). The card in app.html already holds the
+// Connie fallback, so a failed fetch just leaves that in place —
+// the slot is never empty.
 let _caveOfTheDayLoaded = false;
+let _caveOfTheDayFor = null; // handle the card was fetched for ('' = shared rotation)
+async function _caveOfTheDayHandle () {
+  try {
+    if (typeof myShareLink === 'function') {
+      const m = String(await myShareLink()).match(/@([a-z0-9_]{3,20})$/i);
+      if (m) return m[1].toLowerCase();
+    }
+  } catch { /* no handle: the shared rotation */ }
+  return '';
+}
+function _paintCaveOfTheDay (d) {
+  if (!d || !d.handle) return;
+  const link = document.getElementById('cave-of-the-day-link');
+  const img = document.getElementById('cave-of-the-day-img');
+  const name = document.getElementById('cave-of-the-day-name');
+  const meta = document.getElementById('cave-of-the-day-meta');
+  if (link) link.href = d.url || ('/@' + d.handle);
+  if (img && d.scene) { img.src = '/assets/caves/' + d.scene; img.alt = (d.themeLabel || 'Cave') + ' — Cave of the Day'; }
+  if (name) name.textContent = d.caveName || (d.name + "'s " + (d.themeLabel || 'cave'));
+  if (meta) meta.textContent = d.votes > 0
+    ? d.votes + (d.votes === 1 ? ' person loves this cave today' : ' people love this cave today')
+    : "Today's featured cave — go say hi";
+}
+async function _loadCaveOfTheDay (waitForSignIn) {
+  if (waitForSignIn) {
+    // Sign-in settles a beat after first paint; a short bounded wait
+    // lets a signed-in viewer's own handle ride along. A stalled
+    // sign-in just falls back to the shared rotation.
+    for (let w = 0; w < 40 && !(window._ftbAuthReady && !window._ftbAccountSwitching && window._ftbUid !== undefined); w++) await new Promise(r => setTimeout(r, 100));
+  }
+  const handle = await _caveOfTheDayHandle();
+  const r = await fetch(handle ? '/api/cave-of-the-day?for=' + encodeURIComponent(handle) : '/api/cave-of-the-day');
+  const d = r.ok ? await r.json() : null;
+  if (d && d.handle) { _caveOfTheDayFor = handle; _paintCaveOfTheDay(d); }
+  return d;
+}
 function renderCaveOfTheDayHome () {
   const section = document.getElementById('cave-of-the-day-home');
   if (!section || _caveOfTheDayLoaded) return;
   _caveOfTheDayLoaded = true;
   section.classList.remove('hidden');
-  const load = async () => {
-    let url = '/api/cave-of-the-day';
-    try {
-      if (typeof myShareLink === 'function') {
-        const m = String(await myShareLink()).match(/@([a-z0-9_]{3,20})$/i);
-        if (m) url += '?for=' + encodeURIComponent(m[1].toLowerCase());
-      }
-    } catch { /* anonymous: the shared rotation */ }
-    const r = await fetch(url);
-    return r.ok ? r.json() : null;
-  };
-  load()
-    .then(d => {
-      if (!d || !d.handle) return;
-      const link = document.getElementById('cave-of-the-day-link');
-      const img = document.getElementById('cave-of-the-day-img');
-      const name = document.getElementById('cave-of-the-day-name');
-      const meta = document.getElementById('cave-of-the-day-meta');
-      if (link) link.href = d.url || ('/@' + d.handle);
-      if (img && d.scene) { img.src = '/assets/caves/' + d.scene; img.alt = (d.themeLabel || 'Cave') + ' — Cave of the Day'; }
-      if (name) name.textContent = d.caveName || (d.name + "'s " + (d.themeLabel || 'cave'));
-      if (meta) meta.textContent = d.votes > 0
-        ? d.votes + (d.votes === 1 ? ' person loves this cave today' : ' people love this cave today')
-        : "Today's featured cave — go say hi";
-    })
-    .catch(() => { /* the Connie fallback stays in place */ });
+  _loadCaveOfTheDay(true).catch(() => { /* the Connie fallback stays in place */ });
 }
+// Sign-in landed after the card loaded with the shared rotation:
+// refetch with the viewer's handle so their friends lead.
+window.refreshCaveOfTheDayHome = async () => {
+  if (!_caveOfTheDayLoaded || _caveOfTheDayFor) return;
+  try { await _loadCaveOfTheDay(false); } catch { /* the shared pick stays */ }
+};
 
 function initHomeDiscoverySection () {
   const list = document.getElementById('nearby-home-list');

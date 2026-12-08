@@ -2999,6 +2999,10 @@ async function myShareLink () {
 }
 window.myShareLink = myShareLink;
 
+// The signed-in user's own handle ('' while signed out or until
+// they pick one), for surfaces like Settings that say who you are.
+window.myHandle = async () => { await myShareLink(); return _myHandle || ''; };
+
 // Your username and public page show in Friends and in Settings (Account).
 async function renderMyHandle () {
   const uid = window._ftbUid;

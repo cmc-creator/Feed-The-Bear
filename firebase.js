@@ -71,7 +71,42 @@ function setBackupStatus (status, message = '') {
   el.classList.toggle('hidden', status !== 'error' && status !== 'loading');
   el.querySelector('span').textContent = message;
   el.querySelector('button').classList.toggle('hidden', status !== 'error');
+  if (status === 'synced') {
+    window._ftbLastSyncedAt = Date.now();
+    try { localStorage.setItem('ftb_last_synced_at', String(window._ftbLastSyncedAt)); } catch { /* private mode */ }
+  }
+  paintSyncStatus();
 }
+
+// ─── SYNC STATUS LINES ────────────────────────────────────────
+// The backup state setBackupStatus tracks, written out where a
+// user can find it (Settings, the My Bear Cave card): which
+// account, whether the last backup landed, and when. Before this
+// the state only surfaced as a banner after a backup had already
+// failed, so two devices could show different caves with no way
+// to tell why.
+function _syncWhenText (ts) {
+  const diff = Date.now() - ts;
+  if (diff < 60 * 1000) return 'just now';
+  if (diff < 60 * 60 * 1000) return Math.floor(diff / 60000) + ' min ago';
+  if (diff < 24 * 60 * 60 * 1000) { const h = Math.floor(diff / 3600000); return h + (h === 1 ? ' hr ago' : ' hrs ago'); }
+  return 'on ' + new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+function paintSyncStatus () {
+  const els = document.querySelectorAll('.sync-status-text');
+  if (!els.length) return;
+  let text;
+  if (!window._ftbUid) text = 'Device only - sign in to back up';
+  else if (window._ftbNeedsVerification) text = 'Device only until your email is verified';
+  else if (window._ftbBackupStatus === 'loading') text = 'Syncing...';
+  else if (window._ftbBackupStatus === 'error') text = 'Backup failed - your spots are safe on this device';
+  else {
+    if (!window._ftbLastSyncedAt) { try { window._ftbLastSyncedAt = Number(localStorage.getItem('ftb_last_synced_at') || 0) || 0; } catch { window._ftbLastSyncedAt = 0; } }
+    text = window._ftbLastSyncedAt ? 'Synced - last synced ' + _syncWhenText(window._ftbLastSyncedAt) : 'Signed in - backup has not run yet';
+  }
+  els.forEach(el => { el.textContent = text; });
+}
+window.paintSyncStatus = paintSyncStatus;
 
 // ─── PREMIUM CHECK ────────────────────────────────────────────
 function isPremium () {
@@ -698,6 +733,24 @@ function cloudSafeMakes (makes) {
   return list;
 }
 
+// How many of this device's dishes the cloud copy leaves behind
+// (past the newest-30 cap, or a photo dropped over the size
+// budget). The cave shows this where the dishes live, so a photo
+// that never left the phone is not a silent surprise.
+function makesDeviceOnlyCount () {
+  if (typeof getMakes !== 'function') return 0;
+  const local = Array.isArray(getMakes()) ? getMakes() : [];
+  if (!local.length) return 0;
+  const cloudById = new Map(cloudSafeMakes(local).map(m => [m.id, m]));
+  let n = 0;
+  for (const m of local) {
+    const c = cloudById.get(m.id);
+    if (!c || (m.photo && !c.photo)) n++;
+  }
+  return n;
+}
+window.ftbMakesDeviceOnly = makesDeviceOnlyCount;
+
 let _makesSyncTimer = null;
 function fbSaveMakesCloud () {
   const uid = window._ftbUid;
@@ -1159,7 +1212,7 @@ async function handleFirebaseUser (user) {
       _mergeFriendsFromCloud(cloudProfile);
       _mergeMakesFromCloud(cloudProfile);
       // Let the people you follow see you under "Following you" (once each).
-      setTimeout(() => { if (!isCurrent()) return; window.loadFollowing?.(); window.loadFollowers?.(); window.noteExistingFollows?.(); window.noteInviteJoined?.(); window.myShareLink?.(); window.checkFoodFight?.({ force: true }); }, 5000);
+      setTimeout(() => { if (!isCurrent()) return; window.loadFollowing?.(); window.loadFollowers?.(); window.noteExistingFollows?.(); window.noteInviteJoined?.(); window.myShareLink?.(); window.refreshCaveOfTheDayHome?.(); window.checkFoodFight?.({ force: true }); }, 5000);
       // Opened an invite before signing in: follow them and show their spots now.
       setTimeout(() => { if (isCurrent()) window.resumePendingInvite?.(); }, 600);
 

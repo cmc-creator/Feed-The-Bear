@@ -163,6 +163,15 @@ function renderMakes () {
     const feedEmpty = document.getElementById('makes-feed-empty');
     if (feedEmpty) feedEmpty.classList.toggle('hidden', makes.length > 0);
   }
+  // Dishes the cloud backup leaves behind (newest-30 cap, photo
+  // size budget) get a quiet note where the dishes live, instead
+  // of the limit living only in the sign-in sheet.
+  const deviceNote = document.getElementById('makes-device-note');
+  if (deviceNote) {
+    const left = typeof window.ftbMakesDeviceOnly === 'function' ? window.ftbMakesDeviceOnly() : 0;
+    deviceNote.textContent = left ? `${left} dish photo${left === 1 ? ' is' : 's are'} only on this device. Backups keep your newest 30 dishes, and the oldest photos stay here when the backup gets big.` : '';
+    deviceNote.classList.toggle('hidden', !left);
+  }
   paintMakeCaveState();
 }
 

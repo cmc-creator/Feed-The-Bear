@@ -99,6 +99,7 @@
         <button id="makes-add-btn" type="button" class="btn-primary" style="width:100%" onclick="openMakeForm()">Add a dish I made</button>
         <div class="makes-grid" id="makes-grid"></div>
         <p class="makes-empty" id="makes-empty">Nothing here yet. Cook something good and show it off.</p>
+        <p class="makes-device-note hidden" id="makes-device-note"></p>
         <button id="makes-all-btn" type="button" class="btn-secondary hidden" style="width:100%;margin-top:8px" onclick="openMakesShowcase()">See all my makes</button>
       </div>
     </div>
@@ -438,6 +439,22 @@
         <a class="account-action-row hidden" id="settings-owner-row" href="/owner.html">
           <span class="aar-icon" aria-hidden="true">👑</span><span class="aar-label">Owner portal<small class="aar-sub">Free Grizzly for VIPs, discount codes, usage</small></span><span class="aar-chevron">›</span>
         </a>
+        <div class="personalize-section-title">Account</div>
+        <div class="settings-account" id="settings-account">
+          <div id="settings-account-in">
+            <p class="settings-account-row"><span class="settings-account-key">Signed in as</span><strong id="settings-account-email"></strong></p>
+            <p class="settings-account-row"><span class="settings-account-key">Username</span><span id="settings-account-handle"></span></p>
+            <p class="settings-account-row"><span class="settings-account-key">Cave</span><span id="settings-account-cave"></span></p>
+            <p class="settings-account-row"><span class="settings-account-key">Plan</span><span id="settings-account-plan"></span></p>
+            <p class="settings-account-row"><span class="settings-account-key">Backup</span><span class="sync-status-text" role="status"></span></p>
+            <button id="settings-signout-btn" type="button" class="btn-secondary btn-sm">Sign out</button>
+          </div>
+          <div id="settings-account-out" class="hidden">
+            <p class="settings-account-note">You are not signed in. Your cave lives on this device only - sign in to back it up and see the same cave on your phone and laptop.</p>
+            <p class="settings-account-row"><span class="settings-account-key">Backup</span><span class="sync-status-text" role="status"></span></p>
+            <button id="settings-signin-btn" type="button" class="btn-primary btn-sm">Sign in</button>
+          </div>
+        </div>
         <div class="personalize-section-title">Appearance</div>
         <label class="form-label" for="personalize-theme-select">Theme</label>
         <select id="personalize-theme-select" class="form-select">
@@ -1124,6 +1141,7 @@
           <span class="my-cave-home-body"><b id="my-cave-home-title">My Bear Cave</b><span id="my-cave-home-meta"></span></span>
         </button>
         <button id="my-cave-makes-btn" type="button" class="btn-secondary" style="width:100%;margin-top:8px" onclick="openMakesShowcase()">I Made This - my home cooking</button>
+        <p class="my-cave-sync sync-status-text" role="status"></p>
       </section>
 
       <!-- Today's challenge: the daily reason to open the app -->

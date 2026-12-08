@@ -8313,6 +8313,17 @@ body[data-ui-motion='playful'] .restaurant-grid.card-enter-run .restaurant-card:
   padding-bottom: 5px;
 }
 .personalize-section-title:first-child { margin-top: 0; }
+/* Settings Account section + sync status lines (ftb-v238) */
+.settings-account { margin: 6px 0 2px; }
+.settings-account-row { display: flex; gap: 8px; align-items: baseline; margin: 7px 0; font-size: .92rem; line-height: 1.4; }
+.settings-account-row > :not(.settings-account-key) { min-width: 0; overflow-wrap: anywhere; }
+.settings-account-key { flex: 0 0 92px; color: var(--text-dim); font-size: .82rem; font-weight: 700; }
+.settings-account-note { font-size: .9rem; line-height: 1.5; margin: 6px 0 10px; }
+.settings-account .btn-sm { margin-top: 6px; }
+.sync-status-text { font-size: .88rem; }
+.my-cave-sync { margin: 8px 2px 0; font-size: .82rem; color: var(--text-dim); }
+.my-cave-sync:empty { display: none; }
+.makes-device-note { font-size: .85rem; color: var(--gold-dk, #ab8652); margin: 10px 0 4px; line-height: 1.45; }
 @media (max-width: 640px) {
   .personalize-grid { grid-template-columns: 1fr; }
 }
