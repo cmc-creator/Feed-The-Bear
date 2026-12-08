@@ -255,6 +255,15 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
       background-size: cover; background-position: center 30%;
       box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 0 -40px 80px rgba(0,0,0,.45), 0 12px 30px rgba(0,0,0,.35);
     }
+    /* Christmas caves come alive: a muted looping video of the bear
+       fills the scene frame over the still scene photo, which stays
+       underneath as the fallback (and serves as the video's poster)
+       whenever the video cannot play. A room tab still wins over the
+       video, exactly like it wins over the decor, and reduced motion
+       keeps the still. */
+    .cave-scene-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+    body[data-cave-room] .cave-scene-video { display: none; }
+    @media (prefers-reduced-motion: reduce) { .cave-scene-video { display: none; } }
     .cave-decor { position: absolute; inset: 0; }
     /* Room tabs under the scene: Living Room + every room the owner has
        earned. Tapping one swaps the scene to that room's 3D picture. */
@@ -417,6 +426,15 @@ module.exports = async function handler (req, res) {
     const is3dScene = CAVE_3D_SCENES.has(cave.theme);
     const decorRow = is3dScene ? '' : cave.decor.map(id => `<img class="cave-decor-item decor-${id}" src="/assets/caves/${CAVE_DECOR_PHOTOS[id]}" alt="${esc(CAVE_DECOR_LABELS[id])}" onerror="this.remove()" />`).join('');
     const furnitureRow = is3dScene ? '' : (cave.furniture || []).map(id => `<img class="cave-decor-item furn-${id}" src="/assets/caves/${CAVE_FURNITURE_PHOTOS[id]}" alt="${esc(CAVE_FURNITURE_LABELS[id])}" onerror="this.remove()" />`).join('');
+    // Christmas only: the hero scene comes alive as a muted looping
+    // video laid over the still scene photo. The still stays in place
+    // underneath (the theme's background-image) and doubles as the
+    // poster, so a visitor whose browser cannot play the video sees
+    // exactly the page as it was. No other theme gets the video, and
+    // the page backdrop stays the still for every theme.
+    const sceneVideo = cave.theme === 'christmas'
+      ? '<video class="cave-scene-video" autoplay muted loop playsinline poster="/assets/caves/scene-christmas-bear-3d.jpg" aria-hidden="true"><source src="/assets/caves/scene-christmas-bear-live.mp4" type="video/mp4" /></video>'
+      : '';
     const livePts = Math.max(0, Math.floor(Number(profile.profile?.pts) || 0));
     const savedPts = Math.max(0, Math.floor(Number(saved.pts) || 0));
     const cavePts = livePts > 0 ? livePts : savedPts;
@@ -639,7 +657,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <img class="bear" src="${esc(photoSrc)}" alt="" />
     <h1>${esc(name)}'s food spots</h1>
     <div class="handle">@${esc(handle)}</div>
-    <div class="cave-scene"><div class="cave-decor" aria-hidden="true">${decorRow}${furnitureRow}</div></div>
+    <div class="cave-scene">${sceneVideo}<div class="cave-decor" aria-hidden="true">${decorRow}${furnitureRow}</div></div>
     ${roomTabs}
     <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span>${pointsRow}</div>
     <p class="lead">Where ${esc(name)} eats and exactly what to order.</p>

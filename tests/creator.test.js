@@ -93,6 +93,21 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   const pgC = await view('cook_only');
   check(/href="#what-i-cooked"/.test(pgC.html) && !/href="#where-i-ate"/.test(pgC.html), 'a cave with only home cooking shows only the What I Cooked door');
 
+  // The Christmas cave comes alive (ftb-v219): the hero scene carries a
+  // muted looping video of the bear over the still scene photo, which
+  // stays underneath as the fallback and the poster. Only christmas
+  // gets it — every other theme's page has no video at all — and the
+  // reduced-motion rule hides it so the still shows instead.
+  docs['handles/xmas_eats'] = { public: true, uid: 'xmasUid1234567', id: 'xmasshare00001' };
+  docs['profiles/xmasshare00001'] = { uid: 'xmasUid1234567', u: 'Noel' };
+  docs['users/xmasUid1234567/meta/profile'] = { cave: { theme: 'christmas', decor: [], furniture: [] } };
+  const pgX = await view('xmas_eats');
+  check(pgX.status === 200 && /data-cave-theme="christmas"/.test(pgX.html), 'a christmas cave renders under the christmas theme');
+  check(/<video class="cave-scene-video" autoplay muted loop playsinline poster="\/assets\/caves\/scene-christmas-bear-3d\.jpg"/.test(pgX.html) && /<source src="\/assets\/caves\/scene-christmas-bear-live\.mp4" type="video\/mp4" \/>/.test(pgX.html), 'its hero carries the bear video with the still scene as its poster');
+  check(/@media \(prefers-reduced-motion: reduce\) \{ \.cave-scene-video \{ display: none; \} \}/.test(pgX.html), 'reduced motion hides the video so the still shows');
+  check(!/<video/.test(pg2.html) && !/scene-christmas-bear-live/.test(pg2.html), 'a cozy cave has no video at all');
+  check(!/<video/.test(pgC.html) && !/scene-christmas-bear-live/.test(pgC.html), 'and neither does any other non-christmas cave');
+
   // Sam joins from her page: counted once.
   r = await call('samUid1234567', { method: 'POST', body: { action: 'pageJoined', handle: 'connie_eats' } });
   check(r.data.ok === true, 'a new member who came from her page is counted');
