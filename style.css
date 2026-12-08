@@ -10983,3 +10983,171 @@ body:not(.light-mode) #detail-overlay .btn-orange {
 body:not(.light-mode) #detail-overlay .btn-orange:hover {
   background: linear-gradient(135deg, #ffc766, #e8a93a);
 }
+
+/* ═══ Add form visual pass (ftb-v230): the Log It form steps into the cave ═══
+   Surface 4 of the visual upgrade, same language as the v225 Home,
+   v226 Lists and v229 place page passes: warm stone, wood and
+   gold, firelight shadows, cream words. Every rule is scoped to
+   the restaurant add/edit modal (#modal-overlay / #restaurant-form),
+   so no other surface changes. The v222 top save bar is finished
+   and untouched - this pass is everything beneath it: the fields
+   become warm dark insets with gold focus rings (the v229 Plan a
+   Visit inputs are the reference), the AI inline result's violet
+   bar and the form's AI thinking dots go gold, and the status
+   pills take the v229 Quick Capture recipes - dreamy gold for
+   Want to Try, bronze for Visited. Nothing moves and no handler
+   changes - this block only restyles. No new motion is added, so
+   there is nothing new to gate for reduced motion. */
+
+/* The card itself: the deep warm ground the v229 place page
+   wears, which also retires the modal ground's green tint on
+   this surface only (the shared .modal-card keeps it elsewhere). */
+body:not(.light-mode) #modal-overlay .modal-card {
+  background: linear-gradient(180deg, rgba(34,23,15,.99), rgba(22,15,10,.99));
+  border-color: rgba(216,174,127,.30);
+  box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(216,174,127,.08) inset;
+}
+
+/* Field labels in warm cream, their hints in firelit dim - the
+   v226 group-header treatment, at field scale. */
+body:not(.light-mode) #restaurant-form .form-group label { color: #e9dcc6; }
+body:not(.light-mode) #restaurant-form .label-hint { color: rgba(240,226,203,.55); }
+
+/* The fields themselves: warm dark insets like a page in a
+   journal (the v229 notes inset), gold focus rings, placeholders
+   in firelit dim. The native date/select controls go dark with
+   the fields, as the v229 reminder inputs did. */
+body:not(.light-mode) #restaurant-form .form-group input,
+body:not(.light-mode) #restaurant-form .form-group select,
+body:not(.light-mode) #restaurant-form .form-group textarea {
+  background: rgba(18,11,6,.55);
+  border-color: rgba(216,174,127,.30);
+  color: #f6ecdc;
+  color-scheme: dark;
+}
+body:not(.light-mode) #restaurant-form .form-group input:focus,
+body:not(.light-mode) #restaurant-form .form-group select:focus,
+body:not(.light-mode) #restaurant-form .form-group textarea:focus {
+  border-color: rgba(231,192,145,.75);
+  box-shadow: 0 0 0 3px rgba(240,184,80,.16);
+}
+body:not(.light-mode) #restaurant-form .form-group input::placeholder,
+body:not(.light-mode) #restaurant-form .form-group textarea::placeholder {
+  color: rgba(240,226,203,.38);
+}
+
+/* Purple leaves the form: the AI inline result's violet bar goes
+   gold in both modes (the v229 detail summary did the same), its
+   panel warms in dark mode, and the form's AI thinking dots
+   bounce gold instead of violet. Scoped to this form - the same
+   classes on the digest and taste-profile surfaces keep theirs. */
+#restaurant-form .ai-inline-result { border-left: 3px solid var(--gold); }
+#restaurant-form .ai-thinking-inline span { background: #e8a93a; }
+body:not(.light-mode) #restaurant-form .ai-inline-result {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.12), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border: 1px solid rgba(216,174,127,.28);
+  border-left: 3px solid var(--gold);
+  color: #f3e7cf;
+}
+
+/* Status pills: unchecked sits in warm stone; checked takes the
+   exact v229 Quick Capture segments, so Want to Try reads dreamy
+   gold and Visited reads earned bronze, the same read as the
+   v226 cards. The checked pills are self-contained dark pills,
+   so - like the v226 photo badges - they warm in both modes. */
+body:not(.light-mode) #restaurant-form .radio-pill {
+  background: rgba(216,174,127,.08);
+  border-color: rgba(216,174,127,.35);
+  color: rgba(240,226,203,.75);
+}
+#restaurant-form .radio-label input:checked + .radio-pill.want {
+  background: linear-gradient(135deg, rgba(133,90,18,.92), rgba(79,54,10,.92));
+  border-color: rgba(255,217,138,.7);
+  color: #ffedb5;
+  box-shadow: 0 0 16px rgba(240,184,80,.40), inset 0 1px 0 rgba(255,255,255,.25);
+}
+#restaurant-form .radio-label input:checked + .radio-pill.visited {
+  background: linear-gradient(145deg, rgba(122,79,32,.95), rgba(74,46,16,.95));
+  border-color: rgba(216,174,127,.6);
+  color: #f6ecdc;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+/* The star picker: unlit stars become unlit stone (the v229
+   Quick Capture recipe), lit ones keep their gold and gain the
+   soft glow the place page's stars wear. */
+body:not(.light-mode) #restaurant-form .star-pick { color: rgba(231,196,138,.26); }
+body:not(.light-mode) #restaurant-form .star-pick.active,
+body:not(.light-mode) #restaurant-form .star-pick.hover {
+  color: var(--gold);
+  text-shadow: 0 0 12px rgba(240,184,80,.35);
+}
+
+/* The photo picker: the dashed gold well the v220 makes form
+   uses, and a picked photo sits in that form's photo well -
+   full width, the 16/10 frame, rounded - instead of running
+   down the form at natural height. */
+body:not(.light-mode) #restaurant-form label.photo-upload-label {
+  background: rgba(216,174,127,.08);
+  border: 1.5px dashed rgba(200,162,106,.55);
+  color: #e9dcc6;
+}
+body:not(.light-mode) #restaurant-form label.photo-upload-label:hover {
+  background: rgba(216,174,127,.14);
+  border-color: rgba(231,192,145,.8);
+  color: #fff6e6;
+}
+#form-media-preview .pm-item { flex: 1 1 100%; }
+#form-media-preview .pm-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 14px;
+}
+body:not(.light-mode) #form-media-preview .pm-item img { border: 1px solid rgba(216,174,127,.35); }
+body:not(.light-mode) #form-media-preview .pm-remove { border: 1px solid rgba(216,174,127,.5); }
+body:not(.light-mode) #form-media-preview .pm-hint { color: rgba(240,226,203,.6); }
+/* The capture row's own small print, warmed inside this form only
+   (the same classes keep their grey in the Cub sheet and detail). */
+body:not(.light-mode) #restaurant-form .food-video-limits,
+body:not(.light-mode) #restaurant-form .food-media-status { color: rgba(240,226,203,.55); }
+
+/* Suggested tags take the v226 card chips. */
+body:not(.light-mode) #restaurant-form .auto-tag-chip {
+  background: rgba(200,162,106,.14);
+  border-color: rgba(200,162,106,.30);
+  color: #e9cf9f;
+}
+body:not(.light-mode) #restaurant-form .auto-tag-chip:hover { background: rgba(200,162,106,.25); }
+body:not(.light-mode) #restaurant-form .auto-tag-chip-label { color: rgba(240,226,203,.55); }
+
+/* Place suggestions under the name field become warm rows on
+   the warm ground (their .qa-sugg base lives in cub.css and
+   keeps its look in the Cub sheet). */
+body:not(.light-mode) #restaurant-form .qa-sugg {
+  background: linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.30);
+  color: #f6ecdc;
+}
+body:not(.light-mode) #restaurant-form .qa-sugg span { color: rgba(240,226,203,.62); }
+body:not(.light-mode) #restaurant-form .qa-sugg:hover { border-color: rgba(231,192,145,.6); }
+
+/* The footer gets a hearth line and the v229 ghost treatment for
+   Cancel. The footer Save already wears .btn-primary's gold
+   gradient and keeps it. */
+body:not(.light-mode) #restaurant-form .modal-footer {
+  border-top: 1px solid rgba(216,174,127,.22);
+  padding-top: 18px;
+}
+body:not(.light-mode) #restaurant-form .modal-footer .btn-ghost {
+  color: rgba(240,226,203,.75);
+  border-color: rgba(216,174,127,.30);
+}
+body:not(.light-mode) #restaurant-form .modal-footer .btn-ghost:hover {
+  color: #fff6e6;
+  background: rgba(216,174,127,.10);
+  border-color: rgba(231,192,145,.55);
+}
