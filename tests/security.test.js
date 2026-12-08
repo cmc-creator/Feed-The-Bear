@@ -85,6 +85,8 @@ const spots = [
   await p.click('#account-nearalerts-row');
   await p.waitForTimeout(300);
   check(await p.locator('#nearalerts-overlay').isVisible() && await p.locator('#nearalerts-choices [data-miles=off]').evaluate(b => b.classList.contains('active')), 'the row opens a distance chooser showing Off');
+  // A fresh unbidden slot for the alert this choice is about to raise.
+  await p.evaluate(() => localStorage.removeItem('ftb_calm_slot_v1'));
   await p.click('#nearalerts-choices [data-miles="10"]');
   await p.waitForTimeout(1500);
   check(await p.evaluate(() => state.settings.nearAlerts === true && JSON.parse(localStorage.getItem('ftb_settings_v1')).nearAlertMiles === 10), 'choosing 10 miles turns alerts on and remembers the distance');
@@ -97,12 +99,23 @@ const spots = [
     state.settings.nearAlertMiles = m;
     state.notifiedAt = {};
     localStorage.setItem('ftb_near_alerts_v1', JSON.stringify({ w1: Date.now() + 1e9, v1: Date.now() + 1e9 }));
+    localStorage.removeItem('ftb_calm_slot_v1');
     checkProximity();
     const a = document.getElementById('proximity-alert');
     return a.classList.contains('hidden') ? '' : a.textContent;
   }, miles);
   check(!/Far Noodle/.test(await alertFor(1)), 'at 1 mile, a Want to Try spot 6 miles away stays quiet');
   check(/Far Noodle/.test(await alertFor(10)), 'at 10 miles, the spot 6 miles away alerts');
+  // The gate (ftb-v217): with both Want to Try spots resting, the visited
+  // diner 150 feet away must NOT raise an alert. Before the gate it did.
+  check(await p.evaluate(() => {
+    localStorage.setItem('ftb_near_alerts_v1', JSON.stringify({ w1: Date.now() + 1e9, w2: Date.now() + 1e9 }));
+    localStorage.removeItem('ftb_calm_slot_v1');
+    state.notifiedAt = {};
+    document.getElementById('proximity-alert').classList.add('hidden');
+    checkProximity();
+    return document.getElementById('proximity-alert').classList.contains('hidden');
+  }), 'a Been There spot on its own never raises a nearby alert');
   check(await p.evaluate(() => { localStorage.setItem('ftb_near_alerts_v1', JSON.stringify({ _last: Date.now() })); state.notifiedAt = {}; document.getElementById('proximity-alert').classList.add('hidden'); checkProximity(); return document.getElementById('proximity-alert').classList.contains('hidden'); }), 'a wide radius alerts at most once per half hour');
 
   // A spot 110 miles away is not suggested at home.

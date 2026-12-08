@@ -2577,13 +2577,15 @@ function getCraveAlertLog () {
   try { return JSON.parse(localStorage.getItem(CRAVE_ALERTS_KEY)) || {}; } catch { return {}; }
 }
 
-// The closest spot within range that has a dish you've been wanting.
+// The closest Want to Try spot within range that has a dish you've been
+// wanting. Been There spots never alert (Connie, 2026-12-07): nearby
+// pop-ups are for places she still wants to go, not places she has been.
 function findNearbyCraving () {
   const today = iso();
   const log = getCraveAlertLog();
   let best = null;
   state.restaurants.forEach(r => {
-    if (!isAvailableSpot(r) || !r.lat || !r.lng || log[r.id] === today) return;
+    if (r.status !== 'want-to-try' || !isAvailableSpot(r) || !r.lat || !r.lng || log[r.id] === today) return;
     const crave = dishesOf(r).find(d => d.verdict === 'want');
     if (!crave) return;
     const d = haversine(state.userLat, state.userLng, r.lat, r.lng);
@@ -2622,36 +2624,46 @@ function nearAlertMiles () {
 function checkProximity () {
   if (!state.locationEnabled || !nearAlertsOn()) return;
   const now = Date.now();
+  // The gate (Connie, 2026-12-07): nearby pop-ups may only ever fire for
+  // a Want to Try spot. A Been There spot never prompts, however close
+  // it is - the craving finder and the candidate scan below both hold
+  // to it, so the card and the notification can only ever be about a
+  // place she still wants to go.
   const craving = findNearbyCraving();
-  if (craving) {
-    const log = getCraveAlertLog();
-    log[craving.r.id] = iso();
-    try { localStorage.setItem(CRAVE_ALERTS_KEY, JSON.stringify(log)); } catch { /* storage full */ }
-    state.notifiedAt[craving.r.id] = now;
-    showProximityAlert(craving.r, craving.d, craving.crave);
-    sendBrowserNotification(craving.r, craving.d, craving.crave);
-    trackProductEvent('craving_alert_shown', { restaurantId: craving.r.id, meters: Math.round(craving.d) });
+  let pick = null; // { r, d, crave }
+  if (craving) pick = { r: craving.r, d: craving.d, crave: craving.crave };
+  if (!pick) {
+    // Otherwise at most one alert: the closest Want to Try spot that
+    // isn't resting.
+    const quietUntil = getNearAlertLog();
+    if ((quietUntil._last || 0) > now - NEAR_ALERT_GAP) return;
+    const wantRadius = nearAlertMiles() * 1609.344;
+    let near = null;
+    state.restaurants.forEach(r => {
+      if (r.status !== 'want-to-try' || !isAvailableSpot(r) || !r.lat || !r.lng || (quietUntil[r.id] || 0) > now || (state.notifiedAt[r.id] || 0) > now - NOTIFY_COOLDOWN) return;
+      const d = haversine(state.userLat, state.userLng, r.lat, r.lng);
+      if (d <= wantRadius && (!near || d < near.d)) near = { r, d };
+    });
+    if (!near) return;
+    pick = near;
   }
-  if (craving) return;
-  // Otherwise at most one alert: the closest saved spot that isn't resting.
-  // A Want to Try spot always wins over a place you have already been.
-  const quietUntil = getNearAlertLog();
-  if ((quietUntil._last || 0) > now - NEAR_ALERT_GAP) return;
-  const wantRadius = nearAlertMiles() * 1609.344;
-  let near = null;
-  const better = (a, b) => !b || (a.want !== b.want ? a.want : a.d < b.d);
-  state.restaurants.forEach(r => {
-    if (!isAvailableSpot(r) || !r.lat || !r.lng || (quietUntil[r.id] || 0) > now || (state.notifiedAt[r.id] || 0) > now - NOTIFY_COOLDOWN) return;
-    const d = haversine(state.userLat, state.userLng, r.lat, r.lng);
-    const cand = { r, d, want: r.status === 'want-to-try' };
-    if (d <= (cand.want ? wantRadius : NOTIFY_RADIUS) && better(cand, near)) near = cand;
-  });
-  if (!near) return;
-  state.notifiedAt[near.r.id] = now;
-  noteNearAlert(near.r.id, now + NOTIFY_COOLDOWN);
-  noteNearAlert('_last', now);
-  showProximityAlert(near.r, near.d);
-  sendBrowserNotification(near.r, near.d);
+  // One unbidden surface at a time: if the calm slot is taken (the cub's
+  // tip, a rate ask, an earlier alert), this check stays quiet and makes
+  // none of its marks, so the alert can still fire on a later check.
+  if (window.claimCalmSlot && !window.claimCalmSlot()) return;
+  if (pick.crave) {
+    const log = getCraveAlertLog();
+    log[pick.r.id] = iso();
+    try { localStorage.setItem(CRAVE_ALERTS_KEY, JSON.stringify(log)); } catch { /* storage full */ }
+    state.notifiedAt[pick.r.id] = now;
+    trackProductEvent('craving_alert_shown', { restaurantId: pick.r.id, meters: Math.round(pick.d) });
+  } else {
+    state.notifiedAt[pick.r.id] = now;
+    noteNearAlert(pick.r.id, now + NOTIFY_COOLDOWN);
+    noteNearAlert('_last', now);
+  }
+  showProximityAlert(pick.r, pick.d, pick.crave || null);
+  sendBrowserNotification(pick.r, pick.d, pick.crave || null);
 }
 
 function showProximityAlert (r, distM, crave = null) {
@@ -2662,7 +2674,7 @@ function showProximityAlert (r, distM, crave = null) {
   document.getElementById('proximity-name').textContent = crave ? `${crave.name} is ${fmtDist(distM)} away` : r.name;
   document.getElementById('proximity-msg').textContent = crave
     ? `At ${r.name}. It's on your Crave List.`
-    : `${r.status === 'want-to-try' ? 'On your Want to Try list.' : 'Previously visited.'} ${fmtDist(distM)} away`;
+    : `On your Want to Try list. ${fmtDist(distM)} away`;
 
   const dirBtn = document.getElementById('proximity-directions');
   dirBtn.onclick = () => openDirections(r);
@@ -2682,17 +2694,17 @@ async function sendBrowserNotification (r, distM, crave = null) {
   const nativeNotify = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.NearbyAlerts?.notify : null;
   if (nativeNotify && window.Capacitor.isPluginAvailable?.('NearbyAlerts')) {
     const title = crave ? `${crave.name} is ${fmtDist(distM)} away` : `${r.name} is ${fmtDist(distM)} away`;
-    const text = crave ? `At ${r.name}. It's on your Crave List.` : r.status === 'want-to-try' ? "It's on your Want to Try list. Tap to see it." : 'You have been here before.';
+    const text = crave ? `At ${r.name}. It's on your Crave List.` : "It's on your Want to Try list. Tap to see it.";
     try { await window.Capacitor.Plugins.NearbyAlerts.notify({ id: r.id, title, text }); return; } catch { /* an older app: no notify */ }
   }
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   const tag = `ftb-${r.id}`;
   // The old GitHub bear-icon.png doesn't exist; use the bundled icon.
   const icon = new URL('icon-192.png', location.href).href;
-  const title = crave ? 'Your craving is nearby' : r.status === 'want-to-try' ? `${r.name} is ${fmtDist(distM)} away` : `Feed The Bear: ${r.name}`;
+  const title = crave ? 'Your craving is nearby' : `${r.name} is ${fmtDist(distM)} away`;
   const body = crave
     ? `${crave.name} at ${r.name} · ${fmtDist(distM)} away`
-    : r.status === 'want-to-try' ? 'It is on your Want to Try list. Tap to see it.' : `Previously visited. ${fmtDist(distM)} away`;
+    : 'It is on your Want to Try list. Tap to see it.';
   const opts = { body, tag, icon, badge: icon, data: { url: new URL(`app.html?spot=${encodeURIComponent(r.id)}`, location.href).href, spot: r.id } };
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
@@ -3822,7 +3834,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v216';
+const APP_BUILD = 'ftb-v217';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.

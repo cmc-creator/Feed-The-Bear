@@ -104,20 +104,34 @@ const NEARBY = [
   await closeAllDialogs(p);
 
   // Tip and hide
-  await p.evaluate(() => { sessionStorage.removeItem('ftb_cub_tip_session'); Cub.tip(); });
+  // The only restaurant on this page has been VISITED: the cub must not
+  // ask "what did you order" about it (ftb-v217: his pop-ups are Want to
+  // Try only). His tip falls back to the generic one.
+  await p.evaluate(() => { sessionStorage.removeItem('ftb_cub_tip_session'); localStorage.removeItem('ftb_calm_slot_v1'); Cub.tip(); });
   const tip = await p.locator('#cub-buddy .cub-bubble-text').innerText();
-  check(/What did you order at/.test(tip), `the cub offers a relevant tip ("${tip}")`);
+  check(!/What did you order at/.test(tip) && /Hungry/.test(tip), `the cub never asks about a place already visited ("${tip}")`);
+  // A Want to Try spot with no dish yet still gets his Crave List tip.
   // Tapping him opens the chat on that question, and the answer is understood.
+  await p.evaluate(() => {
+    state.restaurants.push({ id: 'w1', name: 'Tacos Chiwas', cuisine: 'Mexican', status: 'want-to-try', tags: [], visits: [], dishes: [] });
+    saveData();
+    sessionStorage.removeItem('ftb_cub_tip_session');
+    localStorage.removeItem('ftb_calm_slot_v1');
+    Cub.tip();
+  });
+  const wantTip = await p.locator('#cub-buddy .cub-bubble-text').innerText();
+  check(/Heard what to order at Tacos Chiwas/.test(wantTip), `the cub still tips about a Want to Try spot ("${wantTip}")`);
   const askedAbout = await p.evaluate(() => document.querySelector('#cub-buddy .cub-bubble').dataset.restaurant);
+  check(askedAbout === 'w1', 'the tip points at the Want to Try spot');
   await p.click('#cub-buddy .cub-btn');
   await p.waitForTimeout(200);
-  check(/What did you order at/.test(await p.locator('#chat-messages').innerText()), 'tapping the cub after his question asks it in the chat');
+  check(/Heard what to order at/.test(await p.locator('#chat-messages').innerText()), 'tapping the cub after his question asks it in the chat');
   await p.fill('#chat-input', 'the birria tacos and a horchata');
   await p.press('#chat-input', 'Enter');
   await p.waitForTimeout(300);
-  const dishes = await p.evaluate(id => (state.restaurants.find(r => r.id === id)?.dishes || []).map(d => d.name), askedAbout);
-  check(dishes.includes('birria tacos') && dishes.includes('horchata'), `the answer is saved as dishes there (${dishes.join(', ')})`);
-  check(/Got it/.test(await p.locator('#chat-messages').innerText()), 'and he confirms instead of being confused');
+  const dishes = await p.evaluate(id => (state.restaurants.find(r => r.id === id)?.dishes || []).map(d => `${d.name}:${d.verdict}`), askedAbout);
+  check(dishes.includes('birria tacos:want') && dishes.includes('horchata:want'), `the answer lands on the Crave List (${dishes.join(', ')})`);
+  check(/Crave List/.test(await p.locator('#chat-messages').innerText()), 'and he confirms instead of being confused');
   await p.click('#chat-hide-cub-btn');
   check(await p.locator('#cub-buddy').count() === 0, '"Hide cub" in the chat hides it');
   check(await p.evaluate(() => sessionStorage.getItem('ftb_cub_hidden_until') === '1' && !localStorage.getItem('ftb_cub_hidden_until')), 'only until the app is opened again');

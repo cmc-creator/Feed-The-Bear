@@ -339,7 +339,7 @@ window.StoryCard = (() => {
     a.href = url; a.download = current.file.name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    window.showToast?.('Download requested', 'Once saved, upload it in your social app or send it to a friend.', 'info');
+    window.showToast?.('Image saved', 'Saved to your downloads.', 'success');
   }
 
   async function copy () {
@@ -361,11 +361,108 @@ window.StoryCard = (() => {
     }
   }
 
+  /* ── I Made This cards: the dish photo IS the card ──────────
+     A make has almost no text (a name, maybe one line of notes),
+     so the generic story layout - a fixed photo band on top, the
+     branding floor at the bottom - left a giant empty middle when
+     the make had no notes. Here the photo fills the whole card and
+     the words sit in a block anchored just above the footer, sized
+     by what the make actually has. No photo: the cub takes the
+     upper card instead, over the same anchored block. */
+  async function drawMakeStory (spec) {
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    try { await document.fonts?.load(`800 64px Manrope`); } catch { /* system font is fine */ }
+    const [hero, cub] = await Promise.all([loadImage(spec.photo || ''), loadImage('assets/cub-avatar.jpg')]);
+    if (spec.photo && !hero) throw new Error('Your photo could not load. Reattach it before sharing.');
+
+    const BASE = '#1c120b';
+    ctx.fillStyle = BASE; ctx.fillRect(0, 0, W, H);
+    if (hero) {
+      cover(ctx, hero, 0, 0, W, H);
+      const top = ctx.createLinearGradient(0, 0, 0, 260);
+      top.addColorStop(0, 'rgba(0, 0, 0, .55)'); top.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = top; ctx.fillRect(0, 0, W, 260);
+      const scrim = ctx.createLinearGradient(0, H - 1040, 0, H);
+      scrim.addColorStop(0, 'rgba(28, 18, 11, 0)');
+      scrim.addColorStop(.55, 'rgba(28, 18, 11, .62)');
+      scrim.addColorStop(1, 'rgba(28, 18, 11, .97)');
+      ctx.fillStyle = scrim; ctx.fillRect(0, H - 1040, W, 1040);
+    } else {
+      const bg = ctx.createLinearGradient(0, 0, 0, H * .6);
+      bg.addColorStop(0, '#3a2414'); bg.addColorStop(1, BASE);
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H * .6);
+      if (cub) {
+        ctx.save(); ctx.beginPath(); ctx.arc(W / 2, 580, 210, 0, Math.PI * 2); ctx.clip();
+        cover(ctx, cub, W / 2 - 210, 370, 420, 420); ctx.restore();
+        ctx.strokeStyle = '#e7c48a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(W / 2, 580, 210, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.globalAlpha = .14; ctx.font = '400px serif'; ctx.textAlign = 'center';
+        ctx.fillText('🍽️', W / 2, 700);
+        ctx.globalAlpha = 1; ctx.textAlign = 'left';
+      }
+    }
+
+    // Brand row, same as every card.
+    if (cub) {
+      ctx.save(); ctx.beginPath(); ctx.arc(PAD + 40, 130, 40, 0, Math.PI * 2); ctx.clip();
+      cover(ctx, cub, PAD, 90, 80, 80); ctx.restore();
+      ctx.strokeStyle = '#e7c48a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(PAD + 40, 130, 40, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = CREAM; ctx.font = `800 34px ${FONT}`;
+    ctx.fillText('FEED THE BEAR', PAD + (cub ? 104 : 0), 143);
+
+    // The words, measured first so the block can sit on its anchor:
+    // its last line ends just above the footer rule, however much
+    // or little the make has to say.
+    ctx.font = `800 88px ${FONT}`;
+    const titleLines = wrap(ctx, spec.title || '', W - PAD * 2, 2);
+    const TONES = { gold: [GOLD, '#1b130b'], soft: ['rgba(255, 246, 230, .16)', CREAM], skip: ['rgba(207, 109, 99, .3)', '#ffd9d3'] };
+    const sections = (spec.sections || [])
+      .map(sec => ({ ...sec, items: (sec.items || []).filter(Boolean) }))
+      .filter(sec => sec.items.length);
+    const sectionsH = sections.reduce((n, sec) => n + 50 + 56 + 72 * sec.items.length, 0);
+    const contentH = 48 + 100 * titleLines.length + (spec.sub || spec.stars ? 60 : 0) + sectionsH;
+    let y = Math.max(760, H - 244 - contentH);
+
+    ctx.fillStyle = GOLD; ctx.font = `800 36px ${FONT}`;
+    ctx.fillText(String(spec.kicker || '').toUpperCase(), PAD, y + 36);
+    y += 48;
+    ctx.fillStyle = CREAM; ctx.font = `800 88px ${FONT}`;
+    titleLines.forEach(l => { y += 100; ctx.fillText(l, PAD, y); });
+    if (spec.sub || spec.stars) {
+      y += 60; ctx.font = `700 40px ${FONT}`;
+      let x = PAD;
+      if (spec.sub) { ctx.fillStyle = DIM; const t = wrap(ctx, spec.sub, W - PAD * 2 - (spec.stars ? 260 : 0), 1)[0]; ctx.fillText(t, x, y); x += ctx.measureText(t).width + 28; }
+      if (spec.stars) { ctx.fillStyle = GOLD; ctx.fillText(stars(spec.stars), x, y); }
+    }
+    sections.forEach(sec => {
+      y += 50;
+      const [bgc, fg] = TONES[sec.tone] || TONES.gold;
+      pill(ctx, String(sec.label).toUpperCase(), PAD, y, bgc, fg);
+      y += 56;
+      sec.items.forEach(t => {
+        y += 72;
+        ctx.fillStyle = CREAM; ctx.font = `700 48px ${FONT}`;
+        ctx.fillText(wrap(ctx, t, W - PAD * 2, 1)[0], PAD, y);
+      });
+    });
+
+    // Footer, same floor as every card.
+    ctx.fillStyle = 'rgba(255, 246, 230, .14)'; ctx.fillRect(PAD, H - 196, W - PAD * 2, 2);
+    ctx.fillStyle = DIM; ctx.font = `700 34px ${FONT}`;
+    ctx.fillText(spec.footer || 'Remember every great bite', PAD, H - 140);
+    brand(ctx, { x: PAD, y: H - 82, w: W - PAD * 2, link: await shareLink() });
+    return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  }
+
   /* ── Any story: a meal you just ate, your month in food, a trip guide ──
      spec: { kicker, title, sub, stars, photo, stats: [{ n, label }],
              sections: [{ label, items: [text], tone: 'gold'|'soft'|'skip' }] } */
   async function drawStory (spec) {
     if (spec.kind === 'meal' || spec.kind === 'spot') return drawPlaceStory(spec);
+    if (spec.kind === 'make') return drawMakeStory(spec);
     const canvas = document.createElement('canvas');
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');

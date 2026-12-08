@@ -823,7 +823,7 @@ window.Cub = (() => {
       <button type="button" class="cub-btn" aria-label="Chat with Byte Cub, your food assistant"><img src="${AVATAR}" alt="" /><span class="cub-btn-dot" aria-hidden="true"></span></button>`;
     document.body.appendChild(el);
     // Tapping the cub opens Byte Cub's chat, where every action lives.
-    // If he just asked about a restaurant ("What did you order at …?"), the
+    // If he just asked about a restaurant (his Crave List question), the
     // chat opens on that question, so typing the answer works.
     el.querySelector('.cub-btn').addEventListener('click', () => {
       const asked = lastAsk && Date.now() - lastAsk.at < 2 * 60 * 1000 ? lastAsk.rid : '';
@@ -865,8 +865,10 @@ window.Cub = (() => {
     let skip = [];
     try { skip = JSON.parse(localStorage.getItem('ftb_cub_ask_skip_v1') || '[]'); } catch { /* private mode */ }
     const ask = r => !(r.dishes || []).length && !(Array.isArray(skip) && skip.includes(r.id));
-    const visitedNoDish = list.find(r => r.status === 'visited' && ask(r));
-    if (visitedNoDish) return { text: `What did you order at ${visitedNoDish.name}? Tap me to tell me.`, restaurant: visitedNoDish.id };
+    // No "what did you order" bubble (Connie, 2026-12-07): that ask only
+    // ever made sense for a place already visited, and pop-ups are for
+    // Want to Try spots only. The bubble's one restaurant tip is the
+    // Want to Try one below.
     const wantNoDish = list.find(r => r.status === 'want-to-try' && ask(r));
     if (wantNoDish) return { text: `Heard what to order at ${wantNoDish.name}? Tap me to add it to your Crave List.`, restaurant: wantNoDish.id };
     return { text: "Hungry? Let's swipe some dishes.", act: 'swipe' };
@@ -881,6 +883,13 @@ window.Cub = (() => {
     if (document.body.classList.contains('cub-talking') && !force) return;
     const tip = text ? { text } : pickTip();
     if (!tip?.text) return;
+    // Calm rule: an unbidden tip takes the one unbidden slot, so it can
+    // never stack on top of a nearby alert or a rate ask - whichever
+    // surface comes first wins, the other waits. A tip answering her
+    // own tap (force, right after she saves a spot) is not unbidden
+    // and skips the slot. The session flag stays unset on a skip, so
+    // the tip can still show later.
+    if (!force && window.claimCalmSlot && !window.claimCalmSlot()) return;
     const bubble = buddy.querySelector('.cub-bubble');
     bubble.querySelector('.cub-bubble-text').textContent = tip.text;
     bubble.dataset.act = tip.act || '';

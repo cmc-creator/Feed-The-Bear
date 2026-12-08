@@ -105,6 +105,7 @@ function makeCardHtml (m, { feed = false } = {}) {
       ${badge}${notes}${link}
       <div class="make-card-actions">
         <button type="button" class="btn-sm btn-primary make-share-btn" data-make-share="${escHtml(m.id)}">Share</button>
+        ${m.photo ? `<button type="button" class="btn-sm btn-secondary make-save-btn" data-make-save="${escHtml(m.id)}">Save photo</button>` : ''}
         <button type="button" class="btn-sm btn-secondary make-delete-btn" data-make-delete="${escHtml(m.id)}">Delete</button>
       </div>
     </div>
@@ -116,6 +117,8 @@ function renderMakes () {
   const onCardClick = e => {
     const s = e.target.closest('[data-make-share]');
     if (s) { shareMake(s.dataset.makeShare); return; }
+    const v = e.target.closest('[data-make-save]');
+    if (v) { saveMakePhoto(v.dataset.makeSave); return; }
     const b = e.target.closest('[data-make-delete]');
     if (b) deleteMake(b.dataset.makeDelete);
   };
@@ -178,6 +181,35 @@ async function makeShareUrl () {
 
 function makeSharePayload (m, url) {
   return { title: 'Feed the Bear', text: makeShareText(m), url };
+}
+
+/* ── Save photo: her own dish photo back to her device ──────
+   The card's Share route makes a branded card; this is the
+   plain thing she asked for - the original photo itself, saved
+   as an image file, with a confirmation that says it saved. */
+async function saveMakePhoto (id) {
+  const m = getMakes().find(x => x.id === id);
+  if (!m?.photo) return false;
+  const ext = /data:image\/png/i.test(m.photo) || /\.png($|\?)/i.test(m.photo) ? 'png'
+    : /data:image\/webp/i.test(m.photo) || /\.webp($|\?)/i.test(m.photo) ? 'webp' : 'jpg';
+  const base = String(m.name || 'my-dish').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'my-dish';
+  try {
+    // Through a blob, like the story card's Save image: a bare data
+    // URL in an <a download> is ignored by some WebViews.
+    const res = await fetch(m.photo);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${base}-photo.${ext}`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    if (typeof showToast === 'function') showToast('Photo saved', 'The photo is saved on your device.', 'success');
+    return true;
+  } catch {
+    if (typeof showToast === 'function') showToast('Could not save the photo', 'Give it a second and try again.', 'error');
+    return false;
+  }
 }
 
 async function shareMake (id) {
@@ -373,6 +405,7 @@ window.saveMakeForm = saveMakeForm;
 window.showMakeCelebration = showMakeCelebration;
 window.hideMakeCelebration = hideMakeCelebration;
 window.shareMake = shareMake;
+window.saveMakePhoto = saveMakePhoto;
 window.makeShareText = makeShareText;
 window.makeShareUrl = makeShareUrl;
 window.makeSharePayload = makeSharePayload;

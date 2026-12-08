@@ -329,6 +329,87 @@ const TINY_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAA
   check(await p.evaluate(() => window.__pickCount) === 2, 'tapping the photo preview picks a different photo');
   await p.evaluate(() => closeMakeForm());
 
+  // ── 10. ftb-v217: Save photo on the dish card ──
+  // Share makes a branded card; she could not find how to simply
+  // save her own photo. A card with a photo now offers Save photo
+  // beside Share, and it downloads the stored photo itself.
+  await p.evaluate(() => openMakesShowcase());
+  await p.waitForFunction(() => document.querySelector('#makes-feed .make-card'));
+  check(await p.evaluate(() => {
+    const cards = [...document.querySelectorAll('#makes-feed .make-card')];
+    const pie = cards.find(el => el.textContent.includes('Celebration Pie'));
+    const slice = cards.find(el => el.textContent.includes('Second Slice'));
+    return !!pie?.querySelector('[data-make-save]') && !!pie?.querySelector('[data-make-share]')
+      && !!slice && !slice.querySelector('[data-make-save]');
+  }), 'Save photo sits beside Share on a card with a photo, and is absent without one');
+  const storedPhoto = await p.evaluate(() => getMakes().find(x => x.name === 'Celebration Pie')?.photo || '');
+  check(storedPhoto.startsWith('data:image/jpeg'), 'the celebration make stored a JPEG photo');
+  const dlEvent = p.waitForEvent('download', { timeout: 8000 }).catch(() => null);
+  await p.evaluate(() => {
+    const card = [...document.querySelectorAll('#makes-feed .make-card')].find(el => el.textContent.includes('Celebration Pie'));
+    card.querySelector('[data-make-save]').click();
+  });
+  const dl = await dlEvent;
+  check(!!dl && dl.suggestedFilename() === 'celebration-pie-photo.jpg',
+    `Save photo downloads the dish photo (${dl ? dl.suggestedFilename() : 'no download'})`);
+  let dlSize = 0;
+  if (dl) { try { dlSize = require('fs').statSync(await dl.path()).size; } catch { /* a canceled download leaves no file */ } }
+  const storedSize = await p.evaluate(async photo => (await (await fetch(photo)).blob()).size, storedPhoto);
+  check(dlSize > 0 && dlSize === storedSize, `the download is the stored photo itself (${dlSize} of ${storedSize} bytes)`);
+  const toastSeen = await p.waitForFunction(() => document.body.textContent.includes('Photo saved'), null, { timeout: 4000 }).then(() => true).catch(() => false);
+  check(toastSeen, 'saving the photo confirms it saved');
+  await p.evaluate(() => closeMakesShowcase());
+
+  // ── 11. ftb-v217: the make share card fills its frame ──
+  // Her first share (photo, would-make-again, no notes, no link)
+  // rendered as a photo band over a giant empty middle, branding
+  // pinned to the bottom. The make card now draws the photo
+  // full-bleed and anchors the words just above the footer.
+  check(await p.evaluate(async () => {
+    const solid = color => {
+      const c = document.createElement('canvas'); c.width = 800; c.height = 600;
+      const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, 800, 600);
+      return c.toDataURL('image/png');
+    };
+    const blob = await StoryCard.drawStory({
+      kind: 'make', kicker: 'I made this', title: 'Ramen', sub: 'Would make again',
+      photo: solid('#c86428'), sections: [], footer: 'Home cooking, from my cave',
+    });
+    const image = await createImageBitmap(blob);
+    const c = new OffscreenCanvas(1080, 1920); const g = c.getContext('2d');
+    g.drawImage(image, 0, 0);
+    const px = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3);
+    const top = px(540, 700), mid = px(540, 1300);
+    // The photo color is (200, 100, 40): untouched high on the card,
+    // and still showing through the scrim at lower-middle - not the
+    // flat (28, 18, 11) void the old layout left there.
+    return image.width === 1080 && image.height === 1920
+      && top[0] === 200 && top[1] === 100 && top[2] === 40
+      && !(mid[0] === 28 && mid[1] === 18 && mid[2] === 11) && mid[0] > 60;
+  }), 'make card with no notes: the photo fills the card, no empty band in the middle');
+  check(await p.evaluate(async () => {
+    const solid = color => {
+      const c = document.createElement('canvas'); c.width = 800; c.height = 600;
+      const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, 800, 600);
+      return c.toDataURL('image/png');
+    };
+    const renders = async spec => {
+      const image = await createImageBitmap(await StoryCard.drawStory(spec));
+      return image.width === 1080 && image.height === 1920;
+    };
+    const withNotes = await renders({
+      kind: 'make', kicker: 'I made this', title: 'Ramen', sub: 'Would make again',
+      photo: solid('#c86428'),
+      sections: [{ label: 'From my kitchen', items: ['Extra chili oil and a soft egg'], tone: 'soft' }],
+      footer: 'Home cooking, from my cave',
+    });
+    const noPhoto = await renders({
+      kind: 'make', kicker: 'I made this', title: 'Midnight Grilled Cheese', sub: 'Home cooking',
+      photo: '', sections: [], footer: 'Home cooking, from my cave',
+    });
+    return withNotes && noPhoto;
+  }), 'make card variants (photo with notes, no photo) render at full size without failing');
+
   check(p.errors.length === 0, `no page errors (${p.errors.slice(0, 2).join(' | ')})`);
   await browser.close();
   finish('makes');
