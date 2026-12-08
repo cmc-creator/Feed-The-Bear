@@ -11719,3 +11719,12 @@ body:not(.light-mode) .more-menu {
 body:not(.light-mode) .more-menu-section { color: #e7c48a; }
 body:not(.light-mode) .more-menu-item { color: rgba(240,226,203,.88); }
 body:not(.light-mode) .more-menu-item:hover { background: rgba(216,174,127,.12); color: #fff6e6; }
+
+/* ═══ Business claims (ftb-v235): the quiet claim door on the place page ═══
+   A small text line under the place facts, for the restaurant itself -
+   never a button, never in the action rows, so it never competes with
+   the member's own actions. It warms on hover like the rest of the page. */
+.detail-claim { margin: -10px 0 18px; font-size: .8rem; }
+.detail-claim a { color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; }
+body:not(.light-mode) .detail-claim a { color: rgba(240,226,203,.55); }
+.detail-claim a:hover { color: var(--gold, #c8a26a); }

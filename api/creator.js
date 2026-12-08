@@ -345,6 +345,8 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
     .wants h2 { font-size: 1.25rem; margin: 0 0 2px; }
     .wants-sub { color: var(--dim); font-size: .88rem; margin: 0 0 12px; }
     .want-add { display: inline-block; margin-top: 8px; padding: 7px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .84rem; text-decoration: none; }
+    .spot-claim { display: inline-block; margin-top: 8px; font-size: .78rem; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
+    .want-add + .spot-claim { margin-left: 10px; }
     .owner-add-row { margin: 2px 0 12px; }
     .owner-add-btn { display: inline-block; padding: 7px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .84rem; text-decoration: none; }
     .owner-add-btn:active { transform: translateY(1px); }
@@ -673,6 +675,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const ref2 = /^[A-Za-z0-9]{10,64}$/.test(h.uid) ? `&ref=${encodeURIComponent(h.uid)}` : '';
     const join = `/app.html?accept=1${ref2}&src=${encodeURIComponent(handle)}#profile=${hash}`;
 
+    // Claim this spot: the quiet door for the restaurant itself, on
+    // every place card (been and want alike). It carries the place and
+    // this cave's handle into the shared claim form (claim.html),
+    // locked to this spot. Claiming is free and promises nothing - it
+    // is how a business confirms the spot is theirs.
+    const claimHref = (n, a) => `/claim.html?from=cave&cave=${encodeURIComponent(handle)}&place=${encodeURIComponent(n)}${a ? `&addr=${encodeURIComponent(a)}` : ''}`;
+    const claimLink = (n, a) => `<a class="spot-claim" href="${esc(claimHref(n, a))}">Is this your restaurant? Claim it</a>`;
+
     const spots = picks.length
       ? picks.map(p => `<div class="spot">
           <div class="ph">${p.p ? `<img src="${esc(p.p)}" alt="" loading="lazy" />` : emojiFor(p.c)}</div>
@@ -681,6 +691,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="meta">${esc([p.c, p.a].filter(Boolean).join(' · '))}${p.r ? ` <span class="stars">${'★'.repeat(p.r)}</span>` : ''}</div>
             ${p.g.length ? `<div class="get"><b>Get:</b> ${p.g.map(esc).join(', ')}</div>` : ''}
             ${p.s.length ? `<div class="skip">Skip: ${p.s.map(esc).join(', ')}</div>` : ''}
+            ${claimLink(p.n, p.a)}
           </div>
         </div>`).join('')
       : `<div class="empty">${esc(name)} is just getting started. Follow along and their spots show up as they add them.</div>`;
@@ -719,6 +730,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="name">${esc(w.n)}</div>
             <div class="meta">${esc([w.c, w.a].filter(Boolean).join(' · '))}</div>
             <a class="want-add" href="${esc(wantLink(w))}">Add to my Want to Try</a>
+            ${claimLink(w.n, w.a)}
           </div>
         </div>`).join('')}</div>
   </section>` : '';

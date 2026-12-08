@@ -3834,7 +3834,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v234';
+const APP_BUILD = 'ftb-v235';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -4235,6 +4235,17 @@ function openDetailModal (id) {
   meta.push(`<span style="padding:3px 8px;border-radius:12px;font-size:.72rem;background:${r.status==='visited'?'rgba(46,204,113,.15)':'rgba(74,144,217,.15)'};color:${r.status==='visited'?'var(--green)':'var(--blue-lt)'};font-weight:600">
     ${r.status==='visited'?'✅ Visited':'🔖 Want to Try'}</span>`);
   document.getElementById('detail-meta').innerHTML = meta.join('<span style="color:var(--border)">|</span>');
+
+  // The claim door for the restaurant itself: a quiet line under the
+  // facts, carrying this place (and its Google place id when known)
+  // into the shared claim form, locked to this spot.
+  const claimLink = document.getElementById('detail-claim-link');
+  if (claimLink) {
+    const cq = new URLSearchParams({ from: 'app', place: r.name || '' });
+    if (r.address) cq.set('addr', r.address);
+    if (r.placeId) cq.set('pid', r.placeId);
+    claimLink.href = `/claim.html?${cq.toString()}`;
+  }
 
   // Tags display
   const tagsWrap = document.getElementById('detail-tags-wrap');

@@ -199,6 +199,17 @@ module.exports = async function handler (req, res) {
       const codes = await listCodes(stripe).catch(err => ({ codes: [], error: err.message }));
       const fsnap = await db.collection('featured').orderBy('at', 'desc').limit(100).get();
       const featured = fsnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      // Restaurant claims (api/business-claim.js): businesses claiming
+      // a spot members saved. Newest first; a read hiccup shows an
+      // empty list, never a broken portal.
+      const claims = await db.collection('businessClaims').orderBy('at', 'desc').limit(100).get()
+        .then(snap => snap.docs.map(d => {
+          const c = d.data() || {};
+          return { id: d.id, placeName: c.placeName || '', placeId: c.placeId || '', address: c.address || '',
+            source: c.source || '', caveHandle: c.caveHandle || '', claimantName: c.claimantName || '',
+            role: c.role || '', email: c.email || '', phone: c.phone || '', at: c.at || '' };
+        }))
+        .catch(() => []);
       const esnap = await db.collection('creatorEarnings').limit(200).get();
       const creators = await Promise.all(esnap.docs.map(async d => {
         const e = d.data();
@@ -213,7 +224,7 @@ module.exports = async function handler (req, res) {
       let phone = 0;
       try { phone = ((await db.doc(`pushTokens/${(await fb.auth().getUserByEmail(me)).uid}`).get()).data()?.tokens || []).length; } catch { /* no phone yet */ }
       const { emailReady } = require('./_email');
-      return res.status(200).json({ vips, codes: codes.codes, codesError: codes.error || null, me, partners: await partnerCodes(db), featured, creators,
+      return res.status(200).json({ vips, codes: codes.codes, codesError: codes.error || null, me, partners: await partnerCodes(db), featured, claims, creators,
         signups, alerts: { push: alerts.push !== false, email: alerts.email !== false, phone, emailReady: emailReady() } });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });

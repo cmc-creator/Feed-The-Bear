@@ -137,6 +137,12 @@
     </section>
 
     <section class="panel">
+      <h2>Restaurant claims</h2>
+      <p class="lead">Businesses claiming a spot that members saved on Feed The Bear, from the claim link on place pages and cave cards. Newest first. Reach out, confirm it is really them, and take it from there.</p>
+      <div class="rows" id="claim-list"><p class="empty">Loading…</p></div>
+    </section>
+
+    <section class="panel">
       <h2>Affiliate codes (Book a table, Order delivery)</h2>
       <p class="lead">Join each company's affiliate program (search "DoorDash affiliate program" and so on). Paste what they give you: a tracking link with <b>{url}</b> where the restaurant's page goes, or a code like <b>ref=feedthebear</b>. Leave a box empty and that button links normally. You earn on every booking or order made through the app, free users included.</p>
       <form id="partner-form">
@@ -249,6 +255,15 @@ function renderFeatured (list) {
     ${f.status === 'live' ? `<button type="button" class="btn ghost" data-feat="${esc(f.id)}" data-to="hidden">Hide</button>` : ''}
     <a class="btn ghost" href="/eat/${esc(f.city)}/${esc(f.food)}" target="_blank" rel="noopener">View guide</a></div>`).join('');
 }
+function renderClaims (list) {
+  const el = $('claim-list');
+  if (!list.length) { el.innerHTML = '<p class="empty">No claims yet. The claim link sits on every place page in the app and on the place cards of public caves.</p>'; return; }
+  const src = c => c.source === 'cave' ? `from a cave card${c.caveHandle ? ` (@${esc(c.caveHandle)})` : ''}` : 'from the app place page';
+  el.innerHTML = list.map(c => `<div class="row"><div class="who"><b>${esc(c.placeName)}</b>
+    <small>${esc(c.address || 'No address on file')} · claimed ${esc(day(c.at))} ${src(c)}</small>
+    <small>${esc(c.claimantName)} · ${esc(c.role)} · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${c.phone ? ` · ${esc(c.phone)}` : ''}</small></div>
+    <span class="pill wait">New lead</span></div>`).join('');
+}
 function renderCodes (codes, error) {
   const el = $('code-list');
   if (error) { el.innerHTML = `<p class="empty">Codes didn't load: ${esc(error)}</p>`; return; }
@@ -269,6 +284,7 @@ async function load () {
     try { renderSignups(data.signups, data.alerts); } catch (err) { console.warn(err); }
     renderVips(data.vips || []);
     renderFeatured(data.featured || []);
+    renderClaims(data.claims || []);
     renderCreators(data.creators || []);
     Object.entries(data.partners || {}).forEach(([k, v]) => { const el = $(`p-${k}`); if (el && document.activeElement !== el) el.value = v; });
     renderCodes(data.codes || [], data.codesError);

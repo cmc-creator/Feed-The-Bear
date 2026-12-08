@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Claim Your Restaurant | Feed The Bear</title>
+  <meta name="description" content="Your restaurant is on Feed The Bear, where members save the places they love. Claiming is free - confirm the spot is yours and hear what members are doing with it." />
+  <link rel="canonical" href="https://www.feed-the-bear.com/claim.html" />
+  <meta property="og:image" content="https://www.feed-the-bear.com/og-share.jpg" />
+  <meta name="theme-color" content="#1b241c" />
+  <link rel="icon" href="/feedbear-sm.jpg" />
+  <style>
+    :root { --bg: #1b241c; --card: #26322a; --card2: #2f3d33; --text: #f6ecdc; --dim: #c9bfae; --accent: #ff8a3d; --gold: #ffd98a; --bad: #ffb4a8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 500 1rem/1.5 system-ui, -apple-system, sans-serif; }
+    main { max-width: 600px; margin: 0 auto; padding: 24px 16px 48px; }
+    a { color: var(--gold); }
+    .top { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 800; }
+    .top img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+    h1 { font-size: 1.8rem; line-height: 1.15; margin: 22px 0 6px; text-wrap: balance; }
+    .lead { color: var(--dim); margin: 0 0 16px; }
+    .place { background: var(--card); border: 1px solid rgba(255,217,138,.35); border-radius: 18px; padding: 16px; margin: 0 0 14px; }
+    .place .k { font-size: .78rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--gold); margin: 0 0 4px; }
+    .place .n { font-size: 1.25rem; font-weight: 800; line-height: 1.25; }
+    .place .a { color: var(--dim); margin-top: 2px; }
+    form { display: grid; gap: 12px; background: var(--card); border-radius: 18px; padding: 16px; }
+    #place-edit { display: grid; gap: 12px; }
+    label { display: grid; gap: 4px; font-size: .82rem; font-weight: 700; color: var(--dim); }
+    input, select { font: inherit; color: var(--text); background: var(--card2); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 11px; min-width: 0; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 440px) { .row { grid-template-columns: 1fr; } }
+    .attest { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; color: var(--text); font-weight: 600; }
+    .attest input { width: 20px; height: 20px; margin: 2px 0 0; padding: 0; flex: none; accent-color: var(--accent); }
+    button { font: inherit; font-weight: 800; font-size: 1.05rem; padding: 15px; border: 0; border-radius: 14px; background: var(--accent); color: #1b130b; cursor: pointer; }
+    button:disabled { opacity: .6; }
+    .err { color: var(--bad); font-weight: 700; min-height: 1.2em; margin: 0; }
+    .small { color: var(--dim); font-size: .85rem; }
+    .done { background: var(--card); border-radius: 18px; padding: 22px 16px; text-align: center; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <a class="top" href="/"><img src="/feedbear-sm.jpg" alt="" />Feed The Bear</a>
+
+  <section id="done" class="done" hidden>
+    <h1>Thanks - we will be in touch</h1>
+    <p class="lead" id="done-line">Your claim is in. We will email you once we have confirmed it.</p>
+    <a href="#" id="done-back">Back</a>
+  </section>
+
+  <section id="claim">
+    <h1>Claim your restaurant</h1>
+    <p class="lead">This spot is on Feed The Bear, where members keep the places they love and the places they want to try. Claiming is free. It confirms the spot is yours, and it is how you hear what members are saving and saying about it. No fees and no promises - just your spot, claimed.</p>
+
+    <div class="place" id="place-locked" hidden>
+      <p class="k">You are claiming</p>
+      <div class="n" id="place-name"></div>
+      <div class="a" id="place-addr"></div>
+    </div>
+
+    <form id="claim-form" novalidate>
+      <div id="place-edit" hidden>
+        <label>Restaurant name<input id="f-place" maxlength="80" autocomplete="organization" /></label>
+        <label>Street address<input id="f-addr" maxlength="120" autocomplete="street-address" /></label>
+      </div>
+      <label>Your name<input id="f-name" required maxlength="60" autocomplete="name" /></label>
+      <div class="row">
+        <label>Your role<select id="f-role" required>
+          <option value="">Pick one</option>
+          <option value="owner">Owner</option>
+          <option value="manager">Manager</option>
+          <option value="other">Other</option>
+        </select></label>
+        <label>Phone (optional)<input id="f-phone" type="tel" maxlength="30" autocomplete="tel" /></label>
+      </div>
+      <label>Your email<input id="f-email" type="email" required maxlength="200" autocomplete="email" /></label>
+      <label class="attest"><input type="checkbox" id="f-attest" /> <span>This is my business, or I am authorized to represent it.</span></label>
+      <p class="err" id="err" role="alert"></p>
+      <button type="submit" id="go">Claim this spot</button>
+      <p class="small">We only use this to confirm your claim and reach you about your spot.</p>
+    </form>
+    <p class="small" style="margin-top:14px"><a href="#" id="back-link">Back</a></p>
+  </section>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+// The entry point carries the place: the app's place page (from=app,
+// with the Google place id when the app has one) or a place card on a
+// public cave page (from=cave, with the cave owner's handle). The
+// place rides locked - the claim is for that spot, not a blank form.
+const fromCave = q.get('from') === 'cave';
+const cave = (q.get('cave') || '').replace(/^@/, '').toLowerCase();
+const place = { name: q.get('place') || '', address: q.get('addr') || '', id: q.get('pid') || '' };
+const backHref = fromCave && cave ? `/@${encodeURIComponent(cave)}` : '/app.html';
+$('back-link').href = backHref;
+$('done-back').href = backHref;
+$('done-back').textContent = fromCave ? 'Back to the cave' : 'Back to the app';
+
+if (place.name) {
+  $('place-locked').hidden = false;
+  $('place-name').textContent = place.name;
+  $('place-addr').textContent = place.address;
+} else {
+  // No entry point carried a place (a bare visit): ask for it instead.
+  $('place-edit').hidden = false;
+}
+
+$('claim-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('err').textContent = '';
+  const payload = {
+    placeName: place.name || $('f-place').value,
+    address: place.name ? place.address : $('f-addr').value,
+    placeId: place.id,
+    source: fromCave ? 'cave' : 'app',
+    caveHandle: fromCave ? cave : '',
+    claimantName: $('f-name').value,
+    role: $('f-role').value,
+    email: $('f-email').value,
+    phone: $('f-phone').value,
+    attestation: $('f-attest').checked,
+  };
+  if (!payload.placeName.trim()) { $('err').textContent = 'Tell us which restaurant you are claiming.'; return; }
+  if (!payload.claimantName.trim()) { $('err').textContent = 'Add your name.'; return; }
+  if (!payload.email.trim()) { $('err').textContent = 'Add an email we can reach you at.'; return; }
+  if (!payload.role) { $('err').textContent = 'Pick the role that fits you.'; return; }
+  if (!payload.attestation) { $('err').textContent = 'Tick the box to confirm this is your business to claim.'; return; }
+  $('go').disabled = true; $('go').textContent = 'Sending…';
+  try {
+    const res = await fetch('/api/business-claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || 'That did not go through. Please try again.');
+    $('done-line').textContent = `Your claim for ${payload.placeName.trim()} is in. We will email you at ${payload.email.trim()} once we have confirmed it.`;
+    $('claim').hidden = true;
+    $('done').hidden = false;
+    window.scrollTo(0, 0);
+  } catch (err) {
+    $('err').textContent = err.message;
+    $('go').disabled = false; $('go').textContent = 'Claim this spot';
+  }
+});
+</script>
+</body>
+</html>
