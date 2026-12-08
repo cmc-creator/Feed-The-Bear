@@ -115,6 +115,13 @@ const NEARBY = [
   await p.evaluate(() => {
     state.restaurants.push({ id: 'w1', name: 'Tacos Chiwas', cuisine: 'Mexican', status: 'want-to-try', tags: [], visits: [], dishes: [] });
     saveData();
+  });
+  // The Cub never talks over a toast (his calm rule): the saves above queue
+  // toasts, and with the network live there are more of them, so wait for
+  // him to go quiet before asking for the tip - otherwise the bubble keeps
+  // the previous generic text and the checks below read a stale tip.
+  await p.waitForFunction(() => !document.body.classList.contains('cub-talking'), null, { timeout: 8000 }).catch(() => {});
+  await p.evaluate(() => {
     sessionStorage.removeItem('ftb_cub_tip_session');
     localStorage.removeItem('ftb_calm_slot_v1');
     Cub.tip();
