@@ -1473,7 +1473,10 @@ function closeAuthModal () {
   // "Continue to my diary" — then the reminder is dismissed for this
   // sign-in (it shows again next time until they verify).
   if (window._ftbNeedsVerification && !window._ftbVerifyDismissed) return;
-  if (overlay?.classList.contains('auth-required') && _signInRequired()) return;
+  // Required mode keeps its full-screen look and its copy, but the
+  // sheet is dismissible like any other (Connie, 2026-11-25): the
+  // signed-out browsing rules live in the features, not in a sheet
+  // that cannot be closed.
   overlay?.classList.remove('auth-required');
   overlay?.classList.add('hidden');
   maybeHideOverlay();
