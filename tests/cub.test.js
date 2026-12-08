@@ -104,6 +104,16 @@ const NEARBY = [
   await closeAllDialogs(p);
 
   // Tip and hide
+  // With the network live, Firebase auth finishes, so the save-diary nudge
+  // appears after the saves above - and while it sits there it holds Byte
+  // Cub's toast up for as long as it is on screen: his calm rule never
+  // talks over a toast, and a toast never dismisses under an open surface.
+  // The toast then keeps `cub-talking` set, the 8s wait below expires, and
+  // Cub.tip() no-ops (run #444: these 5 checks failed in CI while the
+  // sandbox, where auth never finishes, passed). A visitor taps "Not now";
+  // do the same, then wait for him to go quiet before asking for the tip.
+  await p.evaluate(() => document.querySelector('#save-diary-nudge .sdn-later')?.click());
+  await p.waitForFunction(() => !document.body.classList.contains('cub-talking'), null, { timeout: 15000 }).catch(() => {});
   // The only restaurant on this page has been VISITED: the cub must not
   // ask "what did you order" about it (ftb-v217: his pop-ups are Want to
   // Try only). His tip falls back to the generic one.
