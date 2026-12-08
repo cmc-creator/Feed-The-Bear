@@ -914,7 +914,7 @@ function invalidateFoodMedia () {
 
 function refreshMediaBusy () {
   const busy = foodMediaBusy();
-  document.querySelectorAll('#modal-save-btn, #just-ate-save, .your-order-verdicts button').forEach(btn => {
+  document.querySelectorAll('#modal-save-btn, #modal-save-btn-top, #just-ate-save, .your-order-verdicts button').forEach(btn => {
     btn.disabled = busy;
     btn.setAttribute('aria-busy', String(busy));
   });
@@ -3834,7 +3834,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v220';
+const APP_BUILD = 'ftb-v221';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -4674,6 +4674,7 @@ function openAddModal () {
   state.formRating = 0;
   document.getElementById('modal-title').textContent = 'Add Restaurant';
   document.getElementById('modal-save-btn').textContent = 'Save Restaurant';
+  document.getElementById('modal-save-btn-top').textContent = 'Save Restaurant';
   document.getElementById('restaurant-form').reset();
   document.getElementById('form-id').value = '';
   setFormStars(0);
@@ -4701,6 +4702,7 @@ function openEditModal (id) {
 
   document.getElementById('modal-title').textContent = 'Edit Restaurant';
   document.getElementById('modal-save-btn').textContent = 'Save Changes';
+  document.getElementById('modal-save-btn-top').textContent = 'Save Changes';
   document.getElementById('form-id').value = id;
   document.getElementById('form-name').value = r.name || '';
   document.getElementById('form-cuisine').value = r.cuisine || '';

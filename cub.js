@@ -183,9 +183,29 @@ window.Cub = (() => {
     }, 600);
   }
 
+  // Share candidates are anchored to the reader's own area. The places
+  // search behind a shared post is only softly biased (and its hint and
+  // photo fallbacks run with no bias at all), so a famous far-away chain
+  // can outrank the same-name place down the street - three London
+  // Breakfast Clubs offered to a reader in Phoenix (2026-12-07). When
+  // any candidate is local (about 100 miles), the far ones are dropped;
+  // the rest sort nearest first. A genuine travel share (nothing local)
+  // keeps its far candidates, still nearest first.
+  const LOCAL_RADIUS_M = 100 * 1609.344;
+  function rankShareCandidates (list) {
+    const s = state;
+    if (!Number.isFinite(s?.userLat) || !Number.isFinite(s?.userLng)) return list;
+    const byDist = (a, b) => (Number.isFinite(a.dist) ? a.dist : Infinity) - (Number.isFinite(b.dist) ? b.dist : Infinity);
+    const sorted = [...list].sort(byDist);
+    const local = sorted.filter(p => Number.isFinite(p.dist) && p.dist <= LOCAL_RADIUS_M);
+    return local.length ? local : sorted;
+  }
+
   let linkSeq = 0;
   let linkBusy = false;
   async function lookupLink (text) {
+    // A link is being resolved: the sheet is in share mode until it closes.
+    sheet?.classList.add('share-mode');
     clearTimeout(searchTimer);
     const seq = ++linkSeq;
     linkBusy = true;
@@ -193,7 +213,26 @@ window.Cub = (() => {
   }
   async function lookupLinkNow (text, seq) {
     const box = sheet.querySelector('.qa-suggs');
-    box.innerHTML = '<div class="qa-hint qa-link-wait">Watching that post for the restaurant… 🍿</div>';
+    box.innerHTML = '<div class="qa-hint qa-link-wait">'
+      + '<span class="qa-cookie" aria-hidden="true"><svg viewBox="0 0 64 64">'
+      + '<defs><mask id="qa-cookie-mask">'
+      + '<circle cx="32" cy="32" r="25" fill="#fff"/>'
+      + '<circle class="qa-bite qa-bite-1" cx="56" cy="17" r="8" fill="#000"/>'
+      + '<circle class="qa-bite qa-bite-2" cx="58" cy="41" r="9" fill="#000"/>'
+      + '<circle class="qa-bite qa-bite-3" cx="37" cy="57" r="8" fill="#000"/>'
+      + '<circle class="qa-bite qa-bite-4" cx="12" cy="49" r="7" fill="#000"/>'
+      + '</mask></defs>'
+      + '<g mask="url(#qa-cookie-mask)">'
+      + '<circle cx="32" cy="32" r="25" fill="#cf9250"/>'
+      + '<circle cx="32" cy="32" r="23.5" fill="none" stroke="#9c6527" stroke-width="2.5"/>'
+      + '<circle cx="24" cy="23" r="3.2" fill="#5b3a1e"/>'
+      + '<circle cx="41" cy="19" r="2.6" fill="#5b3a1e"/>'
+      + '<circle cx="33" cy="33" r="3.4" fill="#5b3a1e"/>'
+      + '<circle cx="19" cy="37" r="2.4" fill="#5b3a1e"/>'
+      + '<circle cx="45" cy="44" r="3" fill="#5b3a1e"/>'
+      + '<circle cx="26" cy="46" r="2.2" fill="#5b3a1e"/>'
+      + '</g></svg></span>'
+      + '<span>Nibbling a cookie while I read that post…</span></div>';
     say('Ooh, a food post! Let me see where that is.');
     track('quick_add_link_pasted', { site: (String(text).match(/tiktok|instagram|youtube|youtu\.be|facebook|fb\.watch|x\.com|twitter|threads|yelp/i) || [''])[0].toLowerCase() });
     try {
@@ -223,13 +262,13 @@ window.Cub = (() => {
       }
       if (!data) throw new Error('link lookup failed');
       const dish = data.guess?.dish || '';
-      suggestions = (data.places || []).slice(0, 3).map(pl => ({
+      suggestions = rankShareCandidates((data.places || []).map(pl => ({
         name: pl.name, address: pl.address || '', lat: Number(pl.lat), lng: Number(pl.lng), website: pl.website || '',
         cuisine: guessCuisine(pl.name, '', pl.type), dish, source: 'social',
         // Keep the post itself: it shows as a TikTok/Instagram link on the spot.
         sourceUrl: (String(text).match(SOCIAL_LINK) || [''])[0],
         dist: Number.isFinite(s.userLat) && Number.isFinite(Number(pl.lat)) ? app().haversine(s.userLat, s.userLng, Number(pl.lat), Number(pl.lng)) : undefined,
-      }));
+      }))).slice(0, 3);
       if (!suggestions.length) {
         if (isSocialLink(text)) { openFormFromShareFallback(text); return; }
         box.innerHTML = `<div class="qa-hint">${esc(data.error || 'We could not tell which restaurant that is. Try typing its name.')}</div>`;
@@ -627,7 +666,7 @@ window.Cub = (() => {
     sheet.querySelector('.qa-media-list').innerHTML = '';
     sheet.querySelector('.qa-media-label').textContent = 'Up to 10 photos + 1 video (optional)';
     sheet.querySelector('.qa-notes').value = '';
-    sheet.classList.remove('step-2', 'been', 'want', 'went-before');
+    sheet.classList.remove('step-2', 'been', 'want', 'went-before', 'share-mode');
     sheet.querySelector('.qa-details').open = false;
     sheet.querySelector('.qa-import-options').open = false;
     sheet.querySelector('.qa-visit-date').value = '';
@@ -674,6 +713,7 @@ window.Cub = (() => {
     }
     linkBusy = false;
     const wasOpen = sheet && !sheet.classList.contains('hidden');
+    sheet?.classList.remove('share-mode');
     sheet?.classList.add('hidden');
     clearTimeout(searchTimer);
     if (typeof app().maybeHideOverlay === 'function') app().maybeHideOverlay();
@@ -940,7 +980,7 @@ window.Cub = (() => {
     lastAsk = null;
   }
 
-  return { init, openAdd, close, welcome, endWelcome, resetSession, guessCuisine, parseMapsLink, tip: buddyTip, hide: hideBuddy, resumeShare, syncSave };
+  return { init, openAdd, close, welcome, endWelcome, resetSession, guessCuisine, parseMapsLink, tip: buddyTip, hide: hideBuddy, resumeShare, syncSave, rankShareCandidates };
 })();
 
 document.addEventListener('DOMContentLoaded', () => window.Cub.init());

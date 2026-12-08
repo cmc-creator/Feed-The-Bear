@@ -1242,6 +1242,55 @@ button:focus-visible,
 }
 .modal-header h2 { font-size: 1.2rem; font-weight: 700; }
 
+/* Top save: the same submit as the footer's Save button, pinned in the
+   sticky header so saving is always one tap away. A gold glow plus a
+   shine that travels around its border (the tracer). */
+@property --save-tracer-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+#modal-overlay .modal-header h2 { font-size: 1.05rem; white-space: nowrap; }
+.btn-save-top {
+  position: relative;
+  z-index: 0;
+  margin-left: auto;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #241708;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f0cd8f, #dda95e 55%, #c99556);
+  box-shadow: 0 0 16px rgba(224, 168, 90, .55), 0 0 34px rgba(224, 168, 90, .22),
+    inset 0 1px 0 rgba(255, 255, 255, .55);
+  animation: save-top-glow 2.6s ease-in-out infinite;
+}
+.btn-save-top::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  z-index: -1;
+  background: conic-gradient(from var(--save-tracer-angle),
+    rgba(224, 168, 90, .25) 0deg, rgba(224, 168, 90, .25) 215deg,
+    rgba(255, 246, 218, .95) 268deg, #fffbef 292deg,
+    rgba(224, 168, 90, .25) 330deg, rgba(224, 168, 90, .25) 360deg);
+  animation: save-tracer-spin 2.8s linear infinite;
+}
+.btn-save-top:active { transform: translateY(1px); }
+.btn-save-top:disabled { opacity: .55; cursor: not-allowed; animation: none; }
+.btn-save-top:disabled::before { animation: none; }
+@keyframes save-tracer-spin { to { --save-tracer-angle: 360deg; } }
+@keyframes save-top-glow {
+  0%, 100% { box-shadow: 0 0 12px rgba(224, 168, 90, .45), 0 0 26px rgba(224, 168, 90, .18), inset 0 1px 0 rgba(255, 255, 255, .55); }
+  50% { box-shadow: 0 0 22px rgba(224, 168, 90, .75), 0 0 44px rgba(224, 168, 90, .3), inset 0 1px 0 rgba(255, 255, 255, .55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-save-top, .btn-save-top::before { animation: none; }
+}
+body[data-ui-motion='reduced'] .btn-save-top,
+body[data-ui-motion='reduced'] .btn-save-top::before { animation: none; }
+
 /* These modals place their content directly in the card with no padded
    wrapper, so it ran edge to edge. Pad the card and pull the header back
    out to full width so it matches the wrapped modals. */

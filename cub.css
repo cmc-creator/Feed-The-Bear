@@ -26,6 +26,37 @@
 .qa-sugg-new { border-style: dashed; }
 .qa-hint { font-size: .82rem; color: var(--text-muted); padding: 6px 2px; }
 
+/* Share mode (a shared link is being resolved into one spot): the
+   import-a-list pitch has no business here - it belongs to plain Add. */
+#quick-add-overlay.share-mode .qa-import-options,
+#quick-add-overlay.share-mode .qa-import { display: none; }
+
+/* While a shared post is being read: a cookie that gets nibbled bite by
+   bite, so the wait reads as alive instead of frozen. The bites are mask
+   cutouts that snap on one at a time around the edge, then start over. */
+.qa-link-wait { display: flex; align-items: center; gap: 10px; }
+.qa-cookie { flex: 0 0 auto; width: 44px; height: 44px; animation: qa-cookie-rock 1.8s ease-in-out infinite; }
+.qa-cookie svg { display: block; width: 100%; height: 100%; }
+.qa-cookie .qa-bite { fill-opacity: 0; animation: qa-nibble 4.8s linear infinite; }
+.qa-cookie .qa-bite-2 { animation-delay: 1.1s; }
+.qa-cookie .qa-bite-3 { animation-delay: 2.2s; }
+.qa-cookie .qa-bite-4 { animation-delay: 3.3s; }
+@keyframes qa-nibble {
+  0%, 7% { fill-opacity: 0; }
+  9%, 88% { fill-opacity: 1; }
+  97%, 100% { fill-opacity: 0; }
+}
+@keyframes qa-cookie-rock {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qa-cookie { animation: none; }
+  .qa-cookie .qa-bite { animation: none; fill-opacity: 0; }
+}
+body[data-ui-motion='reduced'] .qa-cookie { animation: none; }
+body[data-ui-motion='reduced'] .qa-cookie .qa-bite { animation: none; fill-opacity: 0; }
+
 .qa-step-2, .qa-been, .qa-extra, .qa-more { display: none; }
 #quick-add-overlay.step-2 .qa-step-1 { display: none; }
 #quick-add-overlay.step-2 .qa-step-2 { display: grid; gap: 12px; }
