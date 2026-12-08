@@ -339,7 +339,7 @@ window.StoryCard = (() => {
     a.href = url; a.download = current.file.name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    window.showToast?.('Image saved', 'Saved to your downloads.', 'success');
+    window.showToast?.('Download requested', 'Once saved, upload it in your social app or send it to a friend.', 'info');
   }
 
   async function copy () {

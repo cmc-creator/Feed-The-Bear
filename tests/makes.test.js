@@ -329,36 +329,41 @@ const TINY_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAA
   check(await p.evaluate(() => window.__pickCount) === 2, 'tapping the photo preview picks a different photo');
   await p.evaluate(() => closeMakeForm());
 
-  // ── 10. ftb-v217: Save photo on the dish card ──
-  // Share makes a branded card; she could not find how to simply
-  // save her own photo. A card with a photo now offers Save photo
-  // beside Share, and it downloads the stored photo itself.
-  await p.evaluate(() => openMakesShowcase());
-  await p.waitForFunction(() => document.querySelector('#makes-feed .make-card'));
+  // ── 10. ftb-v217: the dish card says it is in her cave ──
+  // Makes already sync to her public cave page on their own; the
+  // defect was that nothing in the app ever said so. With her
+  // public page on (myShareLink resolves to her /@ page - the
+  // app's own test for it), the card carries an "In your cave"
+  // note by the date and a View in my cave action that goes
+  // through openMyCave, the app's own way to her cave page. With
+  // the page off, the card claims nothing.
+  await p.evaluate(() => {
+    window.__realLink = window.myShareLink;
+    window.__realCave = window.openMyCave;
+    window.__caveOpened = 0;
+    window.myShareLink = async () => 'feed-the-bear.com/@bearcook';
+    window.openMyCave = () => { window.__caveOpened++; };
+    openMakesShowcase();
+  });
+  const cavePainted = await p.waitForFunction(() => document.querySelector('#makes-feed .make-card .make-cave-state'), null, { timeout: 5000 }).then(() => true).catch(() => false);
+  check(cavePainted, 'with the public page on, the dish card says "In your cave" by its date');
   check(await p.evaluate(() => {
-    const cards = [...document.querySelectorAll('#makes-feed .make-card')];
-    const pie = cards.find(el => el.textContent.includes('Celebration Pie'));
-    const slice = cards.find(el => el.textContent.includes('Second Slice'));
-    return !!pie?.querySelector('[data-make-save]') && !!pie?.querySelector('[data-make-share]')
-      && !!slice && !slice.querySelector('[data-make-save]');
-  }), 'Save photo sits beside Share on a card with a photo, and is absent without one');
-  const storedPhoto = await p.evaluate(() => getMakes().find(x => x.name === 'Celebration Pie')?.photo || '');
-  check(storedPhoto.startsWith('data:image/jpeg'), 'the celebration make stored a JPEG photo');
-  const dlEvent = p.waitForEvent('download', { timeout: 8000 }).catch(() => null);
+    const card = [...document.querySelectorAll('#makes-feed .make-card')].find(el => el.textContent.includes('Celebration Pie'));
+    return !!card?.querySelector('[data-make-cave]') && /In your cave/.test(card.querySelector('.make-cave-state')?.textContent || '');
+  }), 'and offers a View in my cave action beside Share and Delete');
   await p.evaluate(() => {
     const card = [...document.querySelectorAll('#makes-feed .make-card')].find(el => el.textContent.includes('Celebration Pie'));
-    card.querySelector('[data-make-save]').click();
+    card.querySelector('[data-make-cave]').click();
   });
-  const dl = await dlEvent;
-  check(!!dl && dl.suggestedFilename() === 'celebration-pie-photo.jpg',
-    `Save photo downloads the dish photo (${dl ? dl.suggestedFilename() : 'no download'})`);
-  let dlSize = 0;
-  if (dl) { try { dlSize = require('fs').statSync(await dl.path()).size; } catch { /* a canceled download leaves no file */ } }
-  const storedSize = await p.evaluate(async photo => (await (await fetch(photo)).blob()).size, storedPhoto);
-  check(dlSize > 0 && dlSize === storedSize, `the download is the stored photo itself (${dlSize} of ${storedSize} bytes)`);
-  const toastSeen = await p.waitForFunction(() => document.body.textContent.includes('Photo saved'), null, { timeout: 4000 }).then(() => true).catch(() => false);
-  check(toastSeen, 'saving the photo confirms it saved');
-  await p.evaluate(() => closeMakesShowcase());
+  check(await p.evaluate(() => window.__caveOpened) === 1, 'View in my cave goes through openMyCave, the app\'s own path to her cave page');
+  await p.evaluate(() => {
+    window.myShareLink = async () => 'feed-the-bear.com';
+    renderMakes();
+  });
+  await p.waitForTimeout(600);
+  check(await p.evaluate(() => !document.querySelector('#makes-feed .make-cave-state') && !document.querySelector('#makes-feed [data-make-cave]')),
+    'with the public page off, no card claims to be in her cave');
+  await p.evaluate(() => { window.myShareLink = window.__realLink; window.openMyCave = window.__realCave; closeMakesShowcase(); });
 
   // ── 11. ftb-v217: the make share card fills its frame ──
   // Her first share (photo, would-make-again, no notes, no link)

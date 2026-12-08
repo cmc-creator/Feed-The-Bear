@@ -105,11 +105,34 @@ function makeCardHtml (m, { feed = false } = {}) {
       ${badge}${notes}${link}
       <div class="make-card-actions">
         <button type="button" class="btn-sm btn-primary make-share-btn" data-make-share="${escHtml(m.id)}">Share</button>
-        ${m.photo ? `<button type="button" class="btn-sm btn-secondary make-save-btn" data-make-save="${escHtml(m.id)}">Save photo</button>` : ''}
         <button type="button" class="btn-sm btn-secondary make-delete-btn" data-make-delete="${escHtml(m.id)}">Delete</button>
       </div>
     </div>
   </article>`;
+}
+
+/* ── Cave state on the card ─────────────────────────────────
+   Makes sync to her public cave page on their own, but nothing
+   in the app ever said so - she went hunting for a save-to-cave
+   button that does not exist. So the card says it: when her
+   public page is on (myShareLink resolves to her /@ page, the
+   app's own test for that), every dish card gains an "In your
+   cave" note by its date and a View in my cave action that goes
+   through openMyCave, the app's own way to her cave page. Page
+   off or signed out: the helper returns the plain site, and the
+   card claims nothing. */
+async function paintMakeCaveState () {
+  if (typeof myShareLink !== 'function') return;
+  let link = '';
+  try { link = await myShareLink(); } catch { return; }
+  if (!link || !link.includes('/@')) return;
+  document.querySelectorAll('#makes-grid .make-card, #makes-feed .make-card').forEach(card => {
+    if (card.querySelector('.make-cave-state')) return;
+    const date = card.querySelector('.make-card-date');
+    if (date) date.insertAdjacentHTML('afterend', '<span class="make-cave-state">In your cave</span>');
+    const actions = card.querySelector('.make-card-actions');
+    if (actions) actions.insertAdjacentHTML('beforeend', '<button type="button" class="btn-sm btn-secondary make-cave-btn" data-make-cave="1">View in my cave</button>');
+  });
 }
 
 function renderMakes () {
@@ -117,8 +140,7 @@ function renderMakes () {
   const onCardClick = e => {
     const s = e.target.closest('[data-make-share]');
     if (s) { shareMake(s.dataset.makeShare); return; }
-    const v = e.target.closest('[data-make-save]');
-    if (v) { saveMakePhoto(v.dataset.makeSave); return; }
+    if (e.target.closest('[data-make-cave]')) { if (typeof openMyCave === 'function') openMyCave(); return; }
     const b = e.target.closest('[data-make-delete]');
     if (b) deleteMake(b.dataset.makeDelete);
   };
@@ -141,6 +163,7 @@ function renderMakes () {
     const feedEmpty = document.getElementById('makes-feed-empty');
     if (feedEmpty) feedEmpty.classList.toggle('hidden', makes.length > 0);
   }
+  paintMakeCaveState();
 }
 
 function openMakesShowcase () {
@@ -181,35 +204,6 @@ async function makeShareUrl () {
 
 function makeSharePayload (m, url) {
   return { title: 'Feed the Bear', text: makeShareText(m), url };
-}
-
-/* ── Save photo: her own dish photo back to her device ──────
-   The card's Share route makes a branded card; this is the
-   plain thing she asked for - the original photo itself, saved
-   as an image file, with a confirmation that says it saved. */
-async function saveMakePhoto (id) {
-  const m = getMakes().find(x => x.id === id);
-  if (!m?.photo) return false;
-  const ext = /data:image\/png/i.test(m.photo) || /\.png($|\?)/i.test(m.photo) ? 'png'
-    : /data:image\/webp/i.test(m.photo) || /\.webp($|\?)/i.test(m.photo) ? 'webp' : 'jpg';
-  const base = String(m.name || 'my-dish').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'my-dish';
-  try {
-    // Through a blob, like the story card's Save image: a bare data
-    // URL in an <a download> is ignored by some WebViews.
-    const res = await fetch(m.photo);
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${base}-photo.${ext}`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    if (typeof showToast === 'function') showToast('Photo saved', 'The photo is saved on your device.', 'success');
-    return true;
-  } catch {
-    if (typeof showToast === 'function') showToast('Could not save the photo', 'Give it a second and try again.', 'error');
-    return false;
-  }
 }
 
 async function shareMake (id) {
@@ -405,7 +399,6 @@ window.saveMakeForm = saveMakeForm;
 window.showMakeCelebration = showMakeCelebration;
 window.hideMakeCelebration = hideMakeCelebration;
 window.shareMake = shareMake;
-window.saveMakePhoto = saveMakePhoto;
 window.makeShareText = makeShareText;
 window.makeShareUrl = makeShareUrl;
 window.makeSharePayload = makeSharePayload;

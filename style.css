@@ -2344,6 +2344,7 @@ body.celebrate-glow::before {
 .make-card-notes { font-size: .82rem; line-height: 1.45; margin: 2px 0; white-space: pre-wrap; }
 .make-card-link { font-size: .82rem; font-weight: 700; }
 .make-card-actions { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.make-cave-state { font-size: .72rem; font-weight: 700; color: var(--primary); }
 .makes-empty { font-size: .85rem; color: var(--text-dim); margin: 10px 0 4px; line-height: 1.45; }
 .makes-card { max-width: 560px; }
 .make-photo-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
