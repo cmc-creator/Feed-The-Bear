@@ -60,6 +60,10 @@ const CAVE_THEME_LABELS = { cozy: 'Cozy Cave', forest: 'Forest Cave', neon: 'Neo
 // scene image. The graded shop themes have no 3D scene and still show
 // placed decor and furniture.
 const CAVE_PHOTOS = { cozy: 'scene-cozy-3d.jpg', forest: 'scene-forest-3d.jpg', neon: 'scene-neon-3d.jpg', pastel: 'scene-pastel-3d.jpg', witchy: 'scene-witchy-3d.jpg', elf: 'scene-elf-3d.jpg', cute: 'scene-cute-3d.jpg', mancave: 'scene-mancave-3d.jpg', beach: 'scene-beach-3d.jpg', winter: 'scene-winter-3d.jpg', cosmic: 'scene-cosmic-3d.jpg', jungle: 'scene-jungle-3d.jpg', den: 'scene-den-3d.jpg', grotto: 'scene-grotto-3d.jpg', lookout: 'scene-lookout-3d.jpg', arch: 'scene-arch-3d.jpg', midnight: 'theme-forest.jpg', golden: 'theme-arch.jpg', misty: 'theme-grotto.jpg', ember: 'theme-den.jpg', aurora: 'theme-cosmic.jpg', royal: 'theme-cozy.jpg', halloween: 'scene-halloween-3d.jpg', christmas: 'scene-christmas-bear-3d.jpg' };
+// Real pixel sizes of the CAVE_PHOTOS files, for the share preview's
+// og:image:width/height: a cave shared to Facebook or a bio link shows
+// the cave's own scene, so the size tags must tell the truth about it.
+const CAVE_PHOTO_DIMS = { 'scene-cozy-3d.jpg': [1920, 1280], 'scene-forest-3d.jpg': [1920, 1280], 'scene-neon-3d.jpg': [1920, 1280], 'scene-pastel-3d.jpg': [1920, 1280], 'scene-witchy-3d.jpg': [1920, 1280], 'scene-elf-3d.jpg': [1920, 1280], 'scene-cute-3d.jpg': [1920, 1280], 'scene-mancave-3d.jpg': [1920, 1280], 'scene-beach-3d.jpg': [1920, 1280], 'scene-winter-3d.jpg': [1920, 1280], 'scene-cosmic-3d.jpg': [1920, 1280], 'scene-jungle-3d.jpg': [1920, 1280], 'scene-den-3d.jpg': [1920, 1280], 'scene-grotto-3d.jpg': [1920, 1280], 'scene-lookout-3d.jpg': [1920, 1280], 'scene-arch-3d.jpg': [1920, 1280], 'theme-forest.jpg': [960, 669], 'theme-arch.jpg': [625, 960], 'theme-grotto.jpg': [960, 352], 'theme-den.jpg': [675, 585], 'theme-cosmic.jpg': [335, 550], 'theme-cozy.jpg': [675, 900], 'scene-halloween-3d.jpg': [1920, 1280], 'scene-christmas-bear-3d.jpg': [1920, 1280] };
 const CAVE_3D_SCENES = new Set(Object.keys(CAVE_PHOTOS).filter(id => CAVE_PHOTOS[id].startsWith('scene-')));
 const CAVE_DECOR_PHOTOS = { lights: 'decor-lights.jpg', rug: 'decor-rug.jpg', posters: 'decor-posters.jpg', plant: 'decor-plant.jpg', trophy: 'decor-trophy.jpg', candle: 'decor-candle.jpg', fireplace: 'decor-fireplace.jpg', shelf: 'decor-shelf.jpg', barcart: 'decor-barcart.jpg', lantern: 'decor-lantern.jpg', honeypot: 'decor-honeypot.jpg', picnic: 'decor-picnic.jpg', mushroom: 'decor-mushroom.jpg', campfire: 'decor-campfire.jpg', crystal: 'decor-crystal.jpg', chandelier: 'decor-chandelier.jpg', throne: 'decor-throne.jpg', goldenbear: 'decor-lux-goldenbear.jpg', marblehearth: 'decor-lux-marblehearth.jpg', candelabra: 'decor-lux-candelabra.jpg', jeweledrug: 'decor-lux-jeweledrug.jpg' };
 const CAVE_DECOR_LABELS = { lights: 'Fairy lights', rug: 'Rug', posters: 'Posters', plant: 'Plant', trophy: 'Trophy shelf', candle: 'Candles', fireplace: 'Stone fireplace', shelf: 'Cookbook shelf', barcart: 'Bar cart', lantern: 'Lantern glow', honeypot: 'Honey pot', picnic: 'Picnic basket', mushroom: 'Mushroom patch', campfire: 'Campfire', crystal: 'Crystal cluster', chandelier: 'Crystal chandelier', throne: 'Bear throne', goldenbear: 'Golden Bear Statue', marblehearth: 'Marble Hearth', candelabra: 'Golden Candelabra', jeweledrug: 'Jeweled Rug' };
@@ -128,7 +132,12 @@ function cleanWants (raw) {
   })).filter(w => w.n);
 }
 
-function page (res, status, { title, description, body, url = SITE, theme = 'cozy' }) {
+function page (res, status, { title, description, body, url = SITE, theme = 'cozy', image = '' }) {
+  // A real cave page passes its own scene photo, so a shared link
+  // previews the cave itself; anything else (the not-found page)
+  // keeps the generic app card.
+  const ogImage = image ? `${SITE}/assets/caves/${image}` : `${SITE}/og-share.jpg`;
+  const [ogW, ogH] = image ? (CAVE_PHOTO_DIMS[image] || [1200, 630]) : [1200, 630];
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   return res.status(status).send(`<!DOCTYPE html>
@@ -142,11 +151,11 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
   <meta property="og:description" content="${esc(description)}" />
   <meta property="og:type" content="profile" />
   <meta property="og:url" content="${esc(url)}" />
-  <meta property="og:image" content="${SITE}/og-share.jpg" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
+  <meta property="og:image" content="${ogImage}" />
+  <meta property="og:image:width" content="${ogW}" />
+  <meta property="og:image:height" content="${ogH}" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="${SITE}/og-share.jpg" />
+  <meta name="twitter:image" content="${ogImage}" />
   <meta name="theme-color" content="#1b241c" />
   <link rel="icon" href="/feedbear-sm.jpg" />
   <style>
@@ -782,6 +791,7 @@ document.addEventListener('DOMContentLoaded', function () {
       description,
       url: `${SITE}/@${handle}`,
       theme: cave.theme,
+      image: CAVE_PHOTOS[cave.theme],
       body: `<main>
   <div class="cave-home-row"><a class="cave-home" href="/app.html">Home</a></div>
   <header>

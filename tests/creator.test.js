@@ -61,10 +61,11 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   check(!/<script>x/.test(pg.html) && /&lt;script&gt;x/.test(pg.html), 'spot names are escaped');
   check(!/javascript:/.test(pg.html), 'unsafe photo links are dropped');
   check(/og:url" content="https:\/\/www\.feed-the-bear\.com\/@connie_eats"/.test(pg.html), 'a link preview for bios and texts');
-  // The share image is crop-proof (ftb-v227): a new file whose words and
-  // bear all sit in the center square, so a Facebook or Messages crop
-  // can never slice the headline the way the old left-anchored one did.
-  check(/og:image" content="https:\/\/www\.feed-the-bear\.com\/og-share\.jpg"/.test(pg.html) && /twitter:image" content="https:\/\/www\.feed-the-bear\.com\/og-share\.jpg"/.test(pg.html), 'the link preview uses the crop-proof share image');
+  // The share image is the cave itself: the preview shows the cave's
+  // own theme scene, not the generic app card, so a shared cave link
+  // looks like the cave it opens. Her cave here is the default cozy.
+  check(/og:image" content="https:\/\/www\.feed-the-bear\.com\/assets\/caves\/scene-cozy-3d\.jpg"/.test(pg.html) && /twitter:image" content="https:\/\/www\.feed-the-bear\.com\/assets\/caves\/scene-cozy-3d\.jpg"/.test(pg.html), 'the link preview shows the cave scene, not the generic app card');
+  check(/og:image:width" content="1920"/.test(pg.html) && /og:image:height" content="1280"/.test(pg.html), 'and the preview size tags tell the truth about the scene photo');
   // A share button on the cave itself: the owner shares her page from
   // the page instead of hunting for the link, and a visitor can pass it
   // on - the share sheet where the device offers one, a copied link
@@ -172,6 +173,7 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   docs['profiles/connieshare01'].profile.cave = { t: 'forest', d: [], n: "Connie's Treehouse" };
   const pg3 = await view('connie_eats');
   check(/<h1>Connie&#39;s Treehouse<\/h1>/.test(pg3.html) && /<title>Connie&#39;s Treehouse<\/title>/.test(pg3.html) && /var title = "Connie's Treehouse"/.test(pg3.html), 'a set cave name heads the page, the title and the share sheet');
+  check(/og:image" content="https:\/\/www\.feed-the-bear\.com\/assets\/caves\/scene-forest-3d\.jpg"/.test(pg3.html), 'and the share preview follows the cave theme (forest scene for a forest cave)');
   delete docs['profiles/connieshare01'].profile.cave;
 
   // The Christmas cave comes alive (ftb-v219): the hero scene carries a
@@ -184,6 +186,7 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   docs['users/xmasUid1234567/meta/profile'] = { cave: { theme: 'christmas', decor: [], furniture: [] } };
   const pgX = await view('xmas_eats');
   check(pgX.status === 200 && /data-cave-theme="christmas"/.test(pgX.html), 'a christmas cave renders under the christmas theme');
+  check(/og:image" content="https:\/\/www\.feed-the-bear\.com\/assets\/caves\/scene-christmas-bear-3d\.jpg"/.test(pgX.html) && /twitter:image" content="https:\/\/www\.feed-the-bear\.com\/assets\/caves\/scene-christmas-bear-3d\.jpg"/.test(pgX.html), 'and its share preview is the christmas bear scene');
   check(/<video class="cave-scene-video" autoplay muted loop playsinline poster="\/assets\/caves\/scene-christmas-bear-3d\.jpg"/.test(pgX.html) && /<source src="\/assets\/caves\/scene-christmas-bear-live\.mp4" type="video\/mp4" \/>/.test(pgX.html), 'its hero carries the bear video with the still scene as its poster');
   check(/@media \(prefers-reduced-motion: reduce\) \{ \.cave-scene-video \{ display: none; \} \}/.test(pgX.html), 'reduced motion hides the video so the still shows');
   check(!/<video/.test(pg2.html) && !/scene-christmas-bear-live/.test(pg2.html), 'a cozy cave has no video at all');
