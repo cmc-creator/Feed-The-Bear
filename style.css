@@ -11151,3 +11151,569 @@ body:not(.light-mode) #restaurant-form .modal-footer .btn-ghost:hover {
   background: rgba(216,174,127,.10);
   border-color: rgba(231,192,145,.55);
 }
+
+/* ═══ Discover & Play visual pass (ftb-v232): the hub steps into the cave ═══
+   Surface 6 of the visual upgrade, same language as the v225 Home,
+   v226 Lists, v229 place page, v230 form and v231 swipe passes:
+   warm stone, wood and gold, firelight shadows, cream words. The
+   hub and the surfaces it owns - its cards and tiles, the food
+   events list, Bear Challenges, the Challenges and Daily
+   Challenge overlays, Achievements, Cuisine Bingo, the games'
+   shared entry chrome, Smart Discovery and the Nearby discovery
+   feed - trade the app's green primary and the flat slate for
+   the cave family. Earned and active wear filled gold, upcoming
+   wears hollow gold, Been There earnings read bronze, exactly
+   as the earlier surfaces set them up. Semantic colours keep
+   their meaning: open-now green and closed red on the discovery
+   feed stay. Nothing moves that did not move before and no
+   handler changes - this block only restyles, so there is no
+   new motion to gate for reduced motion. */
+
+/* ── The hub itself ────────────────────────────────────────
+   The room warms: the blue corner glow leaves, firelight takes
+   its place, and the title's gradient goes gold. */
+body:not(.light-mode) .mobile-hub {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(200,162,106,.16), transparent 55%),
+    radial-gradient(120% 80% at 0% 0%, rgba(198,114,94,.12), transparent 55%),
+    linear-gradient(180deg, #17110c, #100c09);
+}
+body:not(.light-mode) .mobile-hub-header h2 {
+  background: linear-gradient(135deg, #ffe2a3, #f0b850);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+body:not(.light-mode) .mobile-hub-sub { color: rgba(240,226,203,.66); }
+body:not(.light-mode) .mobile-hub-header .icon-btn {
+  background: rgba(216,174,127,.10);
+  border: 1px solid rgba(216,174,127,.35);
+  color: #f6ecdc;
+}
+/* Search is a warm dark inset, like the v230 form fields. */
+body:not(.light-mode) .mobile-hub-search {
+  background: rgba(18,11,6,.55);
+  border-color: rgba(216,174,127,.30);
+  color: #f6ecdc;
+  color-scheme: dark;
+}
+body:not(.light-mode) .mobile-hub-search:focus {
+  border-color: rgba(231,192,145,.75);
+  box-shadow: 0 0 0 3px rgba(240,184,80,.16);
+  outline: none;
+}
+body:not(.light-mode) .mobile-hub-search::placeholder { color: rgba(240,226,203,.38); }
+body:not(.light-mode) .mobile-hub-search-icon { color: rgba(216,174,127,.75); }
+/* The Bear Challenges door and any other secondary button in
+   the hub take the warm stone the v229 page set. */
+body:not(.light-mode) #mobile-hub-overlay .btn-secondary {
+  background: rgba(216,174,127,.10); color: #e8dcc4; border-color: rgba(216,174,127,.35);
+}
+body:not(.light-mode) #mobile-hub-overlay .btn-secondary:hover {
+  background: rgba(216,174,127,.22); color: #fff6e6; border-color: rgba(231,192,145,.60);
+}
+/* Section titles in warm cream; the folded count is a gold chip. */
+body:not(.light-mode) .hub-section-title { color: #e9dcc6; }
+body:not(.light-mode) .hub-more-count {
+  background: rgba(216,174,127,.18); color: #ffd98a;
+}
+
+/* Hub cards: the v226 card recipe. The preview stage was
+   already warm dark; its holdout colours join the family below. */
+body:not(.light-mode) .hub-card {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.34);
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
+}
+body:not(.light-mode) .hub-card:hover { border-color: rgba(231,192,145,.62); }
+body:not(.light-mode) .hub-card:active { border-color: rgba(231,192,145,.75); }
+body:not(.light-mode) .hub-card-title { color: #f6ecdc; }
+body:not(.light-mode) .hub-card-sub { color: rgba(240,226,203,.66); }
+body:not(.light-mode) .hub-card-stat { color: #ffd98a; }
+.hp-photo img { filter: saturate(1.06); }
+.hp-bars i { background: linear-gradient(#e7c48a, #b57e2e); }
+.hp-chips span:nth-child(2) { background: #e0a85a; }
+.hp-wheel i {
+  background: conic-gradient(#e7c48a 0 60deg, #c6725e 0 120deg, #f3d39b 0 180deg, #a8763e 0 240deg, #ffd98a 0 300deg, #8a5a24 0 360deg);
+}
+.hp-globe i {
+  background: radial-gradient(circle at 30% 30%, #e0aa4e, #6e4d16);
+  background-image: radial-gradient(circle 4px at 30% 40%, #ff8a7a 98%, transparent), radial-gradient(circle 4px at 62% 30%, #ffe2a3 98%, transparent),
+    radial-gradient(circle 4px at 55% 66%, #f3d39b 98%, transparent), radial-gradient(circle at 30% 30%, #e0aa4e, #6e4d16);
+}
+/* Tiles take the v225 quick tiles' wood and gold. */
+body:not(.light-mode) .hub-tile {
+  border-color: rgba(216,174,127,.35);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(200,162,106,.16), transparent 55%),
+    linear-gradient(165deg, rgba(56,38,25,.97), rgba(33,22,16,.96));
+  box-shadow: 0 10px 20px rgba(0,0,0,.30), 0 0 0 1px rgba(216,174,127,.06) inset;
+}
+body:not(.light-mode) .hub-tile:active {
+  background: linear-gradient(165deg, rgba(66,44,29,.97), rgba(40,26,18,.96));
+  border-color: rgba(231,192,145,.65);
+}
+body:not(.light-mode) .hub-tile-label { color: #f6ecdc; }
+/* A search that finds nothing gets the firelit room, not a
+   grey shrug (the v226 empty-list recipe). */
+body:not(.light-mode) .hub-empty {
+  background:
+    radial-gradient(110% 120% at 50% 0%, rgba(255,170,60,.13), transparent 62%),
+    linear-gradient(165deg, rgba(52,36,24,.96), rgba(30,20,14,.97));
+  border: 1px solid rgba(216,174,127,.35);
+  border-radius: 20px;
+  box-shadow: 0 16px 34px rgba(0,0,0,.40), 0 0 0 1px rgba(216,174,127,.06) inset;
+  color: rgba(240,226,203,.8);
+  padding: 38px 22px;
+}
+
+/* ── Food events, the hub's own list ───────────────────────
+   Contest cards take the card recipe; a saved contest earns
+   the stronger gold edge, and its near-you chip goes hollow
+   gold - a someday chip, never a recommendation. */
+body:not(.light-mode) .fe-card {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.34);
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
+}
+body:not(.light-mode) .fe-card.fe-saved {
+  border-color: rgba(231,192,145,.65);
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 18px rgba(240,184,80,.12);
+}
+body:not(.light-mode) .fe-name { color: #f6ecdc; }
+body:not(.light-mode) .fe-meta { color: rgba(240,226,203,.62); }
+body:not(.light-mode) .fe-blurb { color: rgba(240,226,203,.85); }
+body:not(.light-mode) .fe-prize { color: #ffd98a; }
+body:not(.light-mode) .fe-near {
+  background: transparent; color: #e7c48a; border-color: rgba(216,174,127,.45);
+}
+body:not(.light-mode) .fe-actions { border-left-color: rgba(216,174,127,.25); }
+body:not(.light-mode) .fe-star,
+body:not(.light-mode) .fe-share { color: #e9cf9f; }
+body:not(.light-mode) .fe-star { border-bottom-color: rgba(216,174,127,.25); }
+body:not(.light-mode) .fe-empty { color: rgba(240,226,203,.66); }
+
+/* ── Bear Challenges ───────────────────────────────────────
+   Scoped to the challenge screens (.bc-screen), so the Bear
+   Challenges module on Home - a finished surface - keeps its
+   own look; only the screens the hub opens change. */
+body:not(.light-mode) .bc-screen.modal-overlay {
+  background: linear-gradient(180deg, #17110c, #100c09);
+}
+body:not(.light-mode) .bc-screen .bc-header { border-bottom-color: rgba(216,174,127,.22); }
+body:not(.light-mode) .bc-screen .bc-header h2 { color: #f6ecdc; }
+body:not(.light-mode) .bc-screen .bc-eyebrow { color: #ffd98a; }
+body:not(.light-mode) .bc-screen .bc-muted { color: rgba(240,226,203,.66); }
+body:not(.light-mode) .bc-screen .bc-header .icon-btn {
+  background: rgba(216,174,127,.10);
+  border: 1px solid rgba(216,174,127,.35);
+  color: #f6ecdc;
+}
+body:not(.light-mode) .bc-screen .bc-card {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.34);
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
+}
+body:not(.light-mode) .bc-screen .bc-card.bc-is-saved { border-color: rgba(231,192,145,.65); }
+body:not(.light-mode) .bc-screen .bc-art {
+  background: linear-gradient(135deg, rgba(200,162,106,.28), rgba(46,30,20,.92));
+}
+body:not(.light-mode) .bc-screen .bc-card-name { color: #f6ecdc; }
+body:not(.light-mode) .bc-screen .bc-tag { color: #ffd98a; }
+body:not(.light-mode) .bc-screen .bc-card-date { color: rgba(240,226,203,.82); }
+body:not(.light-mode) .bc-screen .bc-card-prize { color: #ffd98a; }
+body:not(.light-mode) .bc-screen .bc-card-actions { border-top-color: rgba(216,174,127,.22); }
+body:not(.light-mode) .bc-screen .bc-card-actions .btn-ghost {
+  color: rgba(240,226,203,.75); border-color: rgba(216,174,127,.30);
+}
+body:not(.light-mode) .bc-screen .bc-card-actions .btn-ghost:hover {
+  color: #fff6e6; background: rgba(216,174,127,.10); border-color: rgba(231,192,145,.55);
+}
+body:not(.light-mode) .bc-screen .bc-filters label { color: #e9dcc6; }
+body:not(.light-mode) .bc-screen .bc-filters input,
+body:not(.light-mode) .bc-screen .bc-filters select {
+  background: rgba(18,11,6,.55);
+  border-color: rgba(216,174,127,.30);
+  color: #f6ecdc;
+  color-scheme: dark;
+}
+body:not(.light-mode) .bc-screen .bc-filters input:focus,
+body:not(.light-mode) .bc-screen .bc-filters select:focus {
+  border-color: rgba(231,192,145,.75);
+  box-shadow: 0 0 0 3px rgba(240,184,80,.16);
+  outline: none;
+}
+body:not(.light-mode) .bc-screen .bc-toolbar [aria-pressed="true"] {
+  background: rgba(200,162,106,.22); border-color: rgba(216,174,127,.55); color: #fff6e6;
+}
+/* The toolbar's own buttons take the warm stone too, so the
+   row does not sit blue-grey in the warm room. */
+body:not(.light-mode) .bc-screen .btn-secondary {
+  background: rgba(216,174,127,.10); color: #e8dcc4; border-color: rgba(216,174,127,.35);
+}
+body:not(.light-mode) .bc-screen .btn-secondary:hover {
+  background: rgba(216,174,127,.22); color: #fff6e6; border-color: rgba(231,192,145,.60);
+}
+body:not(.light-mode) .bc-screen .btn-ghost {
+  color: rgba(240,226,203,.75); border-color: rgba(216,174,127,.30);
+}
+body:not(.light-mode) .bc-screen .btn-ghost:hover {
+  color: #fff6e6; background: rgba(216,174,127,.10); border-color: rgba(231,192,145,.55);
+}
+body:not(.light-mode) .bc-screen .bc-empty {
+  background:
+    radial-gradient(110% 120% at 50% 0%, rgba(255,170,60,.13), transparent 62%),
+    linear-gradient(165deg, rgba(52,36,24,.96), rgba(30,20,14,.97));
+  border: 1px solid rgba(216,174,127,.35);
+  box-shadow: 0 16px 34px rgba(0,0,0,.40), 0 0 0 1px rgba(216,174,127,.06) inset;
+  color: rgba(240,226,203,.8);
+}
+body:not(.light-mode) .bc-screen .bc-empty h3 { color: #f6ecdc; }
+body:not(.light-mode) .bc-screen .bc-facts > div {
+  background: rgba(216,174,127,.07); border-color: rgba(216,174,127,.28);
+}
+body:not(.light-mode) .bc-screen .bc-facts dt { color: rgba(240,226,203,.6); }
+body:not(.light-mode) .bc-screen .bc-facts dd { color: #f3e7cf; }
+body:not(.light-mode) .bc-screen .bc-notice {
+  border-color: rgba(216,174,127,.55); background: rgba(200,162,106,.08);
+}
+body:not(.light-mode) .bc-screen .bc-disclaimer { color: rgba(240,226,203,.55); }
+.bc-screen :focus-visible { outline-color: #f0b850; }
+
+/* ── Challenges and Daily Challenge ────────────────────────
+   Progress fills with gold; the active tab is filled gold,
+   the rest hollow stone. A finished challenge earns the gold
+   edge (its base green border was the holdout). */
+body:not(.light-mode) #challenges-overlay .modal-card {
+  background: linear-gradient(180deg, rgba(34,23,15,.99), rgba(22,15,10,.99));
+  border-color: rgba(216,174,127,.30);
+  box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(216,174,127,.08) inset;
+}
+body:not(.light-mode) #challenges-overlay .challenges-tabs { background: rgba(18,11,6,.45); }
+body:not(.light-mode) #challenges-overlay .chal-tab { color: rgba(240,226,203,.66); }
+#challenges-overlay .chal-tab.active {
+  background: linear-gradient(135deg, #ffe2a3, #f0b850);
+  color: #2a1a05;
+  box-shadow: 0 4px 14px rgba(240,184,80,.30);
+}
+body:not(.light-mode) #challenges-overlay .challenge-item {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.34);
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
+}
+body:not(.light-mode) #challenges-overlay .challenge-item.challenge-complete {
+  border-color: rgba(231,192,145,.65);
+}
+body:not(.light-mode) #challenges-overlay .challenge-item-name { color: #f6ecdc; }
+body:not(.light-mode) #challenges-overlay .challenge-item-deadline { color: rgba(240,226,203,.55); }
+body:not(.light-mode) #challenges-overlay .challenge-progress-track { background: rgba(18,11,6,.55); }
+#challenges-overlay .challenge-progress-fill { background: linear-gradient(90deg, #e7c48a, #f0b850); }
+body:not(.light-mode) #challenges-overlay .challenge-progress-label { color: rgba(240,226,203,.62); }
+body:not(.light-mode) #challenges-overlay .challenges-empty { color: rgba(240,226,203,.66); }
+body:not(.light-mode) #challenges-overlay .challenges-empty a { color: #ffd98a; }
+body:not(.light-mode) #challenges-overlay .form-input,
+body:not(.light-mode) #challenges-overlay .form-select {
+  background: rgba(18,11,6,.55);
+  border-color: rgba(216,174,127,.30);
+  color: #f6ecdc;
+  color-scheme: dark;
+}
+body:not(.light-mode) #challenges-overlay .form-input:focus,
+body:not(.light-mode) #challenges-overlay .form-select:focus {
+  border-color: rgba(231,192,145,.75);
+  box-shadow: 0 0 0 3px rgba(240,184,80,.16);
+  outline: none;
+}
+/* Daily Challenge: the streak and XP counts go gold, today's
+   card takes the card recipe, and done-for-today reads as
+   earned gold instead of green. */
+body:not(.light-mode) #dailychallenge-overlay .modal-card {
+  background: linear-gradient(180deg, rgba(34,23,15,.99), rgba(22,15,10,.99));
+  border-color: rgba(216,174,127,.30);
+  box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(216,174,127,.08) inset;
+}
+body:not(.light-mode) .dc-streak-badge,
+body:not(.light-mode) .dc-xp-badge {
+  background: rgba(216,174,127,.08); border-color: rgba(216,174,127,.32);
+}
+body:not(.light-mode) .dc-streak-count,
+body:not(.light-mode) .dc-xp-count { color: #ffd98a; }
+body:not(.light-mode) .dc-streak-label,
+body:not(.light-mode) .dc-xp-label { color: rgba(240,226,203,.6); }
+body:not(.light-mode) .dc-challenge-card {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.42);
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
+}
+body:not(.light-mode) .dc-challenge-text { color: #f6ecdc; }
+body:not(.light-mode) .dc-challenge-desc { color: rgba(240,226,203,.7); }
+body:not(.light-mode) .dc-completed-banner {
+  color: #ffd98a; background: rgba(240,184,80,.12); border-color: rgba(231,192,145,.6);
+}
+body:not(.light-mode) .dc-history-title { color: rgba(240,226,203,.66); }
+body:not(.light-mode) .dc-history-item { background: rgba(216,174,127,.08); color: rgba(240,226,203,.85); }
+body:not(.light-mode) .dc-history-done { color: #ffd98a; }
+body:not(.light-mode) .dc-history-skip { color: rgba(240,226,203,.55); }
+
+/* ── Achievements ──────────────────────────────────────────
+   Unlocked badges are earned: filled gold with a soft glow.
+   Locked ones wait in hollow stone. */
+body:not(.light-mode) #achievements-overlay .ach-card {
+  background: linear-gradient(180deg, rgba(34,23,15,.99), rgba(22,15,10,.99));
+  border-color: rgba(216,174,127,.30);
+  box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(216,174,127,.08) inset;
+}
+body:not(.light-mode) .ach-xp-bar-wrap {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.30);
+}
+body:not(.light-mode) .ach-level-label { color: #ffd98a; }
+body:not(.light-mode) .ach-xp-track { background: rgba(18,11,6,.55); }
+.ach-xp-fill { background: linear-gradient(90deg, #e7c48a, #f0b850); }
+body:not(.light-mode) .ach-xp-label { color: rgba(240,226,203,.62); }
+body:not(.light-mode) .ach-badge {
+  background: rgba(216,174,127,.06); border-color: rgba(216,174,127,.22);
+}
+body:not(.light-mode) .ach-badge-name { color: rgba(240,226,203,.85); }
+body:not(.light-mode) .ach-badge-desc { color: rgba(240,226,203,.55); }
+body:not(.light-mode) .ach-badge.unlocked {
+  background: linear-gradient(160deg, rgba(200,162,106,.30), rgba(200,162,106,.10));
+  border-color: rgba(231,192,145,.7);
+  box-shadow: 0 8px 20px rgba(240,184,80,.14), inset 0 1px 0 rgba(255,255,255,.14);
+}
+body:not(.light-mode) .ach-badge.unlocked .ach-badge-name { color: #ffd98a; }
+
+/* ── Cuisine Bingo ─────────────────────────────────────────
+   A stamped square is earned gold; the winning line burns
+   brighter gold (its green was the holdout); the free square
+   sits in bronze. Filled cells warm in both modes - they sit
+   on the card like badges sit on photos. */
+body:not(.light-mode) #bingo-overlay .bingo-card {
+  background: linear-gradient(180deg, rgba(34,23,15,.99), rgba(22,15,10,.99));
+  border-color: rgba(216,174,127,.30);
+  box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(216,174,127,.08) inset;
+}
+body:not(.light-mode) .bingo-sub,
+body:not(.light-mode) .bingo-progress { color: rgba(240,226,203,.7); }
+body:not(.light-mode) .bingo-cell {
+  background: rgba(216,174,127,.07); border-color: rgba(216,174,127,.35); color: rgba(240,226,203,.85);
+}
+#bingo-overlay .bingo-cell.filled {
+  background: linear-gradient(145deg, #f0b850, #dda24f);
+  border-color: #fff3d6; color: #2a1a05;
+}
+#bingo-overlay .bingo-cell.bingo-line {
+  background: linear-gradient(135deg, #ffd98a, #f5a623);
+  border-color: #fff3d6; color: #2a1a05;
+  box-shadow: 0 0 14px rgba(240,184,80,.55);
+}
+body:not(.light-mode) .bingo-cell.free {
+  background: rgba(122,79,32,.30); color: #e7c48a;
+}
+body:not(.light-mode) .bingo-winner-banner {
+  color: #ffd98a; background: rgba(240,184,80,.12); border-color: rgba(231,192,145,.6);
+}
+
+/* ── Games entry chrome ────────────────────────────────────
+   Only the shared shell the four games open in: the card, the
+   HUD strip and the game-over panel. The playfields themselves
+   (the match grid, the food-fight holes, the burger bar) are
+   the games' own worlds and keep their own look. */
+body:not(.light-mode) #game-overlay .game-card {
+  background: linear-gradient(180deg, rgba(34,23,15,.99), rgba(22,15,10,.99));
+  border-color: rgba(216,174,127,.30);
+  box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(216,174,127,.08) inset;
+}
+body:not(.light-mode) .game-hud {
+  background: rgba(216,174,127,.07);
+  border: 1px solid rgba(216,174,127,.25);
+  border-radius: 12px;
+  padding: 8px 12px;
+  color: rgba(240,226,203,.66);
+}
+body:not(.light-mode) .game-hud b { color: #f6ecdc; }
+body:not(.light-mode) .game-hint { color: rgba(240,226,203,.7); }
+body:not(.light-mode) .game-over {
+  background:
+    radial-gradient(110% 120% at 50% 0%, rgba(255,170,60,.13), transparent 62%),
+    linear-gradient(165deg, rgba(52,36,24,.96), rgba(30,20,14,.97));
+  border-color: rgba(216,174,127,.45);
+  box-shadow: 0 16px 34px rgba(0,0,0,.40), 0 0 0 1px rgba(216,174,127,.06) inset;
+}
+body:not(.light-mode) .game-over-big { color: #f6ecdc; }
+body:not(.light-mode) .game-over p { color: rgba(240,226,203,.75); }
+
+/* ── Smart Discovery ───────────────────────────────────────
+   Result rows take the card recipe; the match line - the
+   closest thing to a recommendation here - goes gold, and it
+   still only ever ranks places by her taste, as it did. */
+body:not(.light-mode) #discover-overlay .modal-card {
+  background: linear-gradient(180deg, rgba(34,23,15,.99), rgba(22,15,10,.99));
+  border-color: rgba(216,174,127,.30);
+  box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(216,174,127,.08) inset;
+}
+body:not(.light-mode) .discover-subtitle { color: rgba(240,226,203,.66); }
+body:not(.light-mode) #discover-overlay .form-select {
+  background: rgba(18,11,6,.55);
+  border-color: rgba(216,174,127,.30);
+  color: #f6ecdc;
+  color-scheme: dark;
+}
+body:not(.light-mode) #discover-overlay .btn-orange {
+  background: linear-gradient(135deg, #f0b850, #dda24f); color: #2a1a05;
+}
+body:not(.light-mode) #discover-overlay .btn-orange:hover {
+  background: linear-gradient(135deg, #ffc766, #e8a93a);
+}
+body:not(.light-mode) .discover-item {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.34);
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
+}
+body:not(.light-mode) .discover-item-name { color: #f6ecdc; }
+body:not(.light-mode) .discover-item-meta { color: rgba(240,226,203,.62); }
+body:not(.light-mode) .discover-item-match { color: #ffd98a; }
+body:not(.light-mode) .discover-empty,
+body:not(.light-mode) .discover-loading {
+  background:
+    radial-gradient(110% 120% at 50% 0%, rgba(255,170,60,.13), transparent 62%),
+    linear-gradient(165deg, rgba(52,36,24,.96), rgba(30,20,14,.97));
+  border: 1px solid rgba(216,174,127,.35);
+  border-radius: 20px;
+  box-shadow: 0 16px 34px rgba(0,0,0,.40), 0 0 0 1px rgba(216,174,127,.06) inset;
+  color: rgba(240,226,203,.8);
+}
+
+/* ── Nearby discovery feed ─────────────────────────────────
+   Cards take the v226 recipe with the cuisine tile gone
+   firelit stone; Save wears the full gold gradient and a
+   saved spot earns the bronze mark. Open-now green and
+   closed red keep their meaning. */
+body:not(.light-mode) .disc-fullscreen { background: linear-gradient(180deg, #17110c, #100c09); }
+body:not(.light-mode) .disc-header {
+  background: linear-gradient(180deg, rgba(45,30,20,.88), rgba(25,17,12,.94));
+  border-bottom: 1px solid rgba(216,174,127,.25);
+}
+body:not(.light-mode) .disc-title { color: #f6ecdc; }
+body:not(.light-mode) .disc-location-label { color: rgba(240,226,203,.62); }
+body:not(.light-mode) .disc-back-btn {
+  background: rgba(216,174,127,.10); border: 1px solid rgba(216,174,127,.35); color: #f6ecdc;
+}
+body:not(.light-mode) .disc-back-btn:hover { background: rgba(216,174,127,.22); }
+body:not(.light-mode) .disc-search-input {
+  background: rgba(18,11,6,.55);
+  border-color: rgba(216,174,127,.30);
+  color: #f6ecdc;
+  color-scheme: dark;
+}
+body:not(.light-mode) .disc-search-input:focus {
+  border-color: rgba(231,192,145,.75);
+  box-shadow: 0 0 0 3px rgba(240,184,80,.16);
+  outline: none;
+}
+body:not(.light-mode) .disc-search-input::placeholder { color: rgba(240,226,203,.38); }
+body:not(.light-mode) .disc-search-icon { color: rgba(216,174,127,.75); }
+body:not(.light-mode) .disc-radius-select,
+body:not(.light-mode) .disc-sort-select {
+  background: rgba(18,11,6,.55);
+  border-color: rgba(216,174,127,.30);
+  color: #f6ecdc;
+  color-scheme: dark;
+}
+body:not(.light-mode) .disc-refresh-btn {
+  background: rgba(216,174,127,.10); border-color: rgba(216,174,127,.35); color: #e8dcc4;
+}
+body:not(.light-mode) .disc-refresh-btn:hover {
+  background: rgba(200,162,106,.28); color: #fff6e6; border-color: rgba(231,192,145,.6);
+}
+body:not(.light-mode) .disc-chip {
+  background: rgba(216,174,127,.08); border-color: rgba(216,174,127,.32); color: rgba(240,226,203,.8);
+}
+body:not(.light-mode) .disc-chip:hover { background: rgba(216,174,127,.18); color: #fff6e6; }
+#nearby-overlay .disc-chip.active {
+  background: linear-gradient(135deg, #ffe2a3, #f0b850);
+  border-color: #fff3d6; color: #2a1a05;
+  box-shadow: 0 4px 14px rgba(240,184,80,.30);
+}
+body:not(.light-mode) .disc-chip-count { background: rgba(216,174,127,.18); color: #ffd98a; }
+body:not(.light-mode) .disc-result-meta { color: rgba(240,226,203,.6); }
+body:not(.light-mode) .disc-card {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.34);
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
+}
+body:not(.light-mode) .disc-card:hover { border-color: rgba(231,192,145,.62); }
+.disc-card-thumb {
+  background:
+    radial-gradient(85% 90% at 50% 26%, rgba(255,170,60,.17), transparent 68%),
+    radial-gradient(circle at 50% 40%, #57381f, #211409 78%);
+  color: #f0e2cb;
+  box-shadow: inset 0 0 0 1px rgba(216,174,127,.22), inset 0 -14px 22px rgba(0,0,0,.35);
+}
+body:not(.light-mode) .disc-card-name { color: #f6ecdc; }
+body:not(.light-mode) .disc-card-meta { color: rgba(240,226,203,.7); }
+body:not(.light-mode) .disc-card-dist { color: rgba(240,226,203,.62); }
+body:not(.light-mode) .disc-card-addr { color: rgba(240,226,203,.55); }
+body:not(.light-mode) .disc-meta-dot { color: rgba(216,174,127,.6); }
+body:not(.light-mode) .disc-tag-match { background: rgba(200,162,106,.18); color: #ffd98a; }
+body:not(.light-mode) .disc-tag-saved { background: rgba(122,79,32,.30); color: #e7c48a; }
+body:not(.light-mode) .disc-saved-mark { background: rgba(122,79,32,.35); color: #ffd98a; }
+.disc-save-btn {
+  background: linear-gradient(135deg, #ffe2a3, #f0b850); color: #2a1a05;
+  box-shadow: 0 6px 16px rgba(240,184,80,.25);
+}
+.disc-save-btn:hover { background: linear-gradient(135deg, #ffc766, #e8a93a); }
+body:not(.light-mode) .disc-load-more-btn {
+  background: rgba(216,174,127,.06); border-color: rgba(216,174,127,.4); color: #e9dcc6;
+}
+body:not(.light-mode) .disc-load-more-btn:hover {
+  background: rgba(216,174,127,.14); border-color: rgba(231,192,145,.65); color: #fff6e6;
+}
+.disc-spinner { border-top-color: #f0b850; }
+body:not(.light-mode) .disc-loading { color: rgba(240,226,203,.75); }
+body:not(.light-mode) .disc-empty-title { color: #f6ecdc; }
+body:not(.light-mode) .disc-empty-sub { color: rgba(240,226,203,.66); }
+body:not(.light-mode) .disc-empty-icon {
+  width: 84px; height: 84px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,170,60,.24), rgba(255,170,60,.05) 72%);
+  border: 1px solid rgba(216,174,127,.32);
+  box-shadow: 0 0 32px rgba(240,184,80,.18), inset 0 0 18px rgba(255,170,60,.12);
+}
+
+/* ── The desktop door ──────────────────────────────────────
+   The launcher and its dropdown are the hub's front door on
+   desktop; they take the same gold. */
+.play-hub-btn {
+  background: linear-gradient(135deg, rgba(200,162,106,.22), rgba(198,114,94,.14));
+  border-color: rgba(216,174,127,.45);
+}
+.play-hub-btn:hover {
+  border-color: rgba(231,192,145,.65);
+  box-shadow: 0 6px 18px rgba(240,184,80,.22);
+}
+body:not(.light-mode) .play-hub-btn { color: #ffd98a; }
+body:not(.light-mode) .more-menu {
+  background: linear-gradient(180deg, rgba(34,23,15,.99), rgba(22,15,10,.99));
+  border: 1px solid rgba(216,174,127,.30);
+  box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(216,174,127,.08) inset;
+}
+body:not(.light-mode) .more-menu-section { color: #e7c48a; }
+body:not(.light-mode) .more-menu-item { color: rgba(240,226,203,.88); }
+body:not(.light-mode) .more-menu-item:hover { background: rgba(216,174,127,.12); color: #fff6e6; }
