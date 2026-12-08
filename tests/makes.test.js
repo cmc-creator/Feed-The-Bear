@@ -132,7 +132,48 @@ const TINY_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAA
     'delete in the showcase removes the make everywhere');
   await p.evaluate(() => closeMakesShowcase());
 
-  // ── 7. Delete from the cave grid too ──
+  // ── 7. Sharing: one tap on the make, name and link in the payload ──
+  await p.evaluate(() => openMakesShowcase());
+  await p.waitForFunction(() => document.querySelector('#makes-feed .make-card'));
+  check(await p.evaluate(() => {
+    const feed = [...document.querySelectorAll('#makes-feed .make-card')].find(el => el.textContent.includes('Pancake Stack'));
+    const grid = [...document.querySelectorAll('#makes-grid .make-card')].find(el => el.textContent.includes('Pancake Stack'));
+    return !!feed?.querySelector('[data-make-share]') && !!grid?.querySelector('[data-make-share]');
+  }), 'every make has a Share action, in the showcase and in the cave grid');
+  check(await p.evaluate(() => {
+    const m = getMakes()[0];
+    const payload = makeSharePayload(m, 'https://feed-the-bear.com/@tester');
+    return payload.text.includes('Pancake Stack') && payload.text.includes('would make it again')
+      && payload.url === 'https://feed-the-bear.com/@tester';
+  }), 'the share payload is built from the dish name and the cave link');
+  const direct = await p.evaluate(async () => {
+    const keep = window.StoryCard;
+    window.StoryCard = undefined;
+    let got = null;
+    navigator.share = d => { got = d; return Promise.resolve(); };
+    await shareMake(getMakes()[0].id);
+    window.StoryCard = keep;
+    return got;
+  });
+  check(!!direct && direct.text.includes('Pancake Stack') && /feed-the-bear\.com/.test(direct.url || ''),
+    'with no card maker, one tap shares the dish name and a Feed the Bear link');
+  await p.evaluate(async () => { await shareMake(getMakes()[0].id); });
+  await p.waitForFunction(() => {
+    const o = document.getElementById('story-card-overlay');
+    return !!o && !o.classList.contains('hidden');
+  }, null, { timeout: 15000 }).catch(() => {});
+  check(await p.evaluate(() => {
+    const v = document.querySelector('.story-caption-text')?.value || '';
+    return v.includes('Pancake Stack') && v.includes('feed-the-bear.com');
+  }), 'the branded share card opens with the dish name and the link in its caption');
+  await p.evaluate(() => window.StoryCard.close());
+  await p.evaluate(() => closeMakesShowcase());
+  check(await p.evaluate(() => {
+    const picks = buildProfileData().picks.map(x => x.n);
+    return !picks.includes('Pancake Stack') && state.restaurants.length === 1;
+  }), 'sharing never leaks a make into restaurant picks');
+
+  // ── 8. Delete from the cave grid too ──
   await p.evaluate(() => {
     const card = [...document.querySelectorAll('#makes-grid .make-card')].find(el => el.textContent.includes('Pancake Stack'));
     card.querySelector('[data-make-delete]').click();

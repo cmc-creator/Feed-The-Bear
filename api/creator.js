@@ -6,7 +6,7 @@
    publicPage) gets a page anyone can open, no account needed: their top
    spots and what to order. Made for a TikTok or Instagram bio.
    One button: join free, follow them, and add their spots. It carries
-   ?ref=<their uid> (the friend's 14-day trial, and a free month for the
+   ?ref=<their uid> (the friend's 30-day trial, and a free month for the
    creator when that friend pays: _referral.js) and ?src=<handle> (counted
    as a join on their page: handle.js pageJoined).
    Off, or no such username: a plain "not found" page (never says which).
@@ -79,6 +79,27 @@ function normalizeCave (raw) {
   const flist = Array.isArray(src.furniture) ? src.furniture : (Array.isArray(src.f) ? src.f : []);
   const furniture = [...new Set(flist.map(x => String(x)).filter(id => CAVE_FURNITURE_PHOTOS[id]))].slice(0, 3);
   return { theme, decor, furniture };
+}
+
+// I Made This: the owner's home cooking, synced on their profile doc
+// (users/{uid}/meta/profile, the `makes` field) by the app. Shown only
+// on this public page, in its own section, clearly home cooking - a
+// make is not a restaurant spot and never joins the picks above.
+// Photos follow the header photo's rule: a small data URL or nothing
+// (dish photos are never hosted, so there is no https form to allow).
+function cleanMakes (raw) {
+  const photo = v => {
+    const p = String(v || '');
+    if (/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p) && p.length <= 500000) return p;
+    return '';
+  };
+  return (Array.isArray(raw) ? raw : []).slice(0, 12).map(m => ({
+    n: str(m?.name, 80),
+    again: !!m?.again,
+    notes: str(m?.notes, 300),
+    link: /^https:\/\//i.test(httpUrl(m?.link)) ? httpUrl(m.link) : '',
+    p: photo(m?.photo),
+  })).filter(m => m.n);
 }
 
 // The same shape the app's profile links use (friends.js sanitizeFriendData).
@@ -288,6 +309,12 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
     .cave-gift-chip img { width: 28px; height: 28px; object-fit: cover; border-radius: 8px; }
     .cave-gift-chip:disabled { opacity: .55; cursor: default; }
     .cave-gift-note { color: var(--dim); font-size: .82rem; margin-top: 8px; }
+    .makes { margin-top: 26px; }
+    .makes h2 { font-size: 1.25rem; margin: 0 0 2px; }
+    .makes-sub { color: var(--dim); font-size: .88rem; margin: 0 0 12px; }
+    .make-again { display: inline-block; background: var(--gold); color: #1b130b; font-weight: 800; font-size: .72rem; border-radius: 999px; padding: 2px 9px; margin-left: 6px; vertical-align: 2px; }
+    .make-notes { font-size: .84rem; margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .make-link { font-size: .84rem; font-weight: 700; color: var(--gold); }
     .spots { display: grid; gap: 10px; }
     .spot { display: flex; gap: 12px; align-items: center; background: var(--card); border-radius: 14px; padding: 12px; }
     .ph { width: 56px; height: 56px; flex-shrink: 0; border-radius: 10px; background: rgba(255,255,255,.06); display: grid; place-items: center; font-size: 1.6rem; overflow: hidden; }
@@ -560,6 +587,25 @@ document.addEventListener('DOMContentLoaded', function () {
         </div>`).join('')
       : `<div class="empty">${esc(name)} is just getting started. Follow along and their spots show up as they add them.</div>`;
 
+    // Home cooking rides on the saved profile (the merge-written
+    // source of truth), never on the live profile, so a stale publish
+    // can neither leak it into friend data nor wipe it from the page.
+    const makes = cleanMakes(saved.makes);
+    const makesSection = makes.length ? `
+  <section class="makes">
+    <h2>I Made This</h2>
+    <p class="makes-sub">Home cooking from ${esc(name)}'s own kitchen. Made at home, not a restaurant.</p>
+    <div class="spots">${makes.map(m => `<div class="spot">
+          <div class="ph">${m.p ? `<img src="${esc(m.p)}" alt="" loading="lazy" />` : '🍳'}</div>
+          <div class="body">
+            <div class="name">${esc(m.n)}${m.again ? '<span class="make-again">Would make again</span>' : ''}</div>
+            <div class="meta">Made at home</div>
+            ${m.notes ? `<div class="make-notes">${esc(m.notes)}</div>` : ''}
+            ${m.link ? `<a class="make-link" href="${esc(m.link)}" target="_blank" rel="noopener">Recipe link</a>` : ''}
+          </div>
+        </div>`).join('')}</div>
+  </section>` : '';
+
     const description = picks.length
       ? `${picks.length} spots${orders ? ` and ${orders} go-to orders` : ''} from ${name}. Save them to your own list on Feed The Bear, free.`
       : `Follow ${name} on Feed The Bear to see where they eat and what they order.`;
@@ -582,11 +628,12 @@ document.addEventListener('DOMContentLoaded', function () {
   ${voteBox}
   ${giftBox}
   <section class="spots">${spots}</section>
+  ${makesSection}
   <a class="home" href="/">What is Feed The Bear?</a>
 </main>
 <div class="cta">
   <a href="${esc(join)}">Follow ${esc(name)} &amp; save these spots</a>
-  <small>Free · You also get 14 days of Grizzly free</small>
+  <small>Free · You also get 30 days of Grizzly free</small>
 </div>
 <script>
 // You can't follow your own cave: hide the follow CTA when the viewer

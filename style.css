@@ -2328,7 +2328,7 @@ body.celebrate-glow::before {
 .make-again-badge { font-size: .7rem; font-weight: 700; background: var(--primary); color: #1b130b; border-radius: 999px; padding: 2px 8px; }
 .make-card-notes { font-size: .82rem; line-height: 1.45; margin: 2px 0; white-space: pre-wrap; }
 .make-card-link { font-size: .82rem; font-weight: 700; }
-.make-delete-btn { margin-top: 4px; }
+.make-card-actions { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
 .makes-empty { font-size: .85rem; color: var(--text-dim); margin: 10px 0 4px; line-height: 1.45; }
 .makes-hint { font-size: .85rem; color: var(--text-dim); line-height: 1.45; margin: 4px 0 10px; }
 .makes-card { max-width: 560px; }

@@ -103,20 +103,26 @@ function makeCardHtml (m, { feed = false } = {}) {
       <b class="make-card-name">${escHtml(m.name)}</b>
       <span class="make-card-date">${escHtml(when)}</span>
       ${badge}${notes}${link}
-      <button type="button" class="btn-sm btn-secondary make-delete-btn" data-make-delete="${escHtml(m.id)}">Delete</button>
+      <div class="make-card-actions">
+        <button type="button" class="btn-sm btn-primary make-share-btn" data-make-share="${escHtml(m.id)}">Share</button>
+        <button type="button" class="btn-sm btn-secondary make-delete-btn" data-make-delete="${escHtml(m.id)}">Delete</button>
+      </div>
     </div>
   </article>`;
 }
 
 function renderMakes () {
   const makes = getMakes();
+  const onCardClick = e => {
+    const s = e.target.closest('[data-make-share]');
+    if (s) { shareMake(s.dataset.makeShare); return; }
+    const b = e.target.closest('[data-make-delete]');
+    if (b) deleteMake(b.dataset.makeDelete);
+  };
   const grid = document.getElementById('makes-grid');
   if (grid) {
     grid.innerHTML = makes.slice(0, 6).map(m => makeCardHtml(m)).join('');
-    grid.onclick = e => {
-      const b = e.target.closest('[data-make-delete]');
-      if (b) deleteMake(b.dataset.makeDelete);
-    };
+    grid.onclick = onCardClick;
   }
   const empty = document.getElementById('makes-empty');
   if (empty) empty.classList.toggle('hidden', makes.length > 0);
@@ -128,10 +134,7 @@ function renderMakes () {
   const feed = document.getElementById('makes-feed');
   if (feed && !document.getElementById('makes-overlay')?.classList.contains('hidden')) {
     feed.innerHTML = makes.map(m => makeCardHtml(m, { feed: true })).join('');
-    feed.onclick = e => {
-      const b = e.target.closest('[data-make-delete]');
-      if (b) deleteMake(b.dataset.makeDelete);
-    };
+    feed.onclick = onCardClick;
     const feedEmpty = document.getElementById('makes-feed-empty');
     if (feedEmpty) feedEmpty.classList.toggle('hidden', makes.length > 0);
   }
@@ -145,6 +148,71 @@ function openMakesShowcase () {
 function closeMakesShowcase () {
   document.getElementById('makes-overlay')?.classList.add('hidden');
   if (typeof maybeHideOverlay === 'function') maybeHideOverlay();
+}
+
+/* ── Sharing: one tap on the make, always the user's tap ──
+   The branded route is the same story-card maker a spot's
+   Your Order card uses: the dish photo, the dish name, and
+   Feed the Bear branding on one card, shared as an image file
+   through the share sheet. Without the card maker, the share
+   sheet gets the text and the link directly. The link is your
+   public cave page when it is public, and the app's home page
+   otherwise, so every share lands somewhere real. Nothing here
+   ever fires on its own: no prompts, no offers, just the button. */
+function makeShareText (m) {
+  return `I made ${m.name} at home${m.again ? ', and I would make it again' : ''}. See it in my cave on Feed the Bear.`;
+}
+
+async function makeShareUrl () {
+  let link = 'feed-the-bear.com';
+  try {
+    if (typeof myShareLink === 'function') {
+      link = await Promise.race([
+        myShareLink(),
+        new Promise(r => setTimeout(() => r(link), 2000)),
+      ]) || link;
+    }
+  } catch { /* offline: the app link still lands somewhere real */ }
+  return `https://${link}`;
+}
+
+function makeSharePayload (m, url) {
+  return { title: 'Feed the Bear', text: makeShareText(m), url };
+}
+
+async function shareMake (id) {
+  const m = getMakes().find(x => x.id === id);
+  if (!m) return null;
+  const payload = makeSharePayload(m, await makeShareUrl());
+  try { window.trackProductEvent?.('make_shared', {}); } catch { /* optional */ }
+  if (window.StoryCard?.openStory) {
+    try {
+      await window.StoryCard.openStory({
+        kind: 'make',
+        kicker: 'I made this',
+        title: m.name,
+        sub: m.again ? 'Would make again' : 'Home cooking',
+        photo: m.photo || '',
+        media: m.photo ? [{ photo: m.photo }] : [],
+        sections: m.notes ? [{ label: 'From my kitchen', items: [m.notes.split('\n')[0].slice(0, 90)], tone: 'soft' }] : [],
+        footer: 'Home cooking, from my cave',
+      }, `${payload.text} ${payload.url}`, `${m.name}-i-made-this`);
+      return payload;
+    } catch (err) {
+      console.warn('[FTB] Make card failed, sharing the link instead:', err);
+    }
+  }
+  try {
+    if (navigator.share) { await navigator.share(payload); return payload; }
+    throw new Error('no share sheet');
+  } catch (err) {
+    if (err?.name === 'AbortError') return payload;
+    try {
+      await navigator.clipboard.writeText(`${payload.text} ${payload.url}`);
+      if (typeof showToast === 'function') showToast('Link copied', 'Paste it to a friend.', 'success');
+    } catch { /* nothing more to offer */ }
+  }
+  return payload;
 }
 
 /* ── Add form: photo, name, would-make-again, recipe ── */
@@ -235,3 +303,7 @@ window.closeMakesShowcase = closeMakesShowcase;
 window.openMakeForm = openMakeForm;
 window.closeMakeForm = closeMakeForm;
 window.saveMakeForm = saveMakeForm;
+window.shareMake = shareMake;
+window.makeShareText = makeShareText;
+window.makeShareUrl = makeShareUrl;
+window.makeSharePayload = makeSharePayload;

@@ -58,6 +58,23 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   r = await call('connieUid12345', { query: { mine: '1' } });
   check(r.data.public === true && r.data.views === 2, `she sees her visits (${r.data.views})`);
 
+  // I Made This rides on her saved profile (meta/profile): home cooking
+  // on the public page in its own section, escaped like everything else,
+  // and never inside the join payload a new member's app receives.
+  docs['users/connieUid12345/meta/profile'] = { makes: [
+    { name: 'Sunday Lasagna', again: true, notes: 'Three cheeses <b>rule</b>', link: 'https://example.com/lasagna', photo: 'javascript:alert(1)' },
+    { name: '<script>y</script>', again: false, link: 'http://insecure.example/x' },
+  ] };
+  const pg2 = await view('connie_eats');
+  check(pg2.status === 200 && /<h2>I Made This<\/h2>/.test(pg2.html) && /Sunday Lasagna/.test(pg2.html) && /Would make again/.test(pg2.html), 'her public page shows her makes in their own section');
+  check(/Made at home, not a restaurant/.test(pg2.html), 'the makes are labeled home cooking, apart from her restaurant spots');
+  check(/Three cheeses &lt;b&gt;rule&lt;\/b&gt;/.test(pg2.html) && !/<script>y/.test(pg2.html) && /&lt;script&gt;y/.test(pg2.html), 'make names and notes are escaped');
+  check(!/javascript:/.test(pg2.html) && !/insecure\.example/.test(pg2.html), 'unsafe make photos and non-https recipe links are dropped');
+  check(/href="https:\/\/example\.com\/lasagna"/.test(pg2.html), 'a safe recipe link is shown');
+  const join2 = (pg2.html.match(/href="(\/app\.html\?[^"]+)"/) || [])[1] || '';
+  const data2 = JSON.parse(Buffer.from(join2.split('#profile=')[1], 'base64').toString('utf8'));
+  check(!('makes' in data2) && !JSON.stringify(data2).includes('Sunday Lasagna'), 'makes never ride the join payload or the friend data');
+
   // Sam joins from her page: counted once.
   r = await call('samUid1234567', { method: 'POST', body: { action: 'pageJoined', handle: 'connie_eats' } });
   check(r.data.ok === true, 'a new member who came from her page is counted');
