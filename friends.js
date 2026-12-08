@@ -2090,6 +2090,7 @@ function openFriendSpots (data, { invited = false } = {}) {
       ? `<div class="guest-empty">${escHtml(who)} is just getting started. As they save spots, they'll show up on your home screen under Friends' Feed, ready to add to your list.</div>`
       : items.map((p, i) => {
         const have = onMyList(p.n);
+        const mine = have ? (state.restaurants || []).find(r => spotKey(r.name) === spotKey(p.n) && isAvailableSpot(r)) : null;
         const photo = safeUrl(p.p || '');
         return `<div class="guest-item">
           <div class="guest-item-photo">${/^https?:/i.test(photo) ? `<img src="${escHtml(photo)}" alt="" />` : (cuisineEmoji(p.c) || '🍽️')}</div>
@@ -2099,7 +2100,7 @@ function openFriendSpots (data, { invited = false } = {}) {
             ${p.g.length ? `<div class="guest-item-order">Get: ${p.g.map(escHtml).join(', ')}</div>` : ''}
           </div>
           ${have
-            ? '<span class="guest-have">✓ On your list</span>'
+            ? `<span class="guest-have-col"><span class="guest-have">✓ On your list</span>${mine ? `<button type="button" class="btn-sm btn-primary guest-plan" data-id="${escHtml(mine.id)}" aria-label="Plan a meal at ${escHtml(p.n)}">Plan a meal</button>` : ''}</span>`
             : friendSaveChoice('guest-add', i)}
         </div>`;
       }).join('');
@@ -2109,6 +2110,18 @@ function openFriendSpots (data, { invited = false } = {}) {
         renderAll();
         draw();
       }
+    }));
+    // A spot on your list - just saved from this sheet, or already yours -
+    // can become a food date without leaving the flow: close the sheet,
+    // then open the planner with that spot picked. When this host is one
+    // of your friends, they are picked as the guest too; otherwise the
+    // planner's friend picker stays as it is.
+    list.querySelectorAll('.guest-plan').forEach(b => b.addEventListener('click', () => {
+      const r = (state.restaurants || []).find(x => x.id === b.dataset.id);
+      if (!r) return;
+      const hostKey = getFriends().find(f => f.key === friendKey(data))?.key || '';
+      document.getElementById('guest-profile-close').click();
+      openFoodiePlan(r.id, hostKey);
     }));
     const followBtn = document.getElementById('guest-profile-follow');
     followBtn.classList.toggle('hidden', following);

@@ -60,6 +60,66 @@ const ME = [{ id: 'm1', name: 'Tacos Chiwas', cuisine: 'Mexican', status: 'want-
   await closeAllDialogs(me);
   await me.context().close();
 
+  // ── Plan a meal from the sheet: a spot you save (or already have) offers
+  // the food date planner with that spot picked, and the host picked as
+  // your guest when you follow them ──
+  const plan = await newPage(browser, { seed: ME });
+  await plan.route(/overpass|nominatim|place-info|open-meteo/, r => r.abort());
+  await plan.goto(`${BASE}/app.html`);
+  await plan.waitForTimeout(1500);
+  await plan.evaluate(c => { saveFriends([{ key: `id:${c.id}`, name: c.u, data: c, savedAt: Date.now() }]); openFriendSpots(c); }, CONNIE);
+  await plan.waitForTimeout(300);
+  check(await plan.locator('#guest-profile-overlay').isVisible(), 'plan: her spots open');
+  check(await plan.locator('.guest-plan').count() === 1, 'plan: a spot you already have offers Plan a meal');
+  check(await plan.locator('.guest-item', { hasText: 'Tacos Chiwas' }).locator('.guest-plan').count() === 1, 'plan: it sits on the row you already had');
+  await plan.locator('.guest-add').first().click();
+  await plan.waitForTimeout(300);
+  check(await plan.evaluate(() => state.restaurants.some(r => r.name === 'Pizzeria Bianco' && r.status === 'want-to-try')), 'plan: the want saves first');
+  check(await plan.locator('.guest-plan').count() === 2, 'plan: the just-saved want offers Plan a meal too');
+  const biancoId = await plan.evaluate(() => state.restaurants.find(r => r.name === 'Pizzeria Bianco').id);
+  const biancoPlan = plan.locator('.guest-item', { hasText: 'Pizzeria Bianco' }).locator('.guest-plan');
+  check((await biancoPlan.getAttribute('data-id')) === biancoId, 'plan: the button carries your saved spot id');
+  check((await biancoPlan.innerText()) === 'Plan a meal', 'plan: the button says Plan a meal');
+  await biancoPlan.click();
+  await plan.waitForTimeout(300);
+  check(await plan.locator('#guest-profile-overlay').isHidden(), 'plan: the sheet closes behind the planner');
+  check(await plan.locator('#foodie-plan-overlay').isVisible(), 'plan: the food date planner opens');
+  check((await plan.locator('.fp-spot').inputValue()) === biancoId, 'plan: the planner has your just-saved spot picked');
+  check((await plan.locator('.fp-friend').inputValue()) === 'id:connie12345', 'plan: the host is picked as your guest, since you follow her');
+  check(/Connie, want to go to Pizzeria Bianco together\?/.test(await plan.locator('.fp-text').innerText()), 'plan: the invitation names her and the spot');
+  await plan.click('.fp-close');
+  await plan.waitForTimeout(200);
+  check(await plan.locator('#foodie-plan-overlay').count() === 0, 'plan: the planner closes clean');
+  await plan.context().close();
+
+  // ── Same flow from a cave Want to Try link when the host is NOT your
+  // friend yet: the plan still opens, spot picked, guest left open ──
+  const CAVE = {
+    v: 2, id: 'connie12345', u: 'Connie', picks: [], w: [], ts: Date.now(),
+    wants: [{ n: 'Santo Agave', c: 'Mexican', a: 'Peoria, AZ' }],
+  };
+  const cave = await newPage(browser, { seed: [] });
+  await cave.route(/overpass|nominatim|place-info|open-meteo/, r => r.abort());
+  await cave.goto(`${BASE}/app.html`);
+  await cave.waitForTimeout(1500);
+  await cave.evaluate(c => openFriendSpots(c), CAVE);
+  await cave.waitForTimeout(300);
+  check(/Wants to try/.test(await cave.locator('#guest-profile-list').innerText()), 'cave plan: her want is labeled a want');
+  check(await cave.locator('.guest-plan').count() === 0, 'cave plan: nothing to plan before you save it');
+  await cave.locator('.guest-add').first().click();
+  await cave.waitForTimeout(300);
+  check(await cave.evaluate(() => state.restaurants.some(r => r.name === 'Santo Agave' && r.status === 'want-to-try' && r.notes === 'Connie wants to try it.')), 'cave plan: the want saves with the want note');
+  const agavePlan = cave.locator('.guest-item', { hasText: 'Santo Agave' }).locator('.guest-plan');
+  check(await agavePlan.count() === 1, 'cave plan: the saved want offers Plan a meal');
+  const agaveId = await cave.evaluate(() => state.restaurants.find(r => r.name === 'Santo Agave').id);
+  await agavePlan.click();
+  await cave.waitForTimeout(300);
+  check(await cave.locator('#foodie-plan-overlay').isVisible(), 'cave plan: the planner opens for a host who is not your friend');
+  check((await cave.locator('.fp-spot').inputValue()) === agaveId, 'cave plan: the planner has the cave want picked');
+  check((await cave.locator('.fp-friend').inputValue()) === '', 'cave plan: no friend is invented - the guest picker stays open');
+  await cave.click('.fp-close');
+  await cave.context().close();
+
   // ── Signed out: the invite waits for sign-in ──
   const g = await newPage(browser);
   await g.route(/overpass|nominatim|place-info|open-meteo/, r => r.abort());

@@ -4506,6 +4506,7 @@ body.light-mode #profile-btn {
 .guest-item-order { font-size:.78rem; margin-top:3px; color:var(--text); }
 .guest-item .btn-sm { flex-shrink:0; }
 .guest-have { flex-shrink:0; font-size:.76rem; font-weight:700; color:var(--text-dim); white-space:nowrap; }
+.guest-have-col { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0; }
 /* Buttons stay in reach at the bottom while the list scrolls. */
 .guest-actions {
   position:sticky; bottom:0; display:grid; gap:8px; margin-top:16px;
