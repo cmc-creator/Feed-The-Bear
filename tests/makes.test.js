@@ -19,6 +19,26 @@ const seed = () => ([
 const TINY_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 (async () => {
+  // ── 0. Home button (ftb-v211): one big, always-visible entry on Home ──
+  // Static markup assertions: the button sits at the top of #home-discovery,
+  // outside #my-cave-home / the hub / any overlay, and opens the showcase.
+  {
+    const fs = require('fs');
+    const path = require('path');
+    const html = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
+    const btnAt = html.indexOf('id="home-makes-btn"');
+    const homeAt = html.indexOf('id="home-discovery"');
+    const swipeAt = html.indexOf('id="bear-swipe-home"');
+    const caveAt = html.indexOf('id="my-cave-home"');
+    check(btnAt !== -1, 'Home has an I Made This button (#home-makes-btn)');
+    check(homeAt !== -1 && btnAt > homeAt && (swipeAt === -1 || btnAt < swipeAt),
+      'Home button is at the top of #home-discovery, before the other Home sections');
+    check(caveAt === -1 || btnAt < caveAt, 'Home button is outside #my-cave-home');
+    const btnTag = btnAt === -1 ? '' : html.slice(html.lastIndexOf('<button', btnAt), html.indexOf('>', btnAt) + 1);
+    check(btnTag.includes('onclick="openMakesShowcase()"'), 'Home button opens the makes showcase');
+    check(btnTag.includes('btn-primary'), 'Home button uses the primary button styling');
+  }
+
   const browser = await launch();
   const p = await newPage(browser, { seed: seed() });
   await p.route(/overpass|nominatim|place-info/, r => r.abort());
