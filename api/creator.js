@@ -333,6 +333,20 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
     .home { display: block; text-align: center; margin-top: 24px; color: var(--gold); }
     .cave-home-row { text-align: left; padding-top: calc(14px + env(safe-area-inset-top, 0px)); margin-bottom: 16px; }
     .cave-home { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 10px 20px; border-radius: 999px; background: var(--accent); color: #1b130b; font-weight: 800; font-size: 1rem; text-decoration: none; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+    /* Two shiny gold doors under the cave header: where they ate and what
+       they cooked, so a visitor never has to hunt down the page for
+       either. Gold gradient in the page's own gold family, with a gloss
+       sweep across the top half for the shine. */
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    .cave-jump { display: flex; gap: 10px; margin: 2px 0 20px; }
+    .cave-jump a { position: relative; overflow: hidden; flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 8px; border-radius: 16px; text-decoration: none; text-align: center; font-weight: 800; font-size: 1rem; color: #3a2405; white-space: nowrap;
+      background: linear-gradient(180deg, #ffedb5 0%, #ffd98a 38%, #f5b942 72%, #dd9425 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -2px 5px rgba(120,60,0,.35), 0 8px 20px rgba(0,0,0,.4); }
+    .cave-jump a::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.5) 48%, transparent 64%); }
+    .cave-jump a:active { transform: translateY(1px); }
+    #where-i-ate, #what-i-cooked { scroll-margin-top: 20px; }
   </style>
 </head>
 <body data-cave-theme="${esc(theme)}">
@@ -592,7 +606,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // can neither leak it into friend data nor wipe it from the page.
     const makes = cleanMakes(saved.makes);
     const makesSection = makes.length ? `
-  <section class="makes">
+  <section class="makes" id="what-i-cooked">
     <h2>I Made This</h2>
     <p class="makes-sub">Home cooking from ${esc(name)}'s own kitchen. Made at home, not a restaurant.</p>
     <div class="spots">${makes.map(m => `<div class="spot">
@@ -605,6 +619,11 @@ document.addEventListener('DOMContentLoaded', function () {
           </div>
         </div>`).join('')}</div>
   </section>` : '';
+
+    // The two shiny doors under the header: each shows only when its
+    // section is on the page (spots she has been to, or her makes), and
+    // each jumps straight to that section. Neither, no row.
+    const jumpRow = (picks.length || makes.length) ? `<nav class="cave-jump">${picks.length ? '<a href="#where-i-ate">Where I Ate</a>' : ''}${makes.length ? '<a href="#what-i-cooked">What I Cooked</a>' : ''}</nav>` : '';
 
     const description = picks.length
       ? `${picks.length} spots${orders ? ` and ${orders} go-to orders` : ''} from ${name}. Save them to your own list on Feed The Bear, free.`
@@ -625,9 +644,10 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span>${pointsRow}</div>
     <p class="lead">Where ${esc(name)} eats and exactly what to order.</p>
   </header>
+  ${jumpRow}
   ${voteBox}
   ${giftBox}
-  <section class="spots">${spots}</section>
+  <section class="spots" id="where-i-ate">${spots}</section>
   ${makesSection}
   <a class="home" href="/?about=1">What is Feed The Bear?</a>
 </main>

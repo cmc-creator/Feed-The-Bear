@@ -75,6 +75,24 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   const data2 = JSON.parse(Buffer.from(join2.split('#profile=')[1], 'base64').toString('utf8'));
   check(!('makes' in data2) && !JSON.stringify(data2).includes('Sunday Lasagna'), 'makes never ride the join payload or the friend data');
 
+  // The two shiny doors under the header (ftb-v218): each jumps to one
+  // list, and each shows only when its section is on the page.
+  check(/<nav class="cave-jump">/.test(pg2.html) && /<a href="#where-i-ate">Where I Ate<\/a>/.test(pg2.html) && /<a href="#what-i-cooked">What I Cooked<\/a>/.test(pg2.html), 'both shiny doors sit under her header with the right labels');
+  check(/<section class="spots" id="where-i-ate">/.test(pg2.html) && /<section class="makes" id="what-i-cooked">/.test(pg2.html), 'and the two sections carry the ids the doors point at');
+  check(/<a href="#where-i-ate">Where I Ate<\/a>/.test(pg.html) && !/href="#what-i-cooked"/.test(pg.html) && !/id="what-i-cooked"/.test(pg.html), 'with spots but no makes (her first page), only the Where I Ate door shows');
+
+  // A cave with neither list shows no door row at all, and a cave with
+  // only home cooking shows only its own door.
+  docs['handles/empty_eats'] = { public: true, uid: 'emptyUid123456', id: 'emptyshare001' };
+  docs['profiles/emptyshare001'] = { uid: 'emptyUid123456', u: 'Empty' };
+  const pgE = await view('empty_eats');
+  check(pgE.status === 200 && !/class="cave-jump"/.test(pgE.html), 'a cave with no spots and no makes shows no jump buttons');
+  docs['handles/cook_only'] = { public: true, uid: 'cookUid1234567', id: 'cookshare00001' };
+  docs['profiles/cookshare00001'] = { uid: 'cookUid1234567', u: 'Cook' };
+  docs['users/cookUid1234567/meta/profile'] = { makes: [{ name: 'Buttered Toast', again: true }] };
+  const pgC = await view('cook_only');
+  check(/href="#what-i-cooked"/.test(pgC.html) && !/href="#where-i-ate"/.test(pgC.html), 'a cave with only home cooking shows only the What I Cooked door');
+
   // Sam joins from her page: counted once.
   r = await call('samUid1234567', { method: 'POST', body: { action: 'pageJoined', handle: 'connie_eats' } });
   check(r.data.ok === true, 'a new member who came from her page is counted');
