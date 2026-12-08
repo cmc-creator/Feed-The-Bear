@@ -2459,7 +2459,7 @@ body.celebrate-glow::before {
 .cave-theme-royal { background: radial-gradient(85% 90% at 50% 108%, rgba(255,215,120,.32), transparent 70%), linear-gradient(180deg, rgba(255,215,120,.30), rgba(90,60,0,.45)), url(/assets/caves/theme-cozy.jpg); background-size: cover; background-position: center 30%; }
 /* Seasonal caves: single 3D scene images, like the base themes. */
 .cave-theme-halloween { background: radial-gradient(85% 90% at 50% 108%, rgba(255,140,40,.32), transparent 70%), linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.55)), url(/assets/caves/scene-halloween-3d.jpg); background-size: cover; background-position: center 30%; }
-.cave-theme-christmas { background: radial-gradient(85% 90% at 50% 108%, rgba(255,200,120,.30), transparent 70%), linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.55)), url(/assets/caves/scene-christmas-3d.jpg); background-size: cover; background-position: center 30%; }
+.cave-theme-christmas { background: radial-gradient(85% 90% at 50% 108%, rgba(255,200,120,.30), transparent 70%), linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.55)), url(/assets/caves/scene-christmas-bear-3d.jpg); background-size: cover; background-position: center 30%; }
 /* Add-on rooms: single 3D scene images, like the themes. Nothing is ever
    pasted on top of a room scene. */
 .cave-room-kitchen { background: radial-gradient(85% 90% at 50% 108%, rgba(255,150,60,.30), transparent 70%), linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.55)), url(/assets/caves/scene-room-kitchen-3d.jpg); background-size: cover; background-position: center 30%; }

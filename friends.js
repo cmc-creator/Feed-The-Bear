@@ -261,7 +261,7 @@ const CAVE_SHOP_THEMES = {
   // after the window closes. Halloween ends Nov 15, 2026 (urgency);
   // Christmas runs Dec 1–31, 2026.
   halloween: { label: 'Halloween Cave', emoji: '🎃', photo: 'scene-halloween-3d.jpg', scene: true, price: 500, rarity: 'Epic', grizzly: false, seasonal: true, availableUntil: '2026-11-15' },
-  christmas: { label: 'Christmas Cave', emoji: '🎄', photo: 'scene-christmas-3d.jpg', scene: true, price: 500, rarity: 'Epic', grizzly: false, seasonal: true, availableFrom: '2026-12-01', availableUntil: '2026-12-31' },
+  christmas: { label: 'Christmas Cave', emoji: '🎄', photo: 'scene-christmas-bear-3d.jpg', scene: true, price: 500, rarity: 'Epic', grizzly: false, seasonal: true, availableFrom: '2026-12-01', availableUntil: '2026-12-31' },
 };
 const CAVE_SHOP_DECOR = {
   lantern:    { label: 'Lantern glow',      emoji: '🏮', photo: 'decor-lantern.jpg',    price: 50,  rarity: 'Common',    grizzly: false },
