@@ -359,6 +359,10 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
     .owner-add-row { margin: 2px 0 12px; }
     .owner-add-btn { display: inline-block; padding: 7px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .84rem; text-decoration: none; }
     .owner-add-btn:active { transform: translateY(1px); }
+    .owner-edit-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .owner-edit-btn { display: inline-block; padding: 6px 12px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .8rem; text-decoration: none; }
+    .owner-edit-btn:active { transform: translateY(1px); }
+    .owner-edit-danger { border-color: var(--dim); color: var(--dim); }
     .want-add:active { transform: translateY(1px); }
     .make-again { display: inline-block; background: var(--gold); color: #1b130b; font-weight: 800; font-size: .72rem; border-radius: 999px; padding: 2px 9px; margin-left: 6px; vertical-align: 2px; }
     .make-notes { font-size: .84rem; margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -692,6 +696,17 @@ document.addEventListener('DOMContentLoaded', function () {
     const claimHref = (n, a) => `/claim.html?from=cave&cave=${encodeURIComponent(handle)}&place=${encodeURIComponent(n)}${a ? `&addr=${encodeURIComponent(a)}` : ''}`;
     const claimLink = (n, a) => `<a class="spot-claim" href="${esc(claimHref(n, a))}">Is this your restaurant? Claim it</a>`;
 
+    // Owner-only edit controls (ftb-v239): one row per place card,
+    // rendered hidden and revealed by the same owner script as the
+    // add rows - visitors never see them. Each routes into the app
+    // with a launch action, where the edit form, the list move and
+    // the delete run through the exact functions Lists uses; the
+    // cave page never writes data itself. The card's name (and its
+    // address when it has one) is the key, because the published
+    // picks and wants carry no ids.
+    const ownerEditHref = (action, list, n, a) => `/app.html?action=${action}&list=${list}&name=${encodeURIComponent(n)}${a ? `&addr=${encodeURIComponent(a)}` : ''}`;
+    const ownerEditRow = (list, n, a) => `<div class="owner-edit-row" style="display:none"><a class="owner-edit-btn" href="${esc(ownerEditHref('edit', list, n, a))}">Edit</a><a class="owner-edit-btn" href="${esc(ownerEditHref('move', list, n, a))}">${list === 'been' ? 'Move to Want to Try' : 'Move to Been There'}</a><a class="owner-edit-btn owner-edit-danger" href="${esc(ownerEditHref('remove', list, n, a))}">Remove</a></div>`;
+
     const spots = picks.length
       ? picks.map(p => `<div class="spot">
           <div class="ph">${p.p ? `<img src="${esc(p.p)}" alt="" loading="lazy" />` : emojiFor(p.c)}</div>
@@ -701,6 +716,7 @@ document.addEventListener('DOMContentLoaded', function () {
             ${p.g.length ? `<div class="get"><b>Get:</b> ${p.g.map(esc).join(', ')}</div>` : ''}
             ${p.s.length ? `<div class="skip">Skip: ${p.s.map(esc).join(', ')}</div>` : ''}
             ${claimLink(p.n, p.a)}
+            ${ownerEditRow('been', p.n, p.a)}
           </div>
         </div>`).join('')
       : `<div class="empty">${esc(name)} is just getting started. Follow along and their spots show up as they add them.</div>`;
@@ -740,6 +756,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="meta">${esc([w.c, w.a].filter(Boolean).join(' · '))}</div>
             <a class="want-add" href="${esc(wantLink(w))}">Add to my Want to Try</a>
             ${claimLink(w.n, w.a)}
+            ${ownerEditRow('want', w.n, w.a)}
           </div>
         </div>`).join('')}</div>
   </section>` : '';
@@ -829,7 +846,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var cta = document.querySelector('.cta');
       if (cta) cta.style.display = 'none';
       document.querySelectorAll('.want-add').forEach(function (b) { b.style.display = 'none'; });
-      document.querySelectorAll('.owner-add-row').forEach(function (row) { row.style.display = ''; });
+      document.querySelectorAll('.owner-add-row, .owner-edit-row').forEach(function (row) { row.style.display = ''; });
     }
   } catch (e) { /* private mode */ }
 })();

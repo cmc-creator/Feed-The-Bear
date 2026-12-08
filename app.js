@@ -3884,7 +3884,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v238';
+const APP_BUILD = 'ftb-v239';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -4820,6 +4820,20 @@ function markVisited (id) {
   saveData();
   renderAll();
   celebrateVisit(state.restaurants[idx].name);
+}
+
+// The mirror of markVisited, for a spot that goes back to Want to
+// Try (the cave page's Move control; in Lists the same move runs
+// through the edit form, which also clears the visit date). One
+// save path for both: saveData, then a full re-render.
+function markWantToTry (id) {
+  const idx = state.restaurants.findIndex(r => r.id === id);
+  if (idx === -1) return;
+  state.restaurants[idx].status = 'want-to-try';
+  state.restaurants[idx].dateVisited = null;
+  saveData();
+  renderAll();
+  showToast('Moved', `"${state.restaurants[idx].name}" is back on your Want to Try list.`, 'info');
 }
 
 function setFormStars (n) {
@@ -12196,6 +12210,19 @@ function handleWebShareTarget () {
   openSharedPlace({ title, url, text, addr: params.get('addr') || '', guide: params.get('share-target') === '1' });
 }
 
+// The cave page's place cards carry a name, not an id (the
+// published picks and wants have no ids), so a cave edit action
+// finds its spot by name inside the list the card sat in - the
+// address breaks the tie when two spots share a name.
+function _caveSpotFromParams (params) {
+  const name = (params.get('name') || '').trim().toLowerCase();
+  if (!name) return null;
+  const addr = (params.get('addr') || '').trim().toLowerCase();
+  const status = (params.get('list') || '').toLowerCase() === 'been' ? 'visited' : 'want-to-try';
+  const inList = state.restaurants.filter(r => (r.name || '').trim().toLowerCase() === name && r.status === status);
+  return inList.find(r => addr && (r.address || '').trim().toLowerCase() === addr) || inList[0] || null;
+}
+
 function handleLaunchActions () {
   const params = new URLSearchParams(window.location.search);
   const action = (params.get('action') || '').toLowerCase();
@@ -12219,6 +12246,29 @@ function handleLaunchActions () {
     else if (++tries < 120) setTimeout(open, 1000);
   };
   setTimeout(open, 800);
+  return;
+  }
+  if (action === 'edit' || action === 'move' || action === 'remove') {
+  // From the owner's own cave page (api/creator.js): edit, move or
+  // remove the spot the card named, through the same functions
+  // Lists uses (openEditModal, markVisited / markWantToTry,
+  // deleteSavedRestaurant). The wait is the add flow's sign-in
+  // pattern, plus the account switch has to finish first - the
+  // lookup must read the signed-in diary, not a stale local one.
+  let tries = 0;
+  const act = () => {
+    const settled = window._ftbAuthReady && !window._ftbAccountSwitching && window._ftbUid !== undefined;
+    if (settled && (window._ftbUid || typeof _signInRequired !== 'function' || !_signInRequired())) {
+      const spot = _caveSpotFromParams(params);
+      if (!spot) { showToast('Not on this device', 'That spot is not in your list here. Open Lists to check.', 'info'); return; }
+      if (action === 'edit') openEditModal(spot.id);
+      else if (action === 'remove') deleteSavedRestaurant(spot.id);
+      else if (list === 'want') markVisited(spot.id);
+      else markWantToTry(spot.id);
+    }
+    else if (++tries < 120) setTimeout(act, 1000);
+  };
+  setTimeout(act, 800);
   return;
   }
   if (action === 'add') {
