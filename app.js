@@ -3822,7 +3822,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v213';
+const APP_BUILD = 'ftb-v214';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -3879,6 +3879,28 @@ async function checkForNewBuild () {
 window.checkForNewBuild = checkForNewBuild;
 setTimeout(checkForNewBuild, 4000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForNewBuild(); });
+
+/* The other half of landing an update: when a new service worker takes
+   control, this page is still showing files the old one served, so the
+   new build used to need two or three manual restarts to appear (the
+   first restart installed the worker, a later one finally showed it).
+   Hand the handover to the normal update check above - it reloads
+   safely, never under a dialog or a share - so the build lands on its
+   own. The in-memory flag plus the session stamp make a reload loop
+   impossible: at most one handover is ever acted on per session. */
+let _swHandoverSeen = false;
+if (navigator.serviceWorker) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (_swHandoverSeen) return;
+    _swHandoverSeen = true;
+    try {
+      if (sessionStorage.getItem('ftb_sw_reloaded')) return;
+      sessionStorage.setItem('ftb_sw_reloaded', APP_BUILD);
+    } catch { /* private mode: the in-memory flag above still guards */ }
+    _freshCheckedAt = 0;
+    checkForNewBuild();
+  });
+}
 const RATE_ASK_KEY = 'ftb_rate_ask_v1';
 const RATE_ASK_EVERY = 120 * 864e5;
 

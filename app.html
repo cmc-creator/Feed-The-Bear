@@ -939,8 +939,6 @@
 
     <!-- ── Home Discovery: Near You + AI Rec ─────────── -->
     <section id="home-discovery" class="home-discovery" aria-label="Restaurants near you">
-      <!-- I Made This: always-visible Home entry to the home-cooking showcase (ftb-v211) -->
-      <button type="button" class="btn-primary" id="home-makes-btn" style="width:100%;justify-content:center;margin:2px 0 10px" onclick="openMakesShowcase()" aria-label="I Made This - show off your home cooking">I Made This</button>
       <div id="bear-swipe-home" class="bear-swipe-home home-module hidden" aria-label="Bear swipe picks">
         <div class="bear-swipe-header">
           <div>
@@ -1180,6 +1178,10 @@
         <button type="button" role="tab" class="list-tab" data-list="want-to-try"><span class="list-tab-name">Want to Try</span><b class="list-tab-count" id="list-count-want">0</b></button>
         <button type="button" role="tab" class="list-tab" data-list="visited"><span class="list-tab-name">Been There</span><b class="list-tab-count" id="list-count-visited">0</b></button>
         <button type="button" role="tab" class="list-tab" data-list="never-again"><span class="list-tab-name">Never Again</span><b class="list-tab-count" id="list-count-never">0</b></button>
+        <button type="button" class="list-makes" id="list-makes-btn" onclick="openMakesShowcase()" aria-label="I Made This - show off your home cooking">
+          <img class="list-makes-img" src="assets/makes-campfire.jpg" alt="" />
+          <span class="list-makes-label">I Made This</span>
+        </button>
       </div>
     </div>
 

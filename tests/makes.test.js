@@ -19,24 +19,31 @@ const seed = () => ([
 const TINY_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 (async () => {
-  // ── 0. Home button (ftb-v211): one big, always-visible entry on Home ──
-  // Static markup assertions: the button sits at the top of #home-discovery,
-  // outside #my-cave-home / the hub / any overlay, and opens the showcase.
+  // ── 0. Entry points (ftb-v214): the big gold Home button from ftb-v211
+  // is GONE at the owner's direction, and the way in is now a campfire
+  // picture at the end of the lists bar, beside Want to Try / Been There.
+  // Static markup assertions on both.
   {
     const fs = require('fs');
     const path = require('path');
     const html = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
-    const btnAt = html.indexOf('id="home-makes-btn"');
-    const homeAt = html.indexOf('id="home-discovery"');
-    const swipeAt = html.indexOf('id="bear-swipe-home"');
-    const caveAt = html.indexOf('id="my-cave-home"');
-    check(btnAt !== -1, 'Home has an I Made This button (#home-makes-btn)');
-    check(homeAt !== -1 && btnAt > homeAt && (swipeAt === -1 || btnAt < swipeAt),
-      'Home button is at the top of #home-discovery, before the other Home sections');
-    check(caveAt === -1 || btnAt < caveAt, 'Home button is outside #my-cave-home');
-    const btnTag = btnAt === -1 ? '' : html.slice(html.lastIndexOf('<button', btnAt), html.indexOf('>', btnAt) + 1);
-    check(btnTag.includes('onclick="openMakesShowcase()"'), 'Home button opens the makes showcase');
-    check(btnTag.includes('btn-primary'), 'Home button uses the primary button styling');
+    check(html.indexOf('id="home-makes-btn"') === -1,
+      'the big Home I Made This button (#home-makes-btn) is removed');
+    const picAt = html.indexOf('id="list-makes-btn"');
+    const tabsAt = html.indexOf('class="list-tabs"');
+    const wantAt = html.indexOf('data-list="want-to-try"');
+    const beenAt = html.indexOf('data-list="visited"');
+    const gridAt = html.indexOf('id="restaurant-grid"');
+    check(picAt !== -1, 'lists bar has the I Made This picture entry (#list-makes-btn)');
+    check(tabsAt !== -1 && picAt > tabsAt && beenAt !== -1 && picAt > beenAt && wantAt !== -1 && picAt > wantAt,
+      'picture entry sits in the lists bar, beside Want to Try and Been There');
+    check(gridAt !== -1 && picAt < gridAt, 'picture entry is in the list header, above the restaurant grid');
+    const picTag = picAt === -1 ? '' : html.slice(html.lastIndexOf('<button', picAt), html.indexOf('>', picAt) + 1);
+    check(picTag.includes('onclick="openMakesShowcase()"'), 'picture entry opens the makes showcase');
+    check(!picTag.includes('list-tab'), 'picture entry is not styled as a list tab pill');
+    const picBlock = picAt === -1 ? '' : html.slice(picAt, html.indexOf('</button>', picAt));
+    check(picBlock.includes('assets/makes-campfire.jpg'), 'picture entry shows the campfire cooking pit photo');
+    check(picBlock.includes('I Made This'), 'picture entry is labeled I Made This');
   }
 
   const browser = await launch();
