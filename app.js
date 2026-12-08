@@ -976,7 +976,7 @@ function pickFoodFiles ({ max = FOOD_MEDIA_MAX, source = 'library', accept = 'im
   });
 }
 
-async function pickFoodMediaList (max = FOOD_MEDIA_MAX, source = 'library') {
+async function pickFoodMediaList (max = FOOD_MEDIA_MAX, source = 'library', droppedFiles = null) {
   if (max <= 0) { showToast('Your media collection is full', 'Remove an item to add another.', 'info'); return []; }
   if (source === 'video' && !hasGrizzly()) { showGrizzlyUpsell('video'); return []; }
   if (foodMediaBusy()) return [];
@@ -985,7 +985,7 @@ async function pickFoodMediaList (max = FOOD_MEDIA_MAX, source = 'library') {
   _foodMediaJobs++;
   refreshMediaBusy();
   try {
-      const files = await pickFoodFiles({ max, source });
+      const files = droppedFiles ? [...droppedFiles] : await pickFoodFiles({ max, source });
       if (context !== _mediaContext || generation !== _dataGeneration) return [];
       if (files.length > max) showToast(`Up to ${max} at a time`, `Added the first ${max}.`, 'info');
       const out = [];
@@ -1009,6 +1009,41 @@ async function pickFoodMediaList (max = FOOD_MEDIA_MAX, source = 'library') {
 async function pickFoodMedia (source = 'library') {
   return (await pickFoodMediaList(1, source))[0] || null;
 }
+
+/* ── Drag and drop (ftb-v242) ────────────────────────────────
+   Files dropped on a photo area run down the exact same
+   pipeline as files picked in the dialog - mediaFromFile, the
+   caps, the busy state - because pickFoodMediaList takes the
+   dropped files as its input. There is no second way in. */
+async function dropFoodMediaList (files, max = FOOD_MEDIA_MAX) {
+  return pickFoodMediaList(max, 'library', files);
+}
+
+/* Make an element a drop zone, the way the makes photo well
+   works: it lights up while a drag is over it, and the drop
+   hands its files to onFiles. */
+function wireDropZone (zone, onFiles) {
+  if (!zone) return;
+  zone.classList.add('drop-zone');
+  zone.addEventListener('dragover', e => {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    zone.classList.add('drag-over');
+  });
+  zone.addEventListener('dragleave', e => {
+    if (!zone.contains(e.relatedTarget)) zone.classList.remove('drag-over');
+  });
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    if (e.dataTransfer?.files?.length) onFiles(e.dataTransfer.files);
+  });
+}
+
+/* A drop that misses every zone must never navigate the browser
+   away to the dropped file and lose what the user was doing. */
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => e.preventDefault());
 
 // Every photo/clip on a dish or visit: the main one (photo/video) first,
 // then extras in `media`. Older entries simply have no `media`.
@@ -2308,8 +2343,8 @@ function openEditProfile () {
   }
   if (photoInput) {
     if (photoUploadBtn) photoUploadBtn.disabled = false;
-    photoInput.onchange = async e => {
-      const file = e.target.files?.[0];
+    // One road in for a profile photo, picked or dropped (ftb-v242).
+    const acceptProfilePhotoFile = async file => {
       if (!file) return;
       if (!file.type.startsWith('image/')) {
         showToast('Invalid file', 'Please select an image file.', 'error');
@@ -2342,6 +2377,8 @@ function openEditProfile () {
         }
       }
     };
+    photoInput.onchange = e => acceptProfilePhotoFile(e.target.files?.[0]);
+    wireDropZone(overlay.querySelector('.profile-setup-card'), files => acceptProfilePhotoFile(files?.[0]));
   }
 
   overlay.classList.remove('hidden');
@@ -3884,7 +3921,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v241';
+const APP_BUILD = 'ftb-v242';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -9177,21 +9214,28 @@ function setupEvents () {
     if (media.length) setFormMedia(mergeFoodMedia(_formMedia, media));
   };
   addFoodCaptureActions(document.getElementById('form-media-preview'), attachFormMedia);
-  document.getElementById('form-photo-file').addEventListener('change', async e => {
-    const files = [...(e.target.files || [])].slice(0, FOOD_MEDIA_MAX);
-    if (!files.length) return;
+  // Files chosen in the dialog and files dropped on the photo
+  // area land in the same place by the same road (ftb-v242).
+  const acceptFormMediaFiles = async files => {
+    const list = [...(files || [])].slice(0, FOOD_MEDIA_MAX);
+    if (!list.length) return;
     const context = _mediaContext;
     _foodMediaJobs++;
     refreshMediaBusy();
     try {
       const media = [];
-      for (const file of files) {
+      for (const file of list) {
         const item = await mediaFromFile(file);
         if (item) media.push(item);
       }
       if (context === _mediaContext && media.length) setFormMedia(mergeFoodMedia(_formMedia, media));
-    } finally { _foodMediaJobs--; refreshMediaBusy(); e.target.value = ''; }
+    } finally { _foodMediaJobs--; refreshMediaBusy(); }
+  };
+  document.getElementById('form-photo-file').addEventListener('change', async e => {
+    await acceptFormMediaFiles(e.target.files);
+    e.target.value = '';
   });
+  wireDropZone(document.getElementById('form-photo')?.closest('.form-group'), acceptFormMediaFiles);
   document.getElementById('form-photo').addEventListener('input', () => {
     if (_formMedia.length && document.getElementById('form-photo').value !== _formMedia[0].photo) setFormMedia([]);
   });
@@ -9411,6 +9455,9 @@ function setupEvents () {
   importNoteFiles(e.target.files);
   e.target.value = '';
   });
+  // Note files can also be dropped anywhere on the import card
+  // (ftb-v242); they take the same road as chosen files.
+  wireDropZone(document.querySelector('#import-overlay .modal-card'), files => importNoteFiles(files));
   document.getElementById('import-preview').addEventListener('change', e => {
   const box = e.target.closest('input[type="checkbox"][data-idx]');
   if (!box || !_importParsed[box.dataset.idx]) return;
@@ -9592,7 +9639,16 @@ function setupEvents () {
   if (picked.length) setJustAteMedia(mergeFoodMedia(_justAte.media, picked));
   };
   document.getElementById('just-ate-photo')?.addEventListener('click', () => attachJustAteMedia());
-  addFoodCaptureActions(document.getElementById('just-ate-photo'), attachJustAteMedia);
+  const justAteCapture = addFoodCaptureActions(document.getElementById('just-ate-photo'), attachJustAteMedia);
+  // Dropped files take the same road as picked ones (ftb-v242).
+  const attachJustAteDrop = async files => {
+  const room = FOOD_MEDIA_MAX - _justAte.media.length;
+  if (room <= 0) { showToast(`Up to ${FOOD_MEDIA_MAX} per meal`, 'Remove one to add another.', 'info'); return; }
+  const dropped = await dropFoodMediaList(files, room);
+  if (dropped.length) setJustAteMedia(mergeFoodMedia(_justAte.media, dropped));
+  };
+  wireDropZone(document.getElementById('just-ate-photo'), attachJustAteDrop);
+  wireDropZone(justAteCapture, attachJustAteDrop);
   document.getElementById('just-ate-photo-preview')?.addEventListener('click', e => {
   const rm = e.target.closest('.pm-remove');
   if (rm) setJustAteMedia(_justAte.media.filter((_, i) => i !== Number(rm.dataset.idx)));
@@ -9613,7 +9669,18 @@ function setupEvents () {
   document.getElementById('your-order-input')?.focus();
   };
   document.getElementById('your-order-photo')?.addEventListener('click', () => attachOrderMedia());
-  addFoodCaptureActions(document.getElementById('your-order-pending'), attachOrderMedia);
+  const orderCapture = addFoodCaptureActions(document.getElementById('your-order-pending'), attachOrderMedia);
+  // Dropped files take the same road as picked ones (ftb-v242).
+  const attachOrderDrop = async files => {
+  const room = FOOD_MEDIA_MAX - _yoPendingMedia.length;
+  if (room <= 0) { showToast(`Up to ${FOOD_MEDIA_MAX} per dish`, 'Remove one to add another.', 'info'); return; }
+  const dropped = await dropFoodMediaList(files, room);
+  if (!dropped.length) return;
+  setYourOrderPending(mergeFoodMedia(_yoPendingMedia, dropped));
+  document.getElementById('your-order-input')?.focus();
+  };
+  wireDropZone(document.getElementById('your-order-photo'), attachOrderDrop);
+  wireDropZone(orderCapture, attachOrderDrop);
   document.getElementById('your-order-pending')?.addEventListener('click', e => {
   const rm = e.target.closest('.pm-remove');
   if (rm) setYourOrderPending(_yoPendingMedia.filter((_, i) => i !== Number(rm.dataset.idx)));

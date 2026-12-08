@@ -642,6 +642,14 @@ window.Cub = (() => {
       }
     });
     const capture = app().addFoodCaptureActions(el.querySelector('.qa-media'), attachMedia);
+    // Dropped files take the same road as picked ones (ftb-v242).
+    app().wireDropZone(el.querySelector('.qa-media'), async files => {
+      const media = await app().dropFoodMediaList(files, FOOD_MEDIA_MAX - attachments.length);
+      if (!media.length) return;
+      attachments = app().mergeFoodMedia(attachments, media);
+      renderMedia();
+      say('Your food memories are ready. Add more or save.');
+    });
     capture.querySelector('.food-video-limits').remove();
     el.querySelector('.qa-save-hint').textContent = 'Video: Grizzly, 15s; clips stay on this device.';
     const cameraButton = capture.querySelector('[data-source="photo"]');

@@ -2526,6 +2526,11 @@ body.celebrate-glow::before {
 .make-photo-well.drag-over .make-photo-empty { border-color: var(--gold); background: rgba(200,162,106,.14); }
 .make-photo-well.drag-over .make-form-photo { filter: brightness(1.1); }
 
+/* Every other photo intake is a drop zone too (ftb-v242): the
+   same gold dashed light while a drag is over it, so a photo can
+   be dropped anywhere a photo can be picked. */
+.drop-zone.drag-over { outline: 2px dashed rgba(200,162,106,.85); outline-offset: 3px; }
+
 /* ── Bear Cave setup (decorate your public page) ───────────── */
 .cave-setup { margin: 16px 18px 0; border-top: 1px solid var(--border); padding-top: 14px; }
 .cave-setup-title { font-weight: 800; font-size: 1rem; }
@@ -11794,3 +11799,20 @@ body:not(.light-mode) .more-menu-item:hover { background: rgba(216,174,127,.12);
 .detail-claim a { color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; }
 body:not(.light-mode) .detail-claim a { color: rgba(240,226,203,.55); }
 .detail-claim a:hover { color: var(--gold, #c8a26a); }
+
+/* ── Wide screens use the screen (ftb-v242) ──────────────────
+   Lists, Stats and the Cave Shop stop living in a phone-width
+   column on desktop. Phone layouts below these widths are
+   untouched. This block sits at the end of the file on purpose:
+   the caps it lifts are set earlier and at equal strength. */
+@media (min-width: 1024px) {
+  .restaurant-grid-single { max-width: 1200px; }
+  body[data-view="want-to-try"] .restaurant-grid-single .card-photo,
+  body[data-view="visited"] .restaurant-grid-single .card-photo { height: 216px; }
+  .stats-view { max-width: 1200px; }
+}
+@media (min-width: 900px) {
+  .cave-shop-card { max-width: 1020px; }
+  .cave-shop-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .cave-shop-item img { height: 128px; }
+}
