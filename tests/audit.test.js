@@ -129,16 +129,22 @@ async function scraperStaysPublic () {
   });
   check(digestText.includes('https://www.feed-the-bear.com/') && !digestText.includes('github.io'), 'digest share links the real site');
   for (const page of ['index.html', 'app.html']) {
-    await p.goto(`${BASE}/${page}`);
+    // ?about=1 keeps a returning (seeded) visitor on the landing page -
+    // without it, index.html bounces them into app.html and the check
+    // below would measure the app shell twice.
+    await p.goto(page === 'index.html' ? `${BASE}/index.html?about=1` : `${BASE}/${page}`);
     const og = await p.evaluate(() => ({
       img: document.querySelector('meta[property="og:image"]')?.content,
       card: document.querySelector('meta[name="twitter:card"]')?.content,
       bear: [...document.images].filter(i => i.getAttribute('src') === 'feedbear.png').length,
     }));
-    check(og.img === 'https://www.feed-the-bear.com/og-image.jpg' && og.card === 'summary_large_image', `${page} has a social preview image`);
+    // The landing page points at the crop-proof share image (ftb-v227);
+    // the app shell keeps the original.
+    const wantImg = page === 'index.html' ? 'https://www.feed-the-bear.com/og-share.jpg' : 'https://www.feed-the-bear.com/og-image.jpg';
+    check(og.img === wantImg && og.card === 'summary_large_image', `${page} has a social preview image`);
     check(og.bear === 0, `${page} uses the light mascot image`);
   }
-  for (const f of ['og-image.jpg', 'feedbear.jpg', 'robots.txt', 'sitemap.xml']) {
+  for (const f of ['og-image.jpg', 'og-share.jpg', 'feedbear.jpg', 'robots.txt', 'sitemap.xml']) {
     const r = await p.request.get(`${BASE}/${f}`);
     check(r.ok(), `${f} is served`);
   }

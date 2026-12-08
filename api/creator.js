@@ -137,10 +137,11 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
   <meta property="og:description" content="${esc(description)}" />
   <meta property="og:type" content="profile" />
   <meta property="og:url" content="${esc(url)}" />
-  <meta property="og:image" content="${SITE}/og-image.jpg" />
+  <meta property="og:image" content="${SITE}/og-share.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="${SITE}/og-share.jpg" />
   <meta name="theme-color" content="#1b241c" />
   <link rel="icon" href="/feedbear-sm.jpg" />
   <style>
@@ -378,6 +379,20 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
        still sits on one line on a phone. */
     .cave-jump.three a { font-size: .92rem; padding: 12px 4px; }
     #where-i-ate, #want-to-try, #what-i-cooked { scroll-margin-top: 20px; }
+    /* Share this cave: a full-width shiny gold button in the same
+       family as the doors, sitting with them under the header - the
+       cave's owner shares her page from the page itself, and a visitor
+       can pass it on the same way. The note under it confirms a copied
+       link, the way the gift note confirms a gift. */
+    .cave-share { margin: 0 0 20px; }
+    .cave-share-btn { position: relative; overflow: hidden; width: 100%; min-height: 52px; padding: 12px 8px; border: 0; border-radius: 16px; font: inherit; font-weight: 800; font-size: 1rem; color: #3a2405; cursor: pointer;
+      background: linear-gradient(180deg, #ffedb5 0%, #ffd98a 38%, #f5b942 72%, #dd9425 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -2px 5px rgba(120,60,0,.35), 0 8px 20px rgba(0,0,0,.4); }
+    .cave-share-btn::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.5) 48%, transparent 64%); }
+    .cave-share-btn:active { transform: translateY(1px); }
+    .cave-share-note { text-align: center; color: var(--dim); font-size: .82rem; margin-top: 8px; }
+    .cave-share-note:empty { margin-top: 0; }
   </style>
 </head>
 <body data-cave-theme="${esc(theme)}">
@@ -713,6 +728,14 @@ document.addEventListener('DOMContentLoaded', function () {
     ].filter(Boolean);
     const jumpRow = jumpParts.length ? `<nav class="cave-jump${jumpParts.length === 3 ? ' three' : ''}">${jumpParts.join('')}</nav>` : '';
 
+    // Share this cave: the button sits with the gold doors under the
+    // header, on every cave, doors or no doors - the owner shares her
+    // page from the page itself instead of hunting for the link, and a
+    // visitor can pass the cave on the same way. The script at the end
+    // of the page flips the label to "Share my cave" for the owner
+    // (the same localStorage check the vote and gift scripts use).
+    const shareBox = `<div class="cave-share"><button type="button" class="cave-share-btn" id="cave-share-btn">Share this cave</button><div class="cave-share-note" id="cave-share-note" role="status"></div></div>`;
+
     const description = picks.length
       ? `${picks.length} spots${orders ? ` and ${orders} go-to orders` : ''} from ${name}. Save them to your own list on Feed The Bear, free.`
       : `Follow ${name} on Feed The Bear to see where they eat and what they order.`;
@@ -733,6 +756,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <p class="lead">Where ${esc(name)} eats and exactly what to order.</p>
   </header>
   ${jumpRow}
+  ${shareBox}
   ${voteBox}
   ${giftBox}
   <section class="spots" id="where-i-ate">${spots}</section>
@@ -759,6 +783,47 @@ document.addEventListener('DOMContentLoaded', function () {
       document.querySelectorAll('.want-add').forEach(function (b) { b.style.display = 'none'; });
     }
   } catch (e) { /* private mode */ }
+})();
+</script>
+<script>
+// Share this cave: the share sheet where the device offers one, and a
+// copied link everywhere else, confirmed in the note under the button
+// (the same pattern as the gift note). The owner gets the "my cave"
+// wording.
+(function () {
+  var btn = document.getElementById('cave-share-btn');
+  var note = document.getElementById('cave-share-note');
+  if (!btn) return;
+  var mine = typeof window.__ftbIsOwner === 'function' && window.__ftbIsOwner();
+  if (mine) btn.textContent = 'Share my cave';
+  var url = ${JSON.stringify(`${SITE}/@${handle}`)};
+  var title = ${JSON.stringify(`${name}'s food spots`)};
+  var text = title + ' on Feed The Bear - where they eat and exactly what to order.';
+  function copied () { note.textContent = mine ? 'Link copied - paste it anywhere to share your cave.' : 'Link copied - paste it anywhere to share this cave.'; }
+  function fallbackCopy () {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) { copied(); return; }
+    } catch (e) { /* fall through to showing the link */ }
+    note.textContent = 'Copy this link: ' + url;
+  }
+  btn.addEventListener('click', function () {
+    if (navigator.share) {
+      navigator.share({ title: title, text: text, url: url }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(copied, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  });
 })();
 </script>`,
     });

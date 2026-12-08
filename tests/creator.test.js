@@ -57,6 +57,17 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   check(!/<script>x/.test(pg.html) && /&lt;script&gt;x/.test(pg.html), 'spot names are escaped');
   check(!/javascript:/.test(pg.html), 'unsafe photo links are dropped');
   check(/og:url" content="https:\/\/www\.feed-the-bear\.com\/@connie_eats"/.test(pg.html), 'a link preview for bios and texts');
+  // The share image is crop-proof (ftb-v227): a new file whose words and
+  // bear all sit in the center square, so a Facebook or Messages crop
+  // can never slice the headline the way the old left-anchored one did.
+  check(/og:image" content="https:\/\/www\.feed-the-bear\.com\/og-share\.jpg"/.test(pg.html) && /twitter:image" content="https:\/\/www\.feed-the-bear\.com\/og-share\.jpg"/.test(pg.html), 'the link preview uses the crop-proof share image');
+  // A share button on the cave itself: the owner shares her page from
+  // the page instead of hunting for the link, and a visitor can pass it
+  // on - the share sheet where the device offers one, a copied link
+  // with a confirmation everywhere else.
+  check(/<button type="button" class="cave-share-btn" id="cave-share-btn">Share this cave<\/button>/.test(pg.html), 'the cave page carries a share button');
+  check(/navigator\.share/.test(pg.html) && /clipboard\.writeText/.test(pg.html), 'it uses the share sheet where offered and copies the link elsewhere');
+  check(/Share my cave/.test(pg.html) && /https:\/\/www\.feed-the-bear\.com\/@connie_eats/.test(pg.html), 'and the owner wording plus the canonical cave link ride along');
   const join = (pg.html.match(/href="(\/app\.html\?[^"]+)"/) || [])[1] || '';
   check(/accept=1&amp;ref=connieUid12345&amp;src=connie_eats#profile=/.test(join), `the button joins with her free month and counts for her page (${join.slice(0, 80)})`);
   const data = JSON.parse(Buffer.from(join.split('#profile=')[1], 'base64').toString('utf8'));
@@ -122,6 +133,7 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   docs['profiles/emptyshare001'] = { uid: 'emptyUid123456', u: 'Empty' };
   const pgE = await view('empty_eats');
   check(pgE.status === 200 && !/class="cave-jump"/.test(pgE.html), 'a cave with no spots and no makes shows no jump buttons');
+  check(/id="cave-share-btn"/.test(pgE.html), 'but even a cave with no doors still has its share button');
   check(!/id="want-to-try"/.test(pgE.html) && !/class="want-add" href/.test(pgE.html), 'and a cave with no wants shows no Want to Try section or add buttons');
   docs['handles/cook_only'] = { public: true, uid: 'cookUid1234567', id: 'cookshare00001' };
   docs['profiles/cookshare00001'] = { uid: 'cookUid1234567', u: 'Cook' };
