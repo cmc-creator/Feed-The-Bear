@@ -52,7 +52,11 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
 
   const pg = await view('Connie_Eats');
   check(pg.status === 200, 'the page opens (any capitalization)');
-  check(/<title>Connie &lt;b&gt;&#39;s food spots<\/title>/.test(pg.html), 'titled with her name, escaped');
+  check(/<title>Connie &lt;b&gt;&#39;s cave<\/title>/.test(pg.html), 'titled with her name, escaped');
+  check(/<h1>Connie &lt;b&gt;'s cave<\/h1>/.test(pg.html), 'the heading calls it her cave');
+  check(/og:title" content="Connie &lt;b&gt;&#39;s cave"/.test(pg.html), 'the link preview title calls it her cave too');
+  check(/var title = "Connie <b>'s cave"/.test(pg.html), 'and the share sheet title agrees');
+  check(!/'s food spots/.test(pg.html), 'no food spots wording left on the cave page');
   check(/Tacos Chiwas/.test(pg.html) && /<b>Get:<\/b> Birria quesatacos/.test(pg.html) && /Skip: Horchata/.test(pg.html), 'shows her spots and what to order');
   check(!/<script>x/.test(pg.html) && /&lt;script&gt;x/.test(pg.html), 'spot names are escaped');
   check(!/javascript:/.test(pg.html), 'unsafe photo links are dropped');

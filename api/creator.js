@@ -740,7 +740,7 @@ document.addEventListener('DOMContentLoaded', function () {
       ? `${picks.length} spots${orders ? ` and ${orders} go-to orders` : ''} from ${name}. Save them to your own list on Feed The Bear, free.`
       : `Follow ${name} on Feed The Bear to see where they eat and what they order.`;
     return page(res, 200, {
-      title: `${name}'s food spots`,
+      title: `${name}'s cave`,
       description,
       url: `${SITE}/@${handle}`,
       theme: cave.theme,
@@ -748,7 +748,7 @@ document.addEventListener('DOMContentLoaded', function () {
   <div class="cave-home-row"><a class="cave-home" href="/app.html">Home</a></div>
   <header>
     <img class="bear" src="${esc(photoSrc)}" alt="" />
-    <h1>${esc(name)}'s food spots</h1>
+    <h1>${esc(name)}'s cave</h1>
     <div class="handle">@${esc(handle)}</div>
     <div class="cave-scene">${sceneVideo}<div class="cave-decor" aria-hidden="true">${decorRow}${furnitureRow}</div></div>
     ${roomTabs}
@@ -797,7 +797,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var mine = typeof window.__ftbIsOwner === 'function' && window.__ftbIsOwner();
   if (mine) btn.textContent = 'Share my cave';
   var url = ${JSON.stringify(`${SITE}/@${handle}`)};
-  var title = ${JSON.stringify(`${name}'s food spots`)};
+  var title = ${JSON.stringify(`${name}'s cave`)};
   var text = title + ' on Feed The Bear - where they eat and exactly what to order.';
   function copied () { note.textContent = mine ? 'Link copied - paste it anywhere to share your cave.' : 'Link copied - paste it anywhere to share this cave.'; }
   function fallbackCopy () {
