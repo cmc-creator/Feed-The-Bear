@@ -221,32 +221,66 @@ function setMakeFormPhoto (photo) {
   _makeFormPhoto = photo || '';
   const img = document.getElementById('make-form-photo-preview');
   if (img) {
-    img.src = _makeFormPhoto ? safeUrl(_makeFormPhoto) : '';
+    // Never hand the img an empty src: the browser then fetches
+    // the page itself as the "image", the app-wide broken-image
+    // handler marks the img img-failed (visibility: hidden), and
+    // nothing ever removed the mark - so a picked photo loaded
+    // fine and still never showed. No photo means no src
+    // attribute at all, and a stale img-failed mark is cleared.
+    img.classList.remove('img-failed');
+    if (_makeFormPhoto) img.src = safeUrl(_makeFormPhoto);
+    else img.removeAttribute('src');
     img.classList.toggle('hidden', !_makeFormPhoto);
   }
   document.getElementById('make-photo-remove-btn')?.classList.toggle('hidden', !_makeFormPhoto);
+  document.getElementById('make-photo-change-hint')?.classList.toggle('hidden', !_makeFormPhoto);
+}
+
+// Redraw a picked shot at make size. Resolves '' when the shot is
+// already small enough or cannot be redrawn; never rejects.
+function shrinkMakePhoto (photo) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, MAKE_PHOTO_MAX_DIM / Math.max(img.width, img.height));
+        if (scale >= 1) { resolve(''); return; }
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.7));
+      } catch { resolve(''); }
+    };
+    img.onerror = () => resolve('');
+    img.src = photo;
+  });
 }
 
 async function pickMakePhoto (source) {
   if (typeof pickFoodPhoto !== 'function') return;
   const photo = await pickFoodPhoto(source);
   if (!photo) return;
-  // Makes sync through the profile doc, so shrink harder than a
-  // dish photo: redraw the picked shot at make size.
-  try {
-    const img = new Image();
-    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = photo; });
-    const scale = Math.min(1, MAKE_PHOTO_MAX_DIM / Math.max(img.width, img.height));
-    if (scale < 1) {
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(img.width * scale));
-      c.height = Math.max(1, Math.round(img.height * scale));
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      setMakeFormPhoto(c.toDataURL('image/jpeg', 0.7));
-      return;
-    }
-  } catch { /* keep the picked photo as-is */ }
+  // Show the pick the moment it lands. The preview is how she
+  // checks she grabbed the right photo, so it never waits on the
+  // resize below: that second decode can stall while the WebView
+  // wakes back up after the system picker, and a stalled decode
+  // used to leave the form sitting photoless with no word why.
+  // The picked shot is already capped at dish-photo size by
+  // pickFoodPhoto, so it is safe to show and to keep as-is.
   setMakeFormPhoto(photo);
+  // Best-effort shrink for storage (makes sync through the profile
+  // doc, so smaller is kinder): swap the smaller redraw in when it
+  // lands, raced against a timeout so it can never hold the photo
+  // hostage. If she has already removed or replaced the photo by
+  // then, her newer state wins and the swap is skipped.
+  try {
+    const smaller = await Promise.race([
+      shrinkMakePhoto(photo),
+      new Promise(r => setTimeout(() => r(''), 2500)),
+    ]);
+    if (smaller && _makeFormPhoto === photo) setMakeFormPhoto(smaller);
+  } catch { /* keep the picked photo as-is */ }
 }
 
 function openMakeForm () {
@@ -278,8 +312,38 @@ function saveMakeForm () {
     notes: document.getElementById('make-notes')?.value || '',
     link: document.getElementById('make-link')?.value || '',
   });
-  if (make) closeMakeForm();
+  if (make) {
+    closeMakeForm();
+    showMakeCelebration(make);
+  }
   return make;
+}
+
+/* ── Celebration: you saved a dish, the bear wants a bite ──
+   Direct feedback on your own tap of Save, never fired on its
+   own: the cub pops in under your dish photo, leans toward it
+   and drools. Gone in about 2.5 seconds, or on any tap. */
+let _makeCelebrationTimer = null;
+function showMakeCelebration (make) {
+  const overlay = document.getElementById('make-celebration');
+  if (!overlay) return;
+  const dish = document.getElementById('make-celebration-dish');
+  if (dish) {
+    // Same rule as the form preview: no empty src (it reads as a
+    // broken image and earns the img-failed invisibility mark).
+    dish.classList.remove('img-failed');
+    if (make?.photo) dish.src = safeUrl(make.photo);
+    else dish.removeAttribute('src');
+    dish.classList.toggle('hidden', !make?.photo);
+  }
+  overlay.classList.remove('hidden');
+  clearTimeout(_makeCelebrationTimer);
+  _makeCelebrationTimer = setTimeout(hideMakeCelebration, 2500);
+}
+function hideMakeCelebration () {
+  clearTimeout(_makeCelebrationTimer);
+  _makeCelebrationTimer = null;
+  document.getElementById('make-celebration')?.classList.add('hidden');
 }
 
 // Photo buttons are wired once the page exists (this file loads
@@ -288,6 +352,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('make-photo-camera-btn')?.addEventListener('click', () => pickMakePhoto('photo'));
   document.getElementById('make-photo-choose-btn')?.addEventListener('click', () => pickMakePhoto('library'));
   document.getElementById('make-photo-remove-btn')?.addEventListener('click', () => setMakeFormPhoto(''));
+  // The preview is the pick check: tapping it picks again.
+  document.getElementById('make-form-photo-preview')?.addEventListener('click', () => { if (_makeFormPhoto) pickMakePhoto('library'); });
+  document.getElementById('make-celebration')?.addEventListener('click', hideMakeCelebration);
   renderMakes();
 });
 
@@ -303,6 +370,8 @@ window.closeMakesShowcase = closeMakesShowcase;
 window.openMakeForm = openMakeForm;
 window.closeMakeForm = closeMakeForm;
 window.saveMakeForm = saveMakeForm;
+window.showMakeCelebration = showMakeCelebration;
+window.hideMakeCelebration = hideMakeCelebration;
 window.shareMake = shareMake;
 window.makeShareText = makeShareText;
 window.makeShareUrl = makeShareUrl;

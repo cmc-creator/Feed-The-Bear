@@ -213,6 +213,122 @@ const TINY_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAA
   check(await p.evaluate(() => getMakes().length === 0
     && !document.getElementById('makes-empty')?.classList.contains('hidden')), 'delete in the cave grid works and the empty state returns');
 
+  // ── 9. ftb-v216: instant preview, the copy cut, the bear ──
+  // The owner could not tell whether she had picked the right
+  // photo: the preview waited on a second decode of the picked
+  // shot (the storage shrink), and a decode that stalls while
+  // the WebView wakes up after the system picker left the form
+  // photoless. The preview is now set straight from the pick.
+  {
+    const fs = require('fs');
+    const path = require('path');
+    const html = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
+    const makesSrc = fs.readFileSync(path.join(__dirname, '..', 'makes.js'), 'utf8');
+    check(!html.includes('never in your restaurant picks') && !makesSrc.includes('never in your restaurant picks'),
+      'the "never in your restaurant picks" line is removed from the shipped files');
+    check(!html.includes('Home cooking only') && !html.includes('makes-hint'),
+      'the showcase no longer explains that makes live apart from restaurant picks');
+    check(html.includes('id="make-celebration"'), 'celebration overlay markup exists');
+    check(html.includes('assets/cub-avatar.jpg'), 'celebration uses the cub photo');
+    check(html.includes('Bear is hoping for a bite'), 'celebration carries the one fun line');
+    check(html.includes('id="make-photo-change-hint"'), 'add form has the tap-to-change hint under the photo preview');
+  }
+
+  // Stub the picker with a wide shot drawn in-page, so the storage
+  // shrink has real work to do.
+  await p.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 800; c.height = 600;
+    c.getContext('2d').fillStyle = '#c86428';
+    c.getContext('2d').fillRect(0, 0, 800, 600);
+    window.__stubPhoto = c.toDataURL('image/jpeg', 0.9);
+    window.pickFoodPhoto = async () => window.__stubPhoto;
+  });
+  await p.evaluate(() => openMakeForm());
+  await p.click('#make-photo-choose-btn');
+  const previewFast = await p.waitForFunction(() => {
+    const img = document.getElementById('make-form-photo-preview');
+    if (!img || img.classList.contains('hidden') || (img.getAttribute('src') || '').length <= 500) return false;
+    // Actually on screen, not just unhidden on paper: the shipped
+    // bug left the loaded photo at visibility:hidden (the app's
+    // img-failed mark, earned from an empty src on form open).
+    const r = img.getBoundingClientRect();
+    return getComputedStyle(img).visibility === 'visible' && r.width > 0 && r.height > 0 && !img.classList.contains('img-failed');
+  }, null, { timeout: 1500 }).then(() => true).catch(() => false);
+  check(previewFast, 'photo preview is on screen immediately after the pick, before the storage shrink');
+  check(await p.evaluate(() => {
+    const hint = document.getElementById('make-photo-change-hint');
+    const rm = document.getElementById('make-photo-remove-btn');
+    return !!hint && !hint.classList.contains('hidden') && !!rm && !rm.classList.contains('hidden');
+  }), 'the picked photo brings its change hint and remove button with it');
+
+  // Let the background shrink land, then save: the stored photo is
+  // the make-size redraw, and saving pops the celebration.
+  await p.waitForTimeout(1200);
+  await p.fill('#make-name', 'Celebration Pie');
+  await p.evaluate(() => saveMakeForm());
+  check(await p.evaluate(() => {
+    const cel = document.getElementById('make-celebration');
+    const bear = cel?.querySelector('.make-celebration-bear');
+    const dish = document.getElementById('make-celebration-dish');
+    return !!cel && !cel.classList.contains('hidden')
+      && cel.textContent.includes('hoping for a bite')
+      && !!bear && (bear.getAttribute('src') || '').includes('cub-avatar.jpg')
+      && !!dish && !dish.classList.contains('hidden')
+      && getComputedStyle(dish).visibility === 'visible';
+  }), 'saving a dish pops the bear celebration over the dish photo');
+  const storedDims = await p.evaluate(async () => {
+    const m = getMakes().find(x => x.name === 'Celebration Pie');
+    if (!m?.photo) return null;
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = m.photo; });
+    return { w: img.width, h: img.height };
+  });
+  check(!!storedDims && storedDims.w === 640 && storedDims.h === 480,
+    'the saved photo is still the make-size redraw (640 wide)');
+  await p.evaluate(() => document.getElementById('make-celebration').click());
+  check(await p.evaluate(() => document.getElementById('make-celebration')?.classList.contains('hidden')),
+    'tapping the celebration dismisses it');
+
+  // It comes back for the next save, and dismisses itself.
+  await p.evaluate(() => openMakeForm());
+  await p.fill('#make-name', 'Second Slice');
+  await p.evaluate(() => saveMakeForm());
+  check(await p.evaluate(() => !document.getElementById('make-celebration')?.classList.contains('hidden')),
+    'the celebration returns for the next save');
+  const selfHid = await p.waitForFunction(() =>
+    document.getElementById('make-celebration')?.classList.contains('hidden'),
+    null, { timeout: 4500 }).then(() => true).catch(() => false);
+  check(selfHid, 'the celebration dismisses itself in about 2.5 seconds');
+
+  // The original bug, replayed: with the shrink decode stalled on
+  // purpose, the preview must still appear, straight from the pick.
+  await p.evaluate(() => {
+    window.__realImage = window.Image;
+    window.Image = class { set onload (v) {} set onerror (v) {} set src (v) {} };
+    openMakeForm();
+  });
+  await p.click('#make-photo-choose-btn');
+  const stallOk = await p.waitForFunction(() => {
+    const img = document.getElementById('make-form-photo-preview');
+    if (!img || img.classList.contains('hidden') || (img.getAttribute('src') || '').length <= 500) return false;
+    return getComputedStyle(img).visibility === 'visible' && img.getBoundingClientRect().width > 0;
+  }, null, { timeout: 1500 }).then(() => true).catch(() => false);
+  check(stallOk, 'preview shows even when the storage-shrink decode stalls');
+  await p.evaluate(() => { window.Image = window.__realImage; closeMakeForm(); });
+
+  // Tapping the preview picks again.
+  await p.evaluate(() => {
+    window.__pickCount = 0;
+    window.pickFoodPhoto = async () => { window.__pickCount++; return window.__stubPhoto; };
+    openMakeForm();
+  });
+  await p.click('#make-photo-choose-btn');
+  await p.waitForFunction(() => !document.getElementById('make-form-photo-preview')?.classList.contains('hidden'));
+  await p.click('#make-form-photo-preview');
+  check(await p.evaluate(() => window.__pickCount) === 2, 'tapping the photo preview picks a different photo');
+  await p.evaluate(() => closeMakeForm());
+
   check(p.errors.length === 0, `no page errors (${p.errors.slice(0, 2).join(' | ')})`);
   await browser.close();
   finish('makes');

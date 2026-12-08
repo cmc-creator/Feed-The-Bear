@@ -105,7 +105,6 @@
   <div id="makes-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="makes-title">
     <div class="modal-card makes-card">
       <div class="modal-header"><h2 id="makes-title">I Made This</h2><button class="icon-btn" aria-label="Close" onclick="closeMakesShowcase()">✕</button></div>
-      <p class="makes-hint">Home cooking only. Your makes live here, never in your restaurant picks.</p>
       <button type="button" class="btn-primary" style="width:100%" onclick="openMakeForm()">Add a dish I made</button>
       <div id="makes-feed" class="makes-feed"></div>
       <p id="makes-feed-empty" class="makes-empty">Nothing here yet. Cook something good and show it off.</p>
@@ -117,7 +116,10 @@
     <div class="modal-card makes-card">
       <div class="modal-header"><h2 id="make-form-title">Add a dish I made</h2><button class="icon-btn" aria-label="Close" onclick="closeMakeForm()">✕</button></div>
       <div class="make-photo-row">
-        <img id="make-form-photo-preview" class="make-form-photo hidden" alt="Your dish" />
+        <div class="make-photo-preview-wrap">
+          <img id="make-form-photo-preview" class="make-form-photo hidden" alt="Your dish" title="Tap to pick a different photo" />
+          <p id="make-photo-change-hint" class="make-photo-hint hidden">Tap the photo to change it</p>
+        </div>
         <div class="make-photo-btns">
           <button type="button" class="btn-secondary" id="make-photo-camera-btn">Take a photo</button>
           <button type="button" class="btn-secondary" id="make-photo-choose-btn">Choose a photo</button>
@@ -133,6 +135,18 @@
       <label class="form-label" for="make-link">Recipe link (optional)</label>
       <input id="make-link" class="form-input" type="url" maxlength="500" placeholder="https://example.com/recipe" />
       <button type="button" class="btn-primary" style="width:100%;margin-top:10px" onclick="saveMakeForm()">Save my dish</button>
+    </div>
+  </div>
+
+  <!-- ── I Made This celebration: you saved a dish, the bear wants a bite ── -->
+  <div id="make-celebration" class="make-celebration hidden" role="status" aria-live="polite">
+    <div class="make-celebration-card">
+      <img id="make-celebration-dish" class="make-celebration-dish hidden" alt="" />
+      <div class="make-celebration-bear-wrap">
+        <img class="make-celebration-bear" src="assets/cub-avatar.jpg" alt="" />
+        <span class="make-celebration-drool" aria-hidden="true"></span>
+      </div>
+      <p class="make-celebration-text">Bear is hoping for a bite</p>
     </div>
   </div>
 
