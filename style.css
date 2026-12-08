@@ -10396,3 +10396,273 @@ body:not(.light-mode)[data-view="all"] .filter-bar {
     linear-gradient(165deg, rgba(56,38,25,.97), rgba(33,22,16,.96));
   color: #f6ecdc;
 }
+
+/* ═══ Lists visual pass (ftb-v226): My Lists steps into the cave ═══
+   Surface 2 of the visual upgrade, same language as the v225 Home
+   pass: the Want to Try and Been There cards trade their flat
+   blue-grey slate (and the midnight accent's cold wood) for warm
+   stone, wood and gold. Want reads dreamy gold - a someday list,
+   never a recommendation; Been There reads earned bronze, with
+   her own rating and her get-again dish up front. Nothing moves
+   and no handler changes - this block only restyles, and only in
+   the two list views (light mode keeps its own treatment, as in
+   v225; the status badges sit on photos, so they warm in both). */
+
+/* The counts at the top join the cave in the list views too
+   (dark only - on light paper the pale gold would wash out). */
+body:not(.light-mode)[data-view="want-to-try"] .stat-value.accent-blue,
+body:not(.light-mode)[data-view="visited"] .stat-value.accent-blue { color: #ffd98a; }
+body:not(.light-mode)[data-view="want-to-try"] .stat-value.accent-green,
+body:not(.light-mode)[data-view="visited"] .stat-value.accent-green { color: #e7c48a; }
+
+/* List header and tabs: inactive tabs take the quick tiles' wood
+   and gold; the active tab already wears the gold gradient. */
+body:not(.light-mode) .list-header {
+  background: radial-gradient(90% 130% at 12% 0%, rgba(200,162,106,.13), transparent 60%);
+  border-radius: 0 0 18px 18px;
+}
+body:not(.light-mode) .list-tab:not(.active) {
+  border-color: rgba(216,174,127,.35);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(200,162,106,.16), transparent 55%),
+    linear-gradient(165deg, rgba(56,38,25,.97), rgba(33,22,16,.96));
+  color: #f6ecdc;
+  box-shadow: 0 10px 20px rgba(0,0,0,.30), 0 0 0 1px rgba(216,174,127,.06) inset;
+}
+body:not(.light-mode) .list-tab:not(.active):hover { border-color: rgba(231,192,145,.6); }
+body:not(.light-mode) .list-tab:not(.active) .list-tab-count {
+  background: rgba(216,174,127,.18);
+  color: #ffd98a;
+}
+
+/* Cards: warm stone instead of cold slate, a gold edge instead of
+   the green one, and the firelight shadow the Home cards wear. */
+body:not(.light-mode)[data-view="want-to-try"] .restaurant-card,
+body:not(.light-mode)[data-view="visited"] .restaurant-card {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+  border-color: rgba(216,174,127,.34);
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
+}
+body:not(.light-mode)[data-view="want-to-try"] .restaurant-card::before,
+body:not(.light-mode)[data-view="visited"] .restaurant-card::before {
+  background: linear-gradient(120deg, rgba(255,217,138,.38), rgba(216,174,127,.05) 55%, transparent 78%);
+  opacity: .85;
+}
+body:not(.light-mode)[data-view="want-to-try"] .restaurant-card:hover,
+body:not(.light-mode)[data-view="visited"] .restaurant-card:hover {
+  border-color: rgba(231,192,145,.62);
+  box-shadow: 0 18px 42px rgba(0,0,0,.5), 0 0 0 1px rgba(216,174,127,.14) inset, 0 0 24px rgba(240,184,80,.10);
+}
+body:not(.light-mode)[data-view="want-to-try"] .restaurant-grid-single .card-body,
+body:not(.light-mode)[data-view="visited"] .restaurant-grid-single .card-body {
+  background: linear-gradient(180deg, rgba(200,162,106,.10), rgba(88,64,43,.10));
+}
+
+/* The photo leads the card, a little taller, fading into warm
+   dark at its foot instead of black. */
+body[data-view="want-to-try"] .restaurant-grid-single .card-photo,
+body[data-view="visited"] .restaurant-grid-single .card-photo { height: 296px; }
+@media (max-width: 360px) {
+  body[data-view="want-to-try"] .restaurant-grid-single .card-photo,
+  body[data-view="visited"] .restaurant-grid-single .card-photo { height: 248px; }
+}
+body[data-view="want-to-try"] .card-img-overlay,
+body[data-view="visited"] .card-img-overlay {
+  background: linear-gradient(to top, rgba(26,15,7,.78) 0%, rgba(26,15,7,.12) 50%, transparent 100%);
+}
+body[data-view="want-to-try"] .card-photo img,
+body[data-view="visited"] .card-photo img { filter: saturate(1.06); }
+body[data-view="want-to-try"] .card-photo img.photo-unsplash,
+body[data-view="visited"] .card-photo img.photo-unsplash { filter: saturate(1.0); }
+
+/* No photo of their own: a firelit stone tile, never an empty
+   box - warm radial glow, a gold hairline, the cuisine mark lit
+   like it sits by the fire. Stock stand-ins keep their label. */
+body[data-view="want-to-try"] .card-photo-empty,
+body[data-view="visited"] .card-photo-empty {
+  background:
+    radial-gradient(85% 90% at 50% 26%, rgba(255,170,60,.17), transparent 68%),
+    radial-gradient(circle at 50% 40%, #57381f, #211409 78%);
+  color: #f0e2cb;
+  box-shadow: inset 0 0 0 1px rgba(216,174,127,.22), inset 0 -34px 54px rgba(0,0,0,.35);
+}
+body[data-view="want-to-try"] .card-photo-empty-emoji,
+body[data-view="visited"] .card-photo-empty-emoji {
+  filter: drop-shadow(0 8px 18px rgba(0,0,0,.5)) drop-shadow(0 0 24px rgba(255,170,60,.28));
+}
+body[data-view="want-to-try"] .card-photo-empty-text,
+body[data-view="visited"] .card-photo-empty-text { color: rgba(255,238,205,.85); }
+
+/* Want vs Been, at a glance. The badges sit on the photo: Want
+   glows dreamy gold, Been There sits in earned bronze. */
+body[data-view="want-to-try"] .card-status-badge.want,
+body[data-view="visited"] .card-status-badge.want {
+  background: linear-gradient(135deg, rgba(133,90,18,.88), rgba(79,54,10,.88));
+  border-color: rgba(255,217,138,.7);
+  color: #ffedb5;
+  box-shadow: 0 0 16px rgba(240,184,80,.40), inset 0 1px 0 rgba(255,255,255,.25);
+}
+body[data-view="want-to-try"] .card-status-badge.visited,
+body[data-view="visited"] .card-status-badge.visited {
+  background: rgba(43,26,14,.86);
+  border-color: rgba(216,174,127,.55);
+  color: #f6ecdc;
+  box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);
+}
+/* Want cards breathe a little golden-hour light over the photo;
+   their priority markers trade grey for the same gold family. */
+body:not(.light-mode)[data-view="want-to-try"] .card-photo {
+  box-shadow: inset 0 0 64px rgba(255,170,60,.13);
+}
+body:not(.light-mode)[data-view="want-to-try"] .priority-badge.someday {
+  background: rgba(200,162,106,.13); color: #dec08d; border-color: rgba(200,162,106,.32);
+}
+body:not(.light-mode)[data-view="want-to-try"] .priority-badge.hot {
+  background: rgba(198,114,94,.18); color: #f2b09c; border-color: rgba(198,114,94,.4);
+}
+/* Been There puts her verdict up front: gold stars, a touch
+   larger, and the get-again line's label as a filled warm chip
+   (Want's Try label stays a hollow gold outline - someday vs
+   supper, readable across the room). */
+body[data-view="visited"] .my-stars {
+  color: #f0b850; font-size: .95rem; letter-spacing: 1.5px;
+  text-shadow: 0 0 12px rgba(240,184,80,.35);
+}
+body:not(.light-mode)[data-view="visited"] .card-order .card-order-label {
+  background: rgba(200,162,106,.22); color: #ffd98a;
+  padding: 2px 7px; border-radius: 999px; margin-right: 6px;
+}
+body:not(.light-mode)[data-view="want-to-try"] .card-order .card-order-label {
+  background: transparent; color: #e7c48a;
+  border: 1px solid rgba(216,174,127,.45);
+  padding: 1px 6px; border-radius: 999px; margin-right: 6px;
+}
+body:not(.light-mode)[data-view="want-to-try"] .card-order.skip .card-order-label,
+body:not(.light-mode)[data-view="visited"] .card-order.skip .card-order-label {
+  background: transparent; border-color: rgba(240,164,151,.45); color: #f0a497;
+}
+body:not(.light-mode)[data-view="want-to-try"] .card-order.friends .card-order-label,
+body:not(.light-mode)[data-view="visited"] .card-order.friends .card-order-label {
+  background: transparent; border-color: rgba(216,174,127,.45); color: #f0c08a;
+}
+
+/* Card text and small pieces warm up: cream names, firelit dim
+   for addresses and notes, stone chips instead of glassy white. */
+body:not(.light-mode)[data-view="want-to-try"] .card-name,
+body:not(.light-mode)[data-view="visited"] .card-name { color: #f6ecdc; }
+body:not(.light-mode)[data-view="want-to-try"] .card-address,
+body:not(.light-mode)[data-view="visited"] .card-address { color: rgba(240,226,203,.62); }
+body:not(.light-mode)[data-view="want-to-try"] .card-address svg,
+body:not(.light-mode)[data-view="visited"] .card-address svg { color: rgba(216,174,127,.75); }
+body:not(.light-mode)[data-view="want-to-try"] .card-notes,
+body:not(.light-mode)[data-view="visited"] .card-notes { color: rgba(240,226,203,.8); }
+body:not(.light-mode)[data-view="want-to-try"] .card-highlight.neutral,
+body:not(.light-mode)[data-view="visited"] .card-highlight.neutral {
+  background: rgba(216,174,127,.12); border-color: rgba(216,174,127,.32); color: #f3e7cf;
+}
+body:not(.light-mode)[data-view="want-to-try"] .card-tag,
+body:not(.light-mode)[data-view="visited"] .card-tag {
+  background: rgba(200,162,106,.14); color: #e9cf9f; border-color: rgba(200,162,106,.3);
+}
+body:not(.light-mode)[data-view="want-to-try"] .cuisine-group-header,
+body:not(.light-mode)[data-view="visited"] .cuisine-group-header {
+  color: #e9dcc6; border-bottom-color: rgba(216,174,127,.25);
+}
+body:not(.light-mode)[data-view="want-to-try"] .group-count,
+body:not(.light-mode)[data-view="visited"] .group-count {
+  background: rgba(216,174,127,.16); color: #ffd98a;
+}
+
+/* Card actions join the family: the main action glows gold,
+   Directions takes the ember tint, Website and Edit sit in warm
+   stone. Delete keeps its red - it means it. */
+body:not(.light-mode)[data-view="want-to-try"] .card-action-btn.primary-action,
+body:not(.light-mode)[data-view="visited"] .card-action-btn.primary-action {
+  background: linear-gradient(145deg, rgba(200,162,106,.32), rgba(200,162,106,.15));
+  color: #fff6e6;
+  border-color: rgba(216,174,127,.55);
+  box-shadow: 0 8px 18px rgba(200,162,106,.20);
+}
+body:not(.light-mode)[data-view="want-to-try"] .card-action-btn.primary-action:hover,
+body:not(.light-mode)[data-view="visited"] .card-action-btn.primary-action:hover {
+  background: linear-gradient(135deg, #ffe2a3, #f0b850);
+  border-color: #fff3d6;
+  color: #2a1a05;
+}
+body:not(.light-mode)[data-view="want-to-try"] .card-action-btn.directions,
+body:not(.light-mode)[data-view="visited"] .card-action-btn.directions {
+  background: linear-gradient(145deg, rgba(198,114,94,.20), rgba(198,114,94,.09));
+  color: #f3bda9;
+  border-color: rgba(198,114,94,.45);
+}
+body:not(.light-mode)[data-view="want-to-try"] .card-action-btn.directions:hover,
+body:not(.light-mode)[data-view="visited"] .card-action-btn.directions:hover {
+  background: var(--rose); color: #fff; border-color: var(--rose);
+}
+body:not(.light-mode)[data-view="want-to-try"] .card-action-btn.website,
+body:not(.light-mode)[data-view="visited"] .card-action-btn.website {
+  background: rgba(216,174,127,.10);
+  color: #e8dcc4;
+  border-color: rgba(216,174,127,.35);
+}
+body:not(.light-mode)[data-view="want-to-try"] .card-action-btn.website:hover,
+body:not(.light-mode)[data-view="visited"] .card-action-btn.website:hover {
+  background: rgba(216,174,127,.22); color: #fff6e6; border-color: rgba(231,192,145,.6);
+}
+body:not(.light-mode)[data-view="want-to-try"] .card-action-btn.edit-card,
+body:not(.light-mode)[data-view="visited"] .card-action-btn.edit-card {
+  background: rgba(255,246,230,.06);
+  color: #e9dcc6;
+  border-color: rgba(216,174,127,.28);
+}
+body:not(.light-mode)[data-view="want-to-try"] .card-action-btn.edit-card:hover,
+body:not(.light-mode)[data-view="visited"] .card-action-btn.edit-card:hover {
+  color: #fff6e6; border-color: rgba(231,192,145,.55);
+}
+
+/* Empty lists invite instead of shrugging: a firelit panel, the
+   list's mark in a ring of firelight, warm words. The buttons
+   keep their jobs - only the room around them changes. */
+body:not(.light-mode) .list-empty {
+  background:
+    radial-gradient(110% 120% at 50% 0%, rgba(255,170,60,.13), transparent 62%),
+    linear-gradient(165deg, rgba(52,36,24,.96), rgba(30,20,14,.97));
+  border-color: rgba(216,174,127,.35);
+  box-shadow: 0 16px 34px rgba(0,0,0,.40), 0 0 0 1px rgba(216,174,127,.06) inset;
+  padding: 38px 22px;
+}
+body:not(.light-mode) .list-empty h3 { color: #f6ecdc; }
+body:not(.light-mode) .list-empty p { color: rgba(240,226,203,.75); }
+body:not(.light-mode) .list-empty-icon {
+  width: 84px; height: 84px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,170,60,.24), rgba(255,170,60,.05) 72%);
+  border: 1px solid rgba(216,174,127,.32);
+  box-shadow: 0 0 32px rgba(240,184,80,.18), inset 0 0 18px rgba(255,170,60,.12);
+}
+body:not(.light-mode) .list-empty .btn-ghost {
+  border-color: rgba(216,174,127,.35); color: #e9dcc6;
+}
+body:not(.light-mode) .list-empty .btn-ghost:hover {
+  border-color: rgba(231,192,145,.6); color: #fff6e6; background: rgba(216,174,127,.10);
+}
+/* A filtered-to-nothing list gets the same warm room. */
+body:not(.light-mode)[data-view="want-to-try"] #no-results,
+body:not(.light-mode)[data-view="visited"] #no-results {
+  background:
+    radial-gradient(110% 120% at 50% 0%, rgba(255,170,60,.10), transparent 62%),
+    linear-gradient(165deg, rgba(52,36,24,.94), rgba(30,20,14,.95));
+  border: 1px solid rgba(216,174,127,.28);
+  border-radius: 20px;
+  box-shadow: 0 16px 34px rgba(0,0,0,.36);
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 22px;
+}
+body:not(.light-mode)[data-view="want-to-try"] #no-results h2,
+body:not(.light-mode)[data-view="visited"] #no-results h2 { color: #f6ecdc; }
+body:not(.light-mode)[data-view="want-to-try"] #no-results p,
+body:not(.light-mode)[data-view="visited"] #no-results p { color: rgba(240,226,203,.75); }
