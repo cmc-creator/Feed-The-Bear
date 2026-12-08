@@ -15,11 +15,18 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
     'profiles/samshare0001': { uid: 'samUid1234567', u: 'Sam' },
   };
   const ref = p => ({ p, get: async () => ({ data: () => docs[p] }), set: async d => { docs[p] = d; }, delete: async () => { delete docs[p]; } });
+  const collections = {
+    'users/fallbackUid123/restaurants': [
+      { name: 'Cloud Tacos', cuisine: 'Mexican', address: 'Mesa', status: 'want-to-try', photo: 'data:image/jpeg;base64,AAAA', dateAdded: '2026-12-01' },
+      { name: 'Been There BBQ', cuisine: 'BBQ', address: 'Phoenix', status: 'visited', dateAdded: '2026-11-01' },
+    ],
+  };
   const fake = {
     apps: [1],
     auth: () => ({ verifyIdToken: async t => { if (!t.startsWith('token-')) throw new Error('bad'); return { uid: t.slice(6) }; } }),
     firestore: () => ({
       doc: ref,
+      collection: p => ({ get: async () => ({ docs: (collections[p] || []).map(d => ({ data: () => d })) }) }),
       runTransaction: async fn => fn({ get: r => r.get(), set: (r, d) => { docs[r.p] = d; }, delete: r => { delete docs[r.p]; } }),
     }),
   };
@@ -65,6 +72,14 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
     { name: 'Sunday Lasagna', again: true, notes: 'Three cheeses <b>rule</b>', link: 'https://example.com/lasagna', photo: 'javascript:alert(1)' },
     { name: '<script>y</script>', again: false, link: 'http://insecure.example/x' },
   ] };
+  // Want to Try rides the live profile payload (friends.js
+  // buildProfileWants): places she has NOT been to, in their own cave
+  // section, labeled wants - never mixed into her picks.
+  docs['profiles/connieshare01'].profile.wants = [
+    { n: 'Chula Seafood', c: 'Seafood', a: 'Phoenix', p: 'https://example.com/chula.jpg' },
+    { n: '<script>z</script>', c: 'Thai', a: 'Tempe', p: 'javascript:alert(1)' },
+    { n: 'Long Wait Taqueria', c: 'Mexican' },
+  ];
   const pg2 = await view('connie_eats');
   check(pg2.status === 200 && /<h2>I Made This<\/h2>/.test(pg2.html) && /Sunday Lasagna/.test(pg2.html) && /Would make again/.test(pg2.html), 'her public page shows her makes in their own section');
   check(/Made at home, not a restaurant/.test(pg2.html), 'the makes are labeled home cooking, apart from her restaurant spots');
@@ -75,11 +90,31 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   const data2 = JSON.parse(Buffer.from(join2.split('#profile=')[1], 'base64').toString('utf8'));
   check(!('makes' in data2) && !JSON.stringify(data2).includes('Sunday Lasagna'), 'makes never ride the join payload or the friend data');
 
-  // The two shiny doors under the header (ftb-v218): each jumps to one
-  // list, and each shows only when its section is on the page.
-  check(/<nav class="cave-jump">/.test(pg2.html) && /<a href="#where-i-ate">Where I Ate<\/a>/.test(pg2.html) && /<a href="#what-i-cooked">What I Cooked<\/a>/.test(pg2.html), 'both shiny doors sit under her header with the right labels');
-  check(/<section class="spots" id="where-i-ate">/.test(pg2.html) && /<section class="makes" id="what-i-cooked">/.test(pg2.html), 'and the two sections carry the ids the doors point at');
-  check(/<a href="#where-i-ate">Where I Ate<\/a>/.test(pg.html) && !/href="#what-i-cooked"/.test(pg.html) && !/id="what-i-cooked"/.test(pg.html), 'with spots but no makes (her first page), only the Where I Ate door shows');
+  // The shiny doors under the header (ftb-v218, third door ftb-v223):
+  // each jumps to one list, and each shows only when its section is on
+  // the page. Order is Where I Ate, Want to Try, What I Cooked.
+  check(/<nav class="cave-jump three">/.test(pg2.html) && /<a href="#where-i-ate">Where I Ate<\/a>/.test(pg2.html) && /<a href="#want-to-try">Want to Try<\/a>/.test(pg2.html) && /<a href="#what-i-cooked">What I Cooked<\/a>/.test(pg2.html), 'all three shiny doors sit under her header with the right labels');
+  check(pg2.html.indexOf('href="#where-i-ate"') < pg2.html.indexOf('href="#want-to-try"') && pg2.html.indexOf('href="#want-to-try"') < pg2.html.indexOf('href="#what-i-cooked"'), 'in the order she eats, wants, and cooks');
+  check(/<section class="spots" id="where-i-ate">/.test(pg2.html) && /<section class="wants" id="want-to-try">/.test(pg2.html) && /<section class="makes" id="what-i-cooked">/.test(pg2.html), 'and the three sections carry the ids the doors point at');
+  check(/<a href="#where-i-ate">Where I Ate<\/a>/.test(pg.html) && !/href="#what-i-cooked"/.test(pg.html) && !/id="what-i-cooked"/.test(pg.html) && !/href="#want-to-try"/.test(pg.html) && !/id="want-to-try"/.test(pg.html), 'with spots but no makes and no wants (her first page), only the Where I Ate door shows');
+
+  // Her Want to Try list on the page: her own wants, escaped, labeled
+  // as wants (never as recommendations), each with an add link that
+  // carries just that place into the app as a want.
+  check(/<h2>Want to Try<\/h2>/.test(pg2.html) && /Chula Seafood/.test(pg2.html) && /Seafood · Phoenix/.test(pg2.html) && /Long Wait Taqueria/.test(pg2.html), 'her public page shows her Want to Try list in its own section');
+  check(/they have not been to these yet/.test(pg2.html), 'the section says plainly that she has not been to these places');
+  check(/src="https:\/\/example\.com\/chula\.jpg"/.test(pg2.html), 'a safe want photo is shown');
+  check(!/<script>z/.test(pg2.html) && /&lt;script&gt;z/.test(pg2.html), 'a hostile want name is escaped, never raw');
+  const wantSection = pg2.html.slice(pg2.html.indexOf('id="want-to-try"'), pg2.html.indexOf('id="what-i-cooked"'));
+  check(!/recommend/i.test(wantSection) && !/must try/i.test(wantSection) && !/top spot/i.test(wantSection), 'nothing in the Want to Try section calls a want a recommendation');
+  const wantLinks = [...pg2.html.matchAll(/<a class="want-add" href="([^"]+)">Add to my Want to Try<\/a>/g)].map(m => m[1].replace(/&amp;/g, '&'));
+  check(wantLinks.length === 3, `every want card carries its add button (${wantLinks.length})`);
+  const wantData = JSON.parse(Buffer.from(wantLinks[0].split('#profile=')[1], 'base64').toString('utf8'));
+  check(wantData.id === 'connieshare01' && wantData.picks.length === 0 && wantData.wants.length === 1 && wantData.wants[0].n === 'Chula Seafood' && wantData.wants[0].p === 'https://example.com/chula.jpg', 'the add button carries just that place into the app, as a want and not a pick');
+  check(/src=connie_eats/.test(wantLinks[0]) && /ref=connieUid12345/.test(wantLinks[0]), 'and the add link counts the visit for her page and her referral');
+  const join3 = (pg2.html.match(/href="(\/app\.html\?accept=1[^"]+)"/) || [])[1] || '';
+  const joinData = JSON.parse(Buffer.from(join3.split('#profile=')[1], 'base64').toString('utf8'));
+  check(!('wants' in joinData), 'the follow payload itself stays picks-only - wants arrive through the live profile and the per-card links');
 
   // A cave with neither list shows no door row at all, and a cave with
   // only home cooking shows only its own door.
@@ -87,11 +122,29 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   docs['profiles/emptyshare001'] = { uid: 'emptyUid123456', u: 'Empty' };
   const pgE = await view('empty_eats');
   check(pgE.status === 200 && !/class="cave-jump"/.test(pgE.html), 'a cave with no spots and no makes shows no jump buttons');
+  check(!/id="want-to-try"/.test(pgE.html) && !/class="want-add" href/.test(pgE.html), 'and a cave with no wants shows no Want to Try section or add buttons');
   docs['handles/cook_only'] = { public: true, uid: 'cookUid1234567', id: 'cookshare00001' };
   docs['profiles/cookshare00001'] = { uid: 'cookUid1234567', u: 'Cook' };
   docs['users/cookUid1234567/meta/profile'] = { makes: [{ name: 'Buttered Toast', again: true }] };
   const pgC = await view('cook_only');
   check(/href="#what-i-cooked"/.test(pgC.html) && !/href="#where-i-ate"/.test(pgC.html), 'a cave with only home cooking shows only the What I Cooked door');
+
+  // A cave with only a Want to Try list shows only its own door.
+  docs['handles/wants_only'] = { public: true, uid: 'wantsUid123456', id: 'wantsshare0001' };
+  docs['profiles/wantsshare0001'] = { uid: 'wantsUid123456', u: 'Wanda', profile: { wants: [{ n: 'Sushi Roku', c: 'Japanese', a: 'Scottsdale' }] } };
+  const pgW = await view('wants_only');
+  check(pgW.status === 200 && /<nav class="cave-jump">/.test(pgW.html) && /href="#want-to-try"/.test(pgW.html) && !/href="#where-i-ate"/.test(pgW.html) && !/href="#what-i-cooked"/.test(pgW.html), 'a cave with only wants shows only the Want to Try door');
+  check(/<section class="wants" id="want-to-try">/.test(pgW.html) && /Sushi Roku/.test(pgW.html) && /class="want-add"/.test(pgW.html), 'with the wants section and its add button');
+
+  // Until her phone republishes on the new build, the payload has no
+  // wants field at all: the page then reads her synced restaurant list
+  // (the same list the payload is built from) and shows its wants.
+  docs['handles/fallback_eats'] = { public: true, uid: 'fallbackUid123', id: 'fallbackshare1' };
+  docs['profiles/fallbackshare1'] = { uid: 'fallbackUid123', u: 'Fallon', profile: { picks: [] } };
+  const pgF = await view('fallback_eats');
+  check(pgF.status === 200 && /id="want-to-try"/.test(pgF.html) && /Cloud Tacos/.test(pgF.html) && /Mexican · Mesa/.test(pgF.html), 'a cave whose payload predates wants still shows them, from her synced list');
+  check(!/Been There BBQ/.test(pgF.html), 'and only the want-to-try places - a visited place never leaks into the wants');
+  check(!/base64,AAAA/.test(pgF.html), 'a data photo from the synced list is not published on the page');
 
   // The Christmas cave comes alive (ftb-v219): the hero scene carries a
   // muted looping video of the bear over the still scene photo, which

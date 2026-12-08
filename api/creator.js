@@ -112,6 +112,17 @@ function cleanPicks (raw) {
   })).filter(p => p.n);
 }
 
+// Want to Try: places the owner has NOT been to yet, published with the
+// live profile (friends.js buildProfileWants). They are shown as wants
+// and only as wants - a want never joins the picks above and is never
+// dressed up as a recommendation, which is a place she has been to and
+// liked. Same cleaning as a pick, minus the rating and the orders.
+function cleanWants (raw) {
+  return (Array.isArray(raw) ? raw : []).slice(0, 40).map(w => ({
+    n: str(w?.n, 80), c: niceCuisine(str(w?.c, 60)), a: str(w?.a, 60), p: httpUrl(w?.p),
+  })).filter(w => w.n);
+}
+
 function page (res, status, { title, description, body, url = SITE, theme = 'cozy' }) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -321,6 +332,14 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
     .makes { margin-top: 26px; }
     .makes h2 { font-size: 1.25rem; margin: 0 0 2px; }
     .makes-sub { color: var(--dim); font-size: .88rem; margin: 0 0 12px; }
+    /* Want to Try: her list of places she has not been to yet, shared so
+       a friend can put the same place on their own list. The add button
+       is a quiet gold outline pill - the section is a list, not an ad. */
+    .wants { margin-top: 26px; }
+    .wants h2 { font-size: 1.25rem; margin: 0 0 2px; }
+    .wants-sub { color: var(--dim); font-size: .88rem; margin: 0 0 12px; }
+    .want-add { display: inline-block; margin-top: 8px; padding: 7px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .84rem; text-decoration: none; }
+    .want-add:active { transform: translateY(1px); }
     .make-again { display: inline-block; background: var(--gold); color: #1b130b; font-weight: 800; font-size: .72rem; border-radius: 999px; padding: 2px 9px; margin-left: 6px; vertical-align: 2px; }
     .make-notes { font-size: .84rem; margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .make-link { font-size: .84rem; font-weight: 700; color: var(--gold); }
@@ -355,7 +374,10 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
     .cave-jump a::after { content: ""; position: absolute; inset: 0; pointer-events: none;
       background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.5) 48%, transparent 64%); }
     .cave-jump a:active { transform: translateY(1px); }
-    #where-i-ate, #what-i-cooked { scroll-margin-top: 20px; }
+    /* Three doors share the row: slightly smaller type so every label
+       still sits on one line on a phone. */
+    .cave-jump.three a { font-size: .92rem; padding: 12px 4px; }
+    #where-i-ate, #want-to-try, #what-i-cooked { scroll-margin-top: 20px; }
   </style>
 </head>
 <body data-cave-theme="${esc(theme)}">
@@ -395,6 +417,23 @@ module.exports = async function handler (req, res) {
 
     const name = str(profile.u || h.u || handle, 30);
     const picks = cleanPicks(profile.profile?.picks);
+    // Wants ride the published payload (profile.wants, built by the app
+    // from the same list). Until a phone on the build that publishes
+    // them republishes, the field is simply absent - so when it is, fall
+    // back to her synced restaurant list, the way the saved profile
+    // already stands in for the cave below. The two sources are the
+    // same list, so they agree; a failed read must never break the page.
+    let wants = cleanWants(profile.profile?.wants);
+    if (!wants.length) {
+      try {
+        const snap = await db.collection(`users/${h.uid}/restaurants`).get();
+        const synced = snap.docs.map(d => d.data())
+          .filter(r => r && r.status === 'want-to-try')
+          .sort((a, b) => String(b.dateAdded || '').localeCompare(String(a.dateAdded || '')))
+          .map(r => ({ n: r.name, c: r.cuisine, a: r.address, p: r.photo }));
+        wants = cleanWants(synced);
+      } catch { wants = []; }
+    }
     const orders = picks.reduce((n, p) => n + p.g.length, 0);
     // The cave (theme + decorations) rides in the live profile — but that
     // doc is published with a full overwrite from whatever the phone had
@@ -619,6 +658,31 @@ document.addEventListener('DOMContentLoaded', function () {
         </div>`).join('')
       : `<div class="empty">${esc(name)} is just getting started. Follow along and their spots show up as they add them.</div>`;
 
+    // Want to Try, shared on purpose: each card carries one place into
+    // the app in the same profile-link shape the join button uses, so a
+    // visitor lands on the guest sheet with that place in front of them
+    // and adds it through the app's own save-from-a-friend path - no
+    // second way of writing a want is invented here. The payload rides
+    // as `wants`, never as picks: the app labels it a want end to end.
+    const wantLink = w => {
+      const payload = { v: 2, id: str(h.id, 40), u: name, picks: [], w: [], wants: [w], ts: Date.now() };
+      const wh = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64');
+      return `/app.html?src=${encodeURIComponent(handle)}${ref2}#profile=${wh}`;
+    };
+    const wantsSection = wants.length ? `
+  <section class="wants" id="want-to-try">
+    <h2>Want to Try</h2>
+    <p class="wants-sub">Places ${esc(name)} wants to try - they have not been to these yet. Tap one to put it on your own Want to Try list.</p>
+    <div class="spots">${wants.map(w => `<div class="spot">
+          <div class="ph">${w.p ? `<img src="${esc(w.p)}" alt="" loading="lazy" />` : emojiFor(w.c)}</div>
+          <div class="body">
+            <div class="name">${esc(w.n)}</div>
+            <div class="meta">${esc([w.c, w.a].filter(Boolean).join(' · '))}</div>
+            <a class="want-add" href="${esc(wantLink(w))}">Add to my Want to Try</a>
+          </div>
+        </div>`).join('')}</div>
+  </section>` : '';
+
     // Home cooking rides on the saved profile (the merge-written
     // source of truth), never on the live profile, so a stale publish
     // can neither leak it into friend data nor wipe it from the page.
@@ -638,10 +702,16 @@ document.addEventListener('DOMContentLoaded', function () {
         </div>`).join('')}</div>
   </section>` : '';
 
-    // The two shiny doors under the header: each shows only when its
-    // section is on the page (spots she has been to, or her makes), and
-    // each jumps straight to that section. Neither, no row.
-    const jumpRow = (picks.length || makes.length) ? `<nav class="cave-jump">${picks.length ? '<a href="#where-i-ate">Where I Ate</a>' : ''}${makes.length ? '<a href="#what-i-cooked">What I Cooked</a>' : ''}</nav>` : '';
+    // The shiny doors under the header: each shows only when its
+    // section is on the page (spots she has been to, places she wants
+    // to try, or her makes), and each jumps straight to that section.
+    // None of them, no row.
+    const jumpParts = [
+      picks.length ? '<a href="#where-i-ate">Where I Ate</a>' : '',
+      wants.length ? '<a href="#want-to-try">Want to Try</a>' : '',
+      makes.length ? '<a href="#what-i-cooked">What I Cooked</a>' : '',
+    ].filter(Boolean);
+    const jumpRow = jumpParts.length ? `<nav class="cave-jump${jumpParts.length === 3 ? ' three' : ''}">${jumpParts.join('')}</nav>` : '';
 
     const description = picks.length
       ? `${picks.length} spots${orders ? ` and ${orders} go-to orders` : ''} from ${name}. Save them to your own list on Feed The Bear, free.`
@@ -666,6 +736,7 @@ document.addEventListener('DOMContentLoaded', function () {
   ${voteBox}
   ${giftBox}
   <section class="spots" id="where-i-ate">${spots}</section>
+  ${wantsSection}
   ${makesSection}
   <a class="home" href="/?about=1">What is Feed The Bear?</a>
 </main>
@@ -676,6 +747,8 @@ document.addEventListener('DOMContentLoaded', function () {
 <script>
 // You can't follow your own cave: hide the follow CTA when the viewer
 // is the owner (same localStorage uid check as the vote/gift scripts).
+// The Want to Try add buttons hide too - those places are already on
+// the owner's own list, so the buttons would go nowhere.
 (function () {
   try {
     var owner = window.__ftbOwnerUid || ${JSON.stringify(h.uid)};
@@ -683,6 +756,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (owner && uid && uid === owner) {
       var cta = document.querySelector('.cta');
       if (cta) cta.style.display = 'none';
+      document.querySelectorAll('.want-add').forEach(function (b) { b.style.display = 'none'; });
     }
   } catch (e) { /* private mode */ }
 })();

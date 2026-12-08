@@ -615,7 +615,7 @@ function getProfileShareId () {
 }
 
 function profileHasContent (data) {
-  return !!(data?.picks?.length || data?.w?.length);
+  return !!(data?.picks?.length || data?.w?.length || data?.wants?.length);
 }
 
 function encodeProfileLink (data) {
@@ -647,12 +647,32 @@ function buildRecentActivity () {
   return items.filter(i => /^\d{4}-\d{2}-\d{2}$/.test(i.at)).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 15);
 }
 
+// Your Want to Try list, published with the live profile so your cave
+// page can show it (api/creator.js). A want is a place you have NOT been
+// to: it is labeled a want everywhere it appears and never joins the
+// picks, which are recommendations only (been there, and liked it).
+// Same shape and clipping as a pick, minus the rating and orders.
+function buildProfileWants () {
+  return [...(state.restaurants || [])]
+    .filter(isAvailableSpot)
+    .filter(r => r.status === 'want-to-try')
+    .slice(0, 40)
+    .map(r => {
+      const want = { n: r.name, c: niceCuisine(r.cuisine), a: (r.address || '').slice(0, 60) };
+      // Data-URL photos are far too big to publish, and cutting one breaks it.
+      const photo = safeUrl(r.photo || '');
+      if (/^https?:/i.test(photo) && photo.length <= 300) want.p = photo;
+      return want;
+    })
+    .filter(w => w.n);
+}
+
 // What friends who follow your link can see, or null while you're not sharing.
 function buildLiveProfile () {
   if (!state.settings.shareLive || !state.settings.profileShareId) return null;
   const { ts, ...profile } = buildProfileData();
   const me = (typeof loadUserProfile === 'function' && loadUserProfile()) || {};
-  return { id: profile.id, u: profile.u, av: normalizeAvatar(me.avatar), profile, recent: buildRecentActivity() };
+  return { id: profile.id, u: profile.u, av: normalizeAvatar(me.avatar), profile: { ...profile, wants: buildProfileWants() }, recent: buildRecentActivity() };
 }
 
 function startSharingLive () {
@@ -1121,7 +1141,7 @@ function friendSaveChoice (cls, i) {
 // evidence at all earns only a neutral "shared it" (Connie, 2026-12-06:
 // "Jeremy hasn't been there so he can't recommend it").
 function friendNoteFor (x, whoName) {
-  if (x.k === 'save') return `${whoName} wants to try it.`;
+  if (x.k === 'save' || x.k === 'want') return `${whoName} wants to try it.`;
   // A 'dish' item only ever exists for a dish they would get again, and
   // a kind-less item carrying a rating is a visit in the oldest shape.
   const visited = x.k === 'visit' || x.k === 'dish' || x.k === 'pick' || (!x.k && Number(x.r) > 0);
@@ -1140,7 +1160,7 @@ function friendEvidenceFor (entry, spotName) {
     if (spotKey(x.n) !== key) continue;
     if (x.k === 'dish') return { visited: true, liked: true };
     if (x.k === 'visit' || x.k === 'pick') return { visited: true, liked: (x.r || 0) >= 4 || (x.g && x.g.length > 0) };
-    if (x.k === 'save') wants = true;
+    if (x.k === 'save' || x.k === 'want') wants = true;
   }
   if ((entry.data?.w || []).some(w => spotKey(w.at) === key)) wants = true;
   return wants ? { visited: false, liked: false } : null;
@@ -1213,7 +1233,11 @@ function sanitizeFriendData (raw) {
     g: list(p?.g, 3, 40), s: list(p?.s, 2, 40),
   })).filter(p => p.n);
   const w = (Array.isArray(raw?.w) ? raw.w : []).slice(0, 10).map(x => ({ d: str(x?.d, 40), at: str(x?.at, 60) })).filter(x => x.d);
-  return { id: str(raw?.id, 40), u: str(raw?.u, 30), picks, w, ts: Number(raw?.ts) || 0 };
+  const wants = (Array.isArray(raw?.wants) ? raw.wants : []).slice(0, 40).map(x => ({
+    n: str(x?.n, 80), c: niceCuisine(str(x?.c, 60)), a: str(x?.a, 60),
+    p: /^https?:/i.test(safeUrl(x?.p || '')) ? safeUrl(x.p).slice(0, 300) : '',
+  })).filter(x => x.n);
+  return { id: str(raw?.id, 40), u: str(raw?.u, 30), picks, w, wants, ts: Number(raw?.ts) || 0 };
 }
 
 function decodeProfileLink (input = '') {
@@ -2025,6 +2049,10 @@ function friendSpotItems (data, recent = []) {
   };
   (data?.picks || []).forEach(p => add({ n: p.n, c: p.c, a: p.a, r: p.r, p: p.p, g: p.g || [], d: p.g?.[0] || '', k: 'pick' }));
   (recent || []).forEach(x => add({ n: x.n, c: x.c, a: x.a, r: x.r, p: '', g: x.d ? [x.d] : [], d: x.d || '', k: x.k || '' }));
+  // Their Want to Try list (from their cave page or live profile): a
+  // want is not a pick - they have not been there - so it rides with its
+  // own kind and is labeled a want wherever it is shown or saved.
+  (data?.wants || []).forEach(w => add({ n: w.n, c: w.c, a: w.a, r: 0, p: w.p, g: [], d: '', k: 'want' }));
   return out;
 }
 function onMyList (name) {
@@ -2067,7 +2095,7 @@ function openFriendSpots (data, { invited = false } = {}) {
           <div class="guest-item-photo">${/^https?:/i.test(photo) ? `<img src="${escHtml(photo)}" alt="" />` : (cuisineEmoji(p.c) || '🍽️')}</div>
           <div class="guest-item-body">
             <div class="guest-item-name">${medals[i] && p.r >= 4 ? medals[i] + ' ' : ''}${escHtml(p.n)}</div>
-            <div class="guest-item-meta">${escHtml(p.c || 'Restaurant')}${p.a ? ' · ' + escHtml(p.a.slice(0, 40)) : ''}${p.r ? ` <span class="guest-item-stars">${'★'.repeat(p.r)}</span>` : ''}${p.k === 'save' ? ' · <span class="guest-item-want">Wants to try</span>' : ''}</div>
+            <div class="guest-item-meta">${escHtml(p.c || 'Restaurant')}${p.a ? ' · ' + escHtml(p.a.slice(0, 40)) : ''}${p.r ? ` <span class="guest-item-stars">${'★'.repeat(p.r)}</span>` : ''}${p.k === 'save' || p.k === 'want' ? ' · <span class="guest-item-want">Wants to try</span>' : ''}</div>
             ${p.g.length ? `<div class="guest-item-order">Get: ${p.g.map(escHtml).join(', ')}</div>` : ''}
           </div>
           ${have

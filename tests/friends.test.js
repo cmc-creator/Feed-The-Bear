@@ -94,6 +94,26 @@ const ME = [
   check(evil.stars === 5 && evil.photo === '', `hostile values are clamped (stars ${evil.stars}, photo "${evil.photo}")`);
   check(await me.locator('#your-order-list').innerText().then(t => t.includes('<img src=x')), 'hostile name is shown as text, not HTML');
 
+  // A cave page Want to Try card lands here (its link carries the place
+  // as a want in the profile payload): the guest sheet shows it labeled
+  // a want, and one tap saves it through the same save-from-a-friend
+  // path, stamped "wants to try it" - never a recommendation.
+  await me.evaluate(() => {
+    const data = sanitizeFriendData({ id: 'cavepal0001', u: 'Pal', picks: [], w: [], wants: [{ n: 'Chula Seafood', c: 'Seafood', a: 'Phoenix', p: 'javascript:alert(1)' }] });
+    openFriendSpots(data);
+  });
+  await me.waitForTimeout(300);
+  const guestText = await me.locator('#guest-profile-list').innerText();
+  check(/Chula Seafood/.test(guestText) && /Wants to try/.test(guestText), 'a cave want shows in the guest sheet, labeled a want');
+  check(await me.locator('#guest-profile-list img').count() === 0, 'an unsafe want photo is dropped in the guest sheet');
+  await me.locator('#guest-profile-list .guest-item', { hasText: 'Chula Seafood' }).locator('.guest-add').click();
+  await me.waitForTimeout(300);
+  const chula = await me.evaluate(() => state.restaurants.find(r => r.name === 'Chula Seafood'));
+  check(chula && chula.status === 'want-to-try' && chula.address === 'Phoenix', 'tapping Want to try saves the cave want to your own list');
+  check(chula && chula.notes === 'Pal wants to try it.', `and its note says who wants to try it, not a recommendation ("${chula && chula.notes}")`);
+  await me.click('#guest-profile-close');
+  await closeAllDialogs(me);
+
   // Unfollow
   await closeAllDialogs(me);
   await me.evaluate(() => { unfollowFriend('id:x'); openFoodieFriends(); });

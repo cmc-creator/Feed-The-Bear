@@ -35,6 +35,8 @@ const OLD_LINK_FRIEND = { key: 'name:jo', name: 'Jo', savedAt: 1, data: { id: ''
   // What gets published: recent activity, newest first, nothing while not sharing.
   const live = await e.evaluate(() => buildLiveProfile());
   check(live && live.recent[0].k === 'visit' && live.recent[0].n === 'Tacos Chiwas', 'latest visit is first in your activity');
+  check(live.profile.wants && live.profile.wants.length === 1 && live.profile.wants[0].n === 'Pizzeria Bianco' && live.profile.wants[0].c === 'Pizza', 'your Want to Try list is published with your live profile, for your cave page');
+  check(!live.profile.wants.some(w => w.n === 'Tacos Chiwas') && !live.profile.picks.some(p => p.n === 'Pizzeria Bianco'), 'been-there places are never published as wants, and wants never join the picks');
   check(live.recent.some(x => x.k === 'dish' && x.d === 'Birria') && live.recent.some(x => x.k === 'save' && x.n === 'Pizzeria Bianco'), 'dishes and saves are in your activity');
   check(live.av === 'bear-chef' && !('ts' in live.profile), 'profile has your bear, and no timestamp churn');
   await e.evaluate(() => { stopSharingLive(); });
