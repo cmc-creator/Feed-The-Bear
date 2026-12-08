@@ -70,10 +70,14 @@ const call = (api, method, { query = {}, body = {}, token } = {}) => new Promise
 
 (async () => {
   // ── 0. Cave of the Day never counts an owner's vote ──
-  // (First, before the vote tests below add a vote to the owner's cave.)
+  // (First, before the vote tests below add a vote to the owner's cave.
+  // Since v233 the featured cave is a daily rotation, not the vote
+  // winner - what must hold either way is the count: the owner cave
+  // shows 1 (a real vote; the owner's own never counts), the visitor
+  // cave shows its 2.)
   let r = await call(cotdApi, 'GET');
-  check(r.status === 200 && r.handle === 'visitor_eats' && r.votes === 2,
-    `the visitor cave (2 real votes) wins over the owner cave (1 real + 1 own) (${r.handle}, ${r.votes})`);
+  check(r.status === 200 && r.votes === (r.handle === 'owner_eats' ? 1 : 2),
+    `the featured cave's vote count never includes an owner's own vote (${r.handle}, ${r.votes})`);
 
   // ── 1. The vote endpoint rejects the owner, accepts a visitor ──
   r = await call(voteApi, 'POST', { body: { action: 'vote', share: 'ownershare01', voter: 'voterOwn1111', uid: 'ownerUid12345' } });
@@ -97,7 +101,8 @@ const call = (api, method, { query = {}, body = {}, token } = {}) => new Promise
   // ── 3. Cave of the Day never counts an owner's vote ──
   // (Checked at the top of this run, before the vote tests added a vote
   // to the owner's cave — the owner cave has 1 real vote + 1 own vote,
-  // the visitor cave has 2 real votes, and the visitor wins.)
+  // the visitor cave has 2 real votes, and whichever the rotation
+  // features, its count excludes the owner's own vote.)
 
   // ── 4. Self-follow is a no-op server-side ──
   r = await call(handleApi, 'POST', { token: 'ownerUid12345', body: { action: 'followed', id: 'ownershare02', me: 'ownershare01' } });

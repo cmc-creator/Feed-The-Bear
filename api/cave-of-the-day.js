@@ -1,14 +1,27 @@
 /* ════════════════════════════════════════════════════════════
    Feed The Bear - Vercel Serverless: Cave of the Day
    ════════════════════════════════════════════════════════════
-   The daily featured cave for the app home screen: the public cave
-   with the most "Love this cave?" votes in the last 24 hours.
-   Vote docs carry `at` (ISO, written by api/cave-vote.js); votes
-   without it predate the timestamp and count as recent. No votes
-   at all today -> Connie's own cave (feedthebear32) is the default,
-   so the slot is never empty. Computed on load from the vote data —
-   no cron, no stored winner. Short cache (5 min).
-     GET  -> { handle, name, theme, themeLabel, scene, points, votes, url }
+   The daily featured cave for the app home screen: a daily
+   ROTATION through every public cave, friends first (Connie's
+   pick, 2026-12-08). The pool is ordered - the asking viewer's
+   friends' caves first when the app says who is asking
+   (?for=<their handle>), then everyone else, each group in
+   handle order - and the day number picks the slot
+   (dayNumber % poolSize), so the featured cave changes daily,
+   every cave gets its turn before any cave repeats, and the
+   same cave shows all day. Computed on load from the handles
+   data - no cron, no stored winner. Short cache (5 min;
+   per-viewer answers are private, never shared-cached).
+
+   "Love this cave" votes no longer pick the winner. They stay
+   the love signal on caves, and the response still carries the
+   featured cave's recent vote count for the card to show.
+
+   No public caves at all -> Connie's own cave (feedthebear32)
+   fills the slot, with her real name, cave name, theme and
+   points read from her data, so the slot is never empty and
+   never wears a hardcoded look.
+     GET  -> { handle, name, caveName, theme, themeLabel, scene, points, votes, url }
 
    Environment: FIREBASE_SERVICE_ACCOUNT (same as verify-session.js)
    ════════════════════════════════════════════════════════════ */
@@ -18,6 +31,7 @@ const admin = require('firebase-admin');
 const CONNIE_HANDLE = 'feedthebear32';
 const CONNIE_NAME = 'Connie';
 const DAY_MS = 24 * 60 * 60 * 1000;
+const HANDLE_RE = /^[a-z0-9_]{3,20}$/;
 
 // Theme -> scene image (mirrors api/creator.js CAVE_PHOTOS). 3D scenes
 // for the base + seasonal themes, the graded photo for shop themes.
@@ -57,9 +71,77 @@ function caveThemeOf (cave) {
   return CAVE_SCENES[t] ? t : 'cozy';
 }
 
+// A cave's own name (full form `name`, short link form `n`), cleaned
+// the way the app cleans it. '' while the owner has not set one.
+function caveNameOf (cave) {
+  return String((cave && (cave.name ?? cave.n)) ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+}
+
+// A cave's display details: the owner's name, the cave's own name,
+// its theme and its points. Read the way the public cave page reads
+// them (api/creator.js): the live profile first, with the saved
+// profile (users/{uid}/meta/profile, the merge-written source of
+// truth) winning whenever the live one has fallen back to the cozy
+// default after a stale publish.
+async function caveDetails (db, h) {
+  let name = String(h.u || h.handle || CONNIE_NAME).slice(0, 30);
+  let caveName = '';
+  let theme = 'cozy';
+  let points = 0;
+  try {
+    const profile = (await db.doc(`profiles/${h.id}`).get()).data() || {};
+    if (typeof profile.u === 'string' && profile.u.trim()) name = profile.u.trim().slice(0, 30);
+    const liveCave = profile.profile?.cave;
+    theme = caveThemeOf(liveCave);
+    caveName = caveNameOf(liveCave);
+    points = Math.max(0, Math.floor(Number(profile.profile?.pts) || 0));
+    let saved = {};
+    try { saved = (await db.doc(`users/${h.uid}/meta/profile`).get()).data() || {}; } catch { saved = {}; }
+    const savedTheme = caveThemeOf(saved.cave);
+    const isDefault = theme === 'cozy'
+      && JSON.stringify((liveCave?.d || liveCave?.decor) || []) === JSON.stringify(['lights', 'plant']);
+    if (isDefault && savedTheme !== 'cozy') theme = savedTheme;
+    if (!caveName) caveName = caveNameOf(saved.cave);
+    points = Math.max(points, Math.max(0, Math.floor(Number(saved.pts) || 0)));
+  } catch { /* live-only fallback: cozy theme, handle name */ }
+  return { name, caveName, theme, points };
+}
+
+// Recent love for one cave (the last 24 hours) - the count the home
+// card shows. An owner's vote never counts: you can't love your own
+// cave into the spotlight (the vote endpoint rejects it and stores
+// the uid when the voter is signed in, so this is the backstop).
+// Votes without a timestamp predate it and count as recent.
+async function recentVotes (db, h, cutoff) {
+  try {
+    const snap = await db.collection(`caveVotes/${h.id}/votes`).get();
+    return (snap.docs || []).filter(d => {
+      const data = d.data() || {};
+      if (data.uid && data.uid === h.uid) return false;
+      const at = data.at;
+      if (!at) return true;
+      const t = new Date(at).getTime();
+      return Number.isFinite(t) && t >= cutoff;
+    }).length;
+  } catch { return 0; }
+}
+
+function answer (res, h, d, votes, extra = {}) {
+  return res.status(200).json({
+    handle: h.handle, name: d.name, caveName: d.caveName, theme: d.theme,
+    themeLabel: CAVE_THEME_LABELS[d.theme] || 'Cozy Cave',
+    scene: CAVE_SCENES[d.theme] || CAVE_SCENES.cozy,
+    points: d.points, votes, url: `/@${h.handle}`, ...extra,
+  });
+}
+
 module.exports = async function handler (req, res) {
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'Method not allowed' }); }
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  // Friends first is per-viewer, so a personalized answer is never
+  // shared-cached; the shared rotation keeps the short public cache.
+  const viewer = String(req.query?.for || '').trim().toLowerCase();
+  const personalized = HANDLE_RE.test(viewer);
+  res.setHeader('Cache-Control', personalized ? 'private, max-age=300' : 'public, max-age=300');
   let db;
   try { db = getAdmin().firestore(); } catch (err) {
     console.error('[FTB] cave of the day init failed:', err.message);
@@ -67,72 +149,61 @@ module.exports = async function handler (req, res) {
   }
 
   try {
-    const cutoff = Date.now() - DAY_MS;
     const handlesSnap = await db.collection('handles').get();
     const handles = (handlesSnap.docs || [])
       .map(d => ({ handle: d.id, ...(d.data() || {}) }))
       .filter(h => h.public && h.uid && h.id)
       .sort((a, b) => String(a.handle).localeCompare(String(b.handle)));
     if (!handles.length) {
+      // No public caves at all: Connie's cave fills the slot, read
+      // from her real data - her actual theme and cave name, never a
+      // hardcoded look. (The last-resort literal below only fires
+      // when even her handle doc is gone; cozy is the app's own
+      // starter theme.)
+      const mine = (await db.doc(`handles/${CONNIE_HANDLE}`).get()).data();
+      if (mine?.uid && mine?.id) {
+        const h = { handle: CONNIE_HANDLE, ...mine };
+        const d = await caveDetails(db, h);
+        const votes = await recentVotes(db, h, Date.now() - DAY_MS);
+        return answer(res, h, d, votes, { fallback: true });
+      }
       return res.status(200).json({
-        handle: CONNIE_HANDLE, name: CONNIE_NAME, theme: 'forest',
-        themeLabel: CAVE_THEME_LABELS.forest, scene: CAVE_SCENES.forest,
+        handle: CONNIE_HANDLE, name: CONNIE_NAME, caveName: '', theme: 'cozy',
+        themeLabel: CAVE_THEME_LABELS.cozy, scene: CAVE_SCENES.cozy,
         points: 0, votes: 0, url: `/@${CONNIE_HANDLE}`, fallback: true,
       });
     }
 
-    let best = null;
-    for (const h of handles) {
-      let votes = 0;
+    // Friends first: when the app says who is asking, the caves of
+    // the people they follow lead the rotation. Follows live on the
+    // viewer's saved profile (users/{uid}/meta/profile, the same doc
+    // the app syncs its friends list to), keyed by share id; the pool
+    // maps them back to handles. Name-only follows (no share id) and
+    // the viewer's own cave never lead.
+    let friendHandles = new Set();
+    if (personalized) {
       try {
-        const votesSnap = await db.collection(`caveVotes/${h.id}/votes`).get();
-        votes = (votesSnap.docs || []).filter(d => {
-          const data = d.data() || {};
-          // An owner's vote never counts — you can't vote for your own
-          // cave (the vote endpoint rejects it and stores the uid when
-          // the voter is signed in, so this is the backstop).
-          if (data.uid && data.uid === h.uid) return false;
-          const at = data.at;
-          if (!at) return true; // pre-timestamp votes are from the last few days
-          const t = new Date(at).getTime();
-          return Number.isFinite(t) && t >= cutoff;
-        }).length;
-      } catch { votes = 0; }
-      if (!best || votes > best.votes) best = { ...h, votes };
+        const vdoc = (await db.doc(`handles/${viewer}`).get()).data();
+        if (vdoc?.uid) {
+          const meta = (await db.doc(`users/${vdoc.uid}/meta/profile`).get()).data() || {};
+          const ids = new Set((Array.isArray(meta.friends) ? meta.friends : [])
+            .map(f => String(f?.data?.id || '')).filter(Boolean));
+          handles.forEach(h => { if (ids.has(h.id) && h.handle !== viewer) friendHandles.add(h.handle); });
+        }
+      } catch { friendHandles = new Set(); }
     }
+    const ordered = [
+      ...handles.filter(h => friendHandles.has(h.handle)),
+      ...handles.filter(h => !friendHandles.has(h.handle)),
+    ];
 
-    // Nobody got a vote in the last day: feature Connie's cave.
-    const winner = (best && best.votes > 0) ? best
-      : (handles.find(h => h.handle === CONNIE_HANDLE) || handles[0]);
-    const votes = (best && best.votes > 0) ? best.votes : 0;
-
-    // The winner's cave (same saved-profile fallback as the public page:
-    // the live profile can fall back to the cozy default after a stale
-    // publish, so the saved profile wins when it is not the default).
-    let theme = 'cozy';
-    let name = String(winner.u || winner.handle || CONNIE_NAME).slice(0, 30);
-    let points = 0;
-    try {
-      const profile = (await db.doc(`profiles/${winner.id}`).get()).data() || {};
-      if (typeof profile.u === 'string' && profile.u.trim()) name = profile.u.trim().slice(0, 30);
-      const liveCave = profile.profile?.cave;
-      theme = caveThemeOf(liveCave);
-      points = Math.max(0, Math.floor(Number(profile.profile?.pts) || 0));
-      let saved = {};
-      try { saved = (await db.doc(`users/${winner.uid}/meta/profile`).get()).data() || {}; } catch { saved = {}; }
-      const savedTheme = caveThemeOf(saved.cave);
-      const isDefault = theme === 'cozy'
-        && JSON.stringify((liveCave?.d || liveCave?.decor) || []) === JSON.stringify(['lights', 'plant']);
-      if (isDefault && savedTheme !== 'cozy') theme = savedTheme;
-      points = Math.max(points, Math.max(0, Math.floor(Number(saved.pts) || 0)));
-    } catch { /* live-only fallback: cozy theme, handle name */ }
-
-    return res.status(200).json({
-      handle: winner.handle, name, theme,
-      themeLabel: CAVE_THEME_LABELS[theme] || 'Cozy Cave',
-      scene: CAVE_SCENES[theme] || CAVE_SCENES.cozy,
-      points, votes, url: `/@${winner.handle}`,
-    });
+    // The rotation: one slot per day, cycling the ordered pool, so
+    // every cave gets its turn before any cave repeats.
+    const day = Math.floor(Date.now() / DAY_MS);
+    const winner = ordered[day % ordered.length];
+    const d = await caveDetails(db, winner);
+    const votes = await recentVotes(db, winner, Date.now() - DAY_MS);
+    return answer(res, winner, d, votes);
   } catch (err) {
     console.error('[FTB] cave of the day error:', err.message);
     return res.status(500).json({ error: 'That did not work. Please try again.' });

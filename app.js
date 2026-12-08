@@ -3834,7 +3834,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v232';
+const APP_BUILD = 'ftb-v233';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -12139,9 +12139,40 @@ function handleLaunchActions () {
   const params = new URLSearchParams(window.location.search);
   const action = (params.get('action') || '').toLowerCase();
   if (!action) return;
+  const list = (params.get('list') || '').toLowerCase();
   history.replaceState(null, '', window.location.pathname + window.location.hash);
+  if (action === 'add' && (list === 'been' || list === 'want')) {
+  // From the owner's own cave page (api/creator.js): add a place to
+  // the list whose section the button sat in. The wait is the
+  // action=page pattern below — on a fresh browser the sign-in sheet
+  // settles first, then the form opens with the list already picked.
+  let tries = 0;
+  const open = () => {
+    if (window._ftbUid || typeof _signInRequired !== 'function' || !_signInRequired()) {
+      openAddModal();
+      if (list === 'been') {
+        const radio = document.querySelector('input[name="form-status"][value="visited"]');
+        if (radio && !radio.checked) { radio.checked = true; radio.dispatchEvent(new Event('change')); }
+      }
+    }
+    else if (++tries < 120) setTimeout(open, 1000);
+  };
+  setTimeout(open, 800);
+  return;
+  }
   if (action === 'add') {
   openAddModal();
+  return;
+  }
+  if (action === 'make') {
+  // From the owner's own cave page: add a dish to What I Cooked.
+  // Same sign-in wait as above, then the makes form opens.
+  let tries = 0;
+  const open = () => {
+    if ((window._ftbUid || typeof _signInRequired !== 'function' || !_signInRequired()) && typeof openMakeForm === 'function') openMakeForm();
+    else if (++tries < 120) setTimeout(open, 1000);
+  };
+  setTimeout(open, 800);
   return;
   }
   // A friend's "make your Bear Cave page" link: pick a username, once signed in.
@@ -15937,19 +15968,31 @@ function initBearSwipeHome () {
   mod.dataset.bound = '1';
 }
 
-// ── Cave of the Day: the most-loved public cave from the last day ──
-// Fetched from api/cave-of-the-day (most votes in the last 24 hours,
-// Connie's cave when nobody has a vote yet). The card in app.html
-// already holds the Connie fallback, so a failed fetch just leaves
-// that in place — the slot is never empty.
+// ── Cave of the Day: today's stop in the daily rotation ──
+// Fetched from api/cave-of-the-day (a daily rotation through every
+// public cave, friends first: when we know the viewer's own public
+// handle, it rides along so their friends' caves lead their
+// rotation). The card in app.html already holds the Connie
+// fallback, so a failed fetch just leaves that in place — the
+// slot is never empty.
 let _caveOfTheDayLoaded = false;
 function renderCaveOfTheDayHome () {
   const section = document.getElementById('cave-of-the-day-home');
   if (!section || _caveOfTheDayLoaded) return;
   _caveOfTheDayLoaded = true;
   section.classList.remove('hidden');
-  fetch('/api/cave-of-the-day')
-    .then(r => (r.ok ? r.json() : null))
+  const load = async () => {
+    let url = '/api/cave-of-the-day';
+    try {
+      if (typeof myShareLink === 'function') {
+        const m = String(await myShareLink()).match(/@([a-z0-9_]{3,20})$/i);
+        if (m) url += '?for=' + encodeURIComponent(m[1].toLowerCase());
+      }
+    } catch { /* anonymous: the shared rotation */ }
+    const r = await fetch(url);
+    return r.ok ? r.json() : null;
+  };
+  load()
     .then(d => {
       if (!d || !d.handle) return;
       const link = document.getElementById('cave-of-the-day-link');
@@ -15958,7 +16001,7 @@ function renderCaveOfTheDayHome () {
       const meta = document.getElementById('cave-of-the-day-meta');
       if (link) link.href = d.url || ('/@' + d.handle);
       if (img && d.scene) { img.src = '/assets/caves/' + d.scene; img.alt = (d.themeLabel || 'Cave') + ' — Cave of the Day'; }
-      if (name) name.textContent = d.name + "'s " + (d.themeLabel || 'cave');
+      if (name) name.textContent = d.caveName || (d.name + "'s " + (d.themeLabel || 'cave'));
       if (meta) meta.textContent = d.votes > 0
         ? d.votes + (d.votes === 1 ? ' person loves this cave today' : ' people love this cave today')
         : "Today's featured cave — go say hi";

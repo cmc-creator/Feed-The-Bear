@@ -72,7 +72,7 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   check(/<button type="button" class="cave-share-btn" id="cave-share-btn">Share this cave<\/button>/.test(pg.html), 'the cave page carries a share button');
   check(/navigator\.share/.test(pg.html) && /clipboard\.writeText/.test(pg.html), 'it uses the share sheet where offered and copies the link elsewhere');
   check(/Share my cave/.test(pg.html) && /https:\/\/www\.feed-the-bear\.com\/@connie_eats/.test(pg.html), 'and the owner wording plus the canonical cave link ride along');
-  const join = (pg.html.match(/href="(\/app\.html\?[^"]+)"/) || [])[1] || '';
+  const join = (pg.html.match(/href="(\/app\.html\?accept=1[^"]+)"/) || [])[1] || '';
   check(/accept=1&amp;ref=connieUid12345&amp;src=connie_eats#profile=/.test(join), `the button joins with her free month and counts for her page (${join.slice(0, 80)})`);
   const data = JSON.parse(Buffer.from(join.split('#profile=')[1], 'base64').toString('utf8'));
   check(data.id === 'connieshare01' && data.picks.length === 2 && data.picks[0].g[0] === 'Birria quesatacos', 'and carries her spots, so the new member can add them');
@@ -101,7 +101,7 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   check(/Three cheeses &lt;b&gt;rule&lt;\/b&gt;/.test(pg2.html) && !/<script>y/.test(pg2.html) && /&lt;script&gt;y/.test(pg2.html), 'make names and notes are escaped');
   check(!/javascript:/.test(pg2.html) && !/insecure\.example/.test(pg2.html), 'unsafe make photos and non-https recipe links are dropped');
   check(/href="https:\/\/example\.com\/lasagna"/.test(pg2.html), 'a safe recipe link is shown');
-  const join2 = (pg2.html.match(/href="(\/app\.html\?[^"]+)"/) || [])[1] || '';
+  const join2 = (pg2.html.match(/href="(\/app\.html\?accept=1[^"]+)"/) || [])[1] || '';
   const data2 = JSON.parse(Buffer.from(join2.split('#profile=')[1], 'base64').toString('utf8'));
   check(!('makes' in data2) && !JSON.stringify(data2).includes('Sunday Lasagna'), 'makes never ride the join payload or the friend data');
 
@@ -161,6 +161,18 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   check(pgF.status === 200 && /id="want-to-try"/.test(pgF.html) && /Cloud Tacos/.test(pgF.html) && /Mexican · Mesa/.test(pgF.html), 'a cave whose payload predates wants still shows them, from her synced list');
   check(!/Been There BBQ/.test(pgF.html), 'and only the want-to-try places - a visited place never leaks into the wants');
   check(!/base64,AAAA/.test(pgF.html), 'a data photo from the synced list is not published on the page');
+
+  // v233: the cave's own name heads the page when the owner set one,
+  // and every section carries an owner-only add action - rendered
+  // hidden, revealed by the page's owner script for the owner alone.
+  check((pg2.html.match(/owner-add-row" style="display:none"/g) || []).length === 3, 'all three sections carry a hidden owner add row');
+  check(pg2.html.includes('/app.html?action=add&amp;list=been') && pg2.html.includes('/app.html?action=add&amp;list=want'), 'the place sections route to the app Add flow with their list picked');
+  check(pg2.html.includes('/app.html?action=make') && /Add a dish/.test(pg2.html), 'the cooking section routes to the app makes form');
+  check((pg.html.match(/class="owner-add-row"/g) || []).length === 1, 'a spots-only cave carries just its own add row');
+  docs['profiles/connieshare01'].profile.cave = { t: 'forest', d: [], n: "Connie's Treehouse" };
+  const pg3 = await view('connie_eats');
+  check(/<h1>Connie&#39;s Treehouse<\/h1>/.test(pg3.html) && /<title>Connie&#39;s Treehouse<\/title>/.test(pg3.html) && /var title = "Connie's Treehouse"/.test(pg3.html), 'a set cave name heads the page, the title and the share sheet');
+  delete docs['profiles/connieshare01'].profile.cave;
 
   // The Christmas cave comes alive (ftb-v219): the hero scene carries a
   // muted looping video of the bear over the still scene photo, which
@@ -229,6 +241,29 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   check(/feed-the-bear\.com\/@connie_eats/.test(on) && /0 visits · 0 people joined/.test(on), `once on, it shows the link and numbers ("${on.replace(/\s+/g, ' ')}")`);
   check(await p.locator('#friends-handle .my-page-copy').isVisible() && await p.locator('#friends-handle .my-page-off').isVisible(), 'with Copy link and Turn off');
   check(p.errors.length === 0, `no page errors (${p.errors.slice(0, 2).join(' | ')})`);
+
+  // v233 in the browser: the owner sees her add actions on her own
+  // cave page; a visitor and an anonymous reader never do. (The page
+  // is a serverless route, so it is rendered in-process and written
+  // into the app origin, the cave-owner.test.js pattern.)
+  const viewCaveAs = async (uid) => {
+    const ctx = await browser.newContext();
+    const cp = await ctx.newPage();
+    if (uid) await cp.addInitScript(v => localStorage.setItem('ftb_data_owner_v1', v), uid);
+    await cp.goto(`${BASE}/app.html`);
+    await cp.evaluate(html => { document.open(); document.write(html); document.close(); }, pg2.html);
+    await cp.waitForTimeout(300);
+    const rows = await cp.evaluate(() => [...document.querySelectorAll('.owner-add-row')].map(r => ({ visible: r.style.display !== 'none', href: r.querySelector('a')?.getAttribute('href') || '', text: r.textContent.trim() })));
+    await ctx.close();
+    return rows;
+  };
+  let rows = await viewCaveAs('connieUid12345');
+  check(rows.length === 3 && rows.every(r => r.visible), 'the owner sees all three add actions on her own cave');
+  check(rows.some(r => r.href === '/app.html?action=add&list=been' && r.text === 'Add a place') && rows.some(r => r.href === '/app.html?action=add&list=want') && rows.some(r => r.href === '/app.html?action=make' && r.text === 'Add a dish'), 'with the right labels and routes');
+  rows = await viewCaveAs('samUid1234567');
+  check(rows.length === 3 && rows.every(r => !r.visible), 'a signed-in visitor never sees the add actions');
+  rows = await viewCaveAs(null);
+  check(rows.length === 3 && rows.every(r => !r.visible), 'an anonymous reader never sees them either');
   await browser.close();
   finish('creator');
 })();

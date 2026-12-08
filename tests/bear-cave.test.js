@@ -192,6 +192,31 @@ const voteCall = (method, { query = {}, body = {} } = {}) => new Promise(resolve
   check(live?.t === 'neon' && live?.d?.length === 4, 'the live profile carries the cave for the page');
   check(await p.evaluate(() => JSON.stringify(caveOf({ profile: { cave: { t: 'pastel', d: ['rug'] } } }))) === JSON.stringify({ theme: 'pastel', decor: ['rug'], furniture: [] }),
     'a friend’s live profile reads back their cave');
+
+  // Cave names (v233): every cave gets a starter name, editable in
+  // setup, published with the cave, and shown on the home card.
+  check(await p.evaluate(() => defaultCaveName()) === 'My Cave', 'no account name yet: the starter cave name is "My Cave"');
+  check(await p.evaluate(() => JSON.stringify(normalizeCave({ theme: 'cozy', name: '  The   Den  ' })))
+    === JSON.stringify({ theme: 'cozy', decor: ['lights', 'plant'], furniture: [], name: 'The Den' }),
+    'a cave name is cleaned like the other cave fields (trimmed, single spaces, capped)');
+  check(await p.evaluate(() => JSON.stringify(normalizeCave({ theme: 'cozy', n: 'Link Den' })))
+    === JSON.stringify({ theme: 'cozy', decor: ['lights', 'plant'], furniture: [], name: 'Link Den' }),
+    'the short link form carries the name too');
+  await p.evaluate(() => saveUserProfile({ ...(loadUserProfile() || {}), name: 'Robin', cave: { theme: 'neon', decor: ['lights', 'plant', 'trophy', 'candle'], furniture: [] } }));
+  check(await p.evaluate(() => defaultCaveName()) === "Robin's Cave", 'the starter name builds from the first name');
+  check(await p.evaluate(() => caveDisplayName()) === "Robin's Cave", 'a cave with no name of its own displays the starter name - never nameless');
+  check(await p.locator('#cave-name-input').count() === 1, 'the cave setup has a cave name field');
+  await p.evaluate(() => renderCaveSetup());
+  check(await p.evaluate(() => document.getElementById('cave-name-input')?.placeholder) === "Robin's Cave", 'with the starter name as its placeholder');
+  await p.locator('#cave-name-input').fill("Robin's Reading Nook");
+  await p.click('#cave-save-btn');
+  await p.waitForTimeout(400);
+  const namedCave = await p.evaluate(() => loadUserProfile()?.cave);
+  check(namedCave?.name === "Robin's Reading Nook", `setup saves the cave name (${JSON.stringify(namedCave)})`);
+  check(await p.evaluate(() => buildProfileData().cave?.n) === "Robin's Reading Nook", 'the published cave carries the name, so the cave page can head with it');
+  check(await p.evaluate(() => caveDisplayName()) === "Robin's Reading Nook", 'the display name prefers the cave\'s own name');
+  await p.evaluate(() => renderMyCaveHome());
+  check(await p.evaluate(() => document.getElementById('my-cave-home-title')?.textContent) === "Robin's Reading Nook", 'the My Bear Cave card title is the cave name, not the theme label');
   check(p.errors.length === 0, `no page errors (${p.errors.slice(0, 2).join(' | ')})`);
   await p.close();
 

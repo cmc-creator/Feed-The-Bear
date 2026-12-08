@@ -2474,6 +2474,8 @@ body.celebrate-glow::before {
 .cave-setup { margin: 16px 18px 0; border-top: 1px solid var(--border); padding-top: 14px; }
 .cave-setup-title { font-weight: 800; font-size: 1rem; }
 .cave-setup-hint { font-size: .82rem; color: var(--text-dim); margin: 4px 0 10px; line-height: 1.45; }
+.cave-name-label { display: block; font-size: .9rem; margin-top: 2px; }
+.cave-name-input { width: 100%; box-sizing: border-box; margin: 6px 0 2px; }
 .cave-theme-row, .cave-decor-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .cave-theme-chip, .cave-decor-chip { border: 1px solid var(--border); background: transparent; color: var(--text); border-radius: 999px; padding: 6px 12px 6px 6px; font-size: .85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .cave-theme-chip img, .cave-decor-chip img { width: 30px; height: 30px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }

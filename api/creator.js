@@ -78,7 +78,12 @@ function normalizeCave (raw) {
     : [...new Set(list.map(x => String(x)).filter(id => CAVE_DECOR[id]))].slice(0, 4);
   const flist = Array.isArray(src.furniture) ? src.furniture : (Array.isArray(src.f) ? src.f : []);
   const furniture = [...new Set(flist.map(x => String(x)).filter(id => CAVE_FURNITURE_PHOTOS[id]))].slice(0, 3);
-  return { theme, decor, furniture };
+  const out = { theme, decor, furniture };
+  // A cave can carry its own name (full form `name`, short form
+  // `n`), set in the app's cave setup. Kept only when set.
+  const nm = String(src.name ?? src.n ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (nm) out.name = nm;
+  return out;
 }
 
 // I Made This: the owner's home cooking, synced on their profile doc
@@ -340,6 +345,9 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
     .wants h2 { font-size: 1.25rem; margin: 0 0 2px; }
     .wants-sub { color: var(--dim); font-size: .88rem; margin: 0 0 12px; }
     .want-add { display: inline-block; margin-top: 8px; padding: 7px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .84rem; text-decoration: none; }
+    .owner-add-row { margin: 2px 0 12px; }
+    .owner-add-btn { display: inline-block; padding: 7px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .84rem; text-decoration: none; }
+    .owner-add-btn:active { transform: translateY(1px); }
     .want-add:active { transform: translateY(1px); }
     .make-again { display: inline-block; background: var(--gold); color: #1b130b; font-weight: 800; font-size: .72rem; border-radius: 999px; padding: 2px 9px; margin-left: 6px; vertical-align: 2px; }
     .make-notes { font-size: .84rem; margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -467,6 +475,10 @@ module.exports = async function handler (req, res) {
     const savedCave = normalizeCave(saved.cave);
     const isDefaultCave = c => c.theme === 'cozy' && c.decor.length === 2 && c.decor[0] === 'lights' && c.decor[1] === 'plant' && !(c.furniture && c.furniture.length);
     const cave = !isDefaultCave(savedCave) ? savedCave : liveCave;
+    // The heading is the cave's own name when the owner set one
+    // (whichever copy carries it), else the classic "{name}'s cave".
+    const caveName = cave.name || liveCave.name || savedCave.name || '';
+    const pageTitle = caveName || `${name}'s cave`;
     // Add-on rooms: the union of the saved profile (source of truth) and
     // the live profile publish — rooms are only ever added, never removed,
     // so the union is safe when one publish is stale. Unknown ids drop out.
@@ -684,10 +696,23 @@ document.addEventListener('DOMContentLoaded', function () {
       const wh = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64');
       return `/app.html?src=${encodeURIComponent(handle)}${ref2}#profile=${wh}`;
     };
+    // Owner-only add actions (v233): one per section, in the
+    // section's header area, rendered hidden and revealed by the
+    // owner script at the end of the page for the cave's owner
+    // alone - visitors never see them. They route into the app's
+    // own forms: the restaurant Add flow with the section's list
+    // picked, and the makes form for a dish.
+    const ownerAdd = {
+      been: `<div class="owner-add-row" style="display:none"><a class="owner-add-btn" href="${esc('/app.html?action=add&list=been')}">Add a place</a></div>`,
+      want: `<div class="owner-add-row" style="display:none"><a class="owner-add-btn" href="${esc('/app.html?action=add&list=want')}">Add a place</a></div>`,
+      make: `<div class="owner-add-row" style="display:none"><a class="owner-add-btn" href="/app.html?action=make">Add a dish</a></div>`,
+    };
+
     const wantsSection = wants.length ? `
   <section class="wants" id="want-to-try">
     <h2>Want to Try</h2>
     <p class="wants-sub">Places ${esc(name)} wants to try - they have not been to these yet. Tap one to put it on your own Want to Try list.</p>
+    ${ownerAdd.want}
     <div class="spots">${wants.map(w => `<div class="spot">
           <div class="ph">${w.p ? `<img src="${esc(w.p)}" alt="" loading="lazy" />` : emojiFor(w.c)}</div>
           <div class="body">
@@ -706,6 +731,7 @@ document.addEventListener('DOMContentLoaded', function () {
   <section class="makes" id="what-i-cooked">
     <h2>I Made This</h2>
     <p class="makes-sub">Home cooking from ${esc(name)}'s own kitchen. Made at home, not a restaurant.</p>
+    ${ownerAdd.make}
     <div class="spots">${makes.map(m => `<div class="spot">
           <div class="ph">${m.p ? `<img src="${esc(m.p)}" alt="" loading="lazy" />` : '🍳'}</div>
           <div class="body">
@@ -740,7 +766,7 @@ document.addEventListener('DOMContentLoaded', function () {
       ? `${picks.length} spots${orders ? ` and ${orders} go-to orders` : ''} from ${name}. Save them to your own list on Feed The Bear, free.`
       : `Follow ${name} on Feed The Bear to see where they eat and what they order.`;
     return page(res, 200, {
-      title: `${name}'s cave`,
+      title: pageTitle,
       description,
       url: `${SITE}/@${handle}`,
       theme: cave.theme,
@@ -748,7 +774,7 @@ document.addEventListener('DOMContentLoaded', function () {
   <div class="cave-home-row"><a class="cave-home" href="/app.html">Home</a></div>
   <header>
     <img class="bear" src="${esc(photoSrc)}" alt="" />
-    <h1>${esc(name)}'s cave</h1>
+    <h1>${caveName ? esc(caveName) : `${esc(name)}'s cave`}</h1>
     <div class="handle">@${esc(handle)}</div>
     <div class="cave-scene">${sceneVideo}<div class="cave-decor" aria-hidden="true">${decorRow}${furnitureRow}</div></div>
     ${roomTabs}
@@ -759,7 +785,7 @@ document.addEventListener('DOMContentLoaded', function () {
   ${shareBox}
   ${voteBox}
   ${giftBox}
-  <section class="spots" id="where-i-ate">${spots}</section>
+  <section class="spots" id="where-i-ate">${ownerAdd.been}${spots}</section>
   ${wantsSection}
   ${makesSection}
   <a class="home" href="/?about=1">What is Feed The Bear?</a>
@@ -781,6 +807,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var cta = document.querySelector('.cta');
       if (cta) cta.style.display = 'none';
       document.querySelectorAll('.want-add').forEach(function (b) { b.style.display = 'none'; });
+      document.querySelectorAll('.owner-add-row').forEach(function (row) { row.style.display = ''; });
     }
   } catch (e) { /* private mode */ }
 })();
@@ -797,7 +824,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var mine = typeof window.__ftbIsOwner === 'function' && window.__ftbIsOwner();
   if (mine) btn.textContent = 'Share my cave';
   var url = ${JSON.stringify(`${SITE}/@${handle}`)};
-  var title = ${JSON.stringify(`${name}'s cave`)};
+  var title = ${JSON.stringify(pageTitle)};
   var text = title + ' on Feed The Bear - where they eat and exactly what to order.';
   function copied () { note.textContent = mine ? 'Link copied - paste it anywhere to share your cave.' : 'Link copied - paste it anywhere to share this cave.'; }
   function fallbackCopy () {

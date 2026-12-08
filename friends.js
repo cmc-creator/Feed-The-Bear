@@ -202,15 +202,36 @@ function normalizeCave (raw) {
     : [...new Set(list.map(x => String(x)).filter(id => caveDecorInfo(id)))].slice(0, CAVE_MAX_DECOR);
   const flist = Array.isArray(src.furniture) ? src.furniture : (Array.isArray(src.f) ? src.f : []);
   const furniture = [...new Set(flist.map(x => String(x)).filter(id => caveFurnitureInfo(id)))].slice(0, CAVE_MAX_FURNITURE);
-  return { theme, decor, furniture };
+  const out = { theme, decor, furniture };
+  // A cave can carry its own name (short form `n`). Kept only when
+  // set, so a nameless cave reads back exactly as it always has.
+  const nm = String(src.name ?? src.n ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (nm) out.name = nm;
+  return out;
 }
 function getCave () {
   const profile = (typeof loadUserProfile === 'function' && loadUserProfile()) || {};
   return normalizeCave(profile.cave);
 }
+// The starter name every cave gets: "{first name}'s Cave" from the
+// name friends see, or "My Cave" while there is no name to build
+// from. A cave is never nameless: the display name composes this
+// whenever the owner has not picked their own, and the first save
+// stores it (saveCave), so a new signup's cave is named from the
+// start and an existing user's cave gains the name the same way.
+function defaultCaveName () {
+  const first = String((typeof shownName === 'function' && shownName()) || '').trim().split(/\s+/)[0] || '';
+  return first && first.toLowerCase() !== 'foodie' ? `${first}'s Cave` : 'My Cave';
+}
+function caveDisplayName (cave) {
+  const c = cave || getCave();
+  return (c.name || '').trim() || defaultCaveName();
+}
 function caveShort (cave) {
   const c = normalizeCave(cave);
-  return { t: c.theme, d: c.decor, f: c.furniture };
+  const out = { t: c.theme, d: c.decor, f: c.furniture };
+  if (c.name) out.n = c.name;
+  return out;
 }
 // A friend's cave: a profile link carries it at the top level, the live
 // doc nests it under profile (both come from buildProfileData).
@@ -219,6 +240,10 @@ function caveOf (data) {
 }
 function saveCave (cave) {
   const next = normalizeCave(cave);
+  // The first save names the cave: the starter name is stored with
+  // it, so the cave page and the home card have a real name to show
+  // (the owner can rename it in setup any time).
+  if (!next.name) next.name = defaultCaveName();
   // A shop theme you do not own can never be saved, even from a crafted
   // link — it falls back to the cozy default. (Grizzly shop themes count
   // as owned while the account is Grizzly.)
@@ -2463,6 +2488,14 @@ function renderCaveSetup () {
     const pts = cavePoints();
     const unlocked = caveUnlockedIds();
     const next = nextCaveUnlock();
+    // Cave name: the field shows the stored name, with the starter
+    // name as its placeholder. draw() never overwrites the field
+    // while it is being typed in.
+    const nameInput = document.getElementById('cave-name-input');
+    if (nameInput) {
+      nameInput.placeholder = defaultCaveName();
+      if (document.activeElement !== nameInput) nameInput.value = cave.name || '';
+    }
     const pointsBox = document.getElementById('cave-points');
     if (pointsBox) {
       pointsBox.innerHTML = `<b>${pts.total} points</b> <span>(${pts.spots} spot${pts.spots === 1 ? '' : 's'} · ${pts.dishes} dish${pts.dishes === 1 ? '' : 'es'} rated · ${pts.visits} visit${pts.visits === 1 ? '' : 's'} · ${pts.lists} list${pts.lists === 1 ? '' : 's'} shared)</span>`
@@ -2574,6 +2607,8 @@ function renderCaveSetup () {
     }
     if (e.target.closest('[data-gift-dismiss]')) { markCaveGiftsSeen(); draw(); }
   };
+  const nameInput = document.getElementById('cave-name-input');
+  if (nameInput) nameInput.oninput = () => { cave = { ...cave, name: nameInput.value }; };
   const saveBtn = document.getElementById('cave-save-btn');
   if (saveBtn) saveBtn.onclick = () => {
     saveCave(cave);
@@ -2600,7 +2635,7 @@ function renderMyCaveHome () {
   const img = document.getElementById('my-cave-home-img');
   if (img && theme.photo) { img.src = '/assets/caves/' + theme.photo; img.alt = (theme.label || 'My cave'); }
   const title = document.getElementById('my-cave-home-title');
-  if (title) title.textContent = theme.label || 'My Bear Cave';
+  if (title) title.textContent = caveDisplayName(cave);
   const streak = caveStreakInfo().streak;
   const next = nextCaveUnlock();
   const meta = document.getElementById('my-cave-home-meta');
@@ -2626,7 +2661,7 @@ function renderHomeHero () {
   const img = document.getElementById('home-hero-img');
   if (img && theme.photo) img.src = '/assets/caves/' + theme.photo;
   const nameEl = document.getElementById('home-hero-name');
-  if (nameEl) nameEl.textContent = theme.label || 'My Bear Cave';
+  if (nameEl) nameEl.textContent = caveDisplayName(cave);
   const ptsEl = document.getElementById('home-hero-points');
   if (ptsEl) ptsEl.textContent = `${cavePoints().total} cave points`;
   const video = document.getElementById('home-hero-video');
