@@ -1499,9 +1499,11 @@
   <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="modal-title">Add Restaurant</h2>
+        <div class="modal-header-row">
+          <h2 id="modal-title">Add Restaurant</h2>
+          <button id="modal-close-btn" class="icon-btn" aria-label="Close">✕</button>
+        </div>
         <button type="submit" form="restaurant-form" id="modal-save-btn-top" class="btn-save-top">Save Restaurant</button>
-        <button id="modal-close-btn" class="icon-btn" aria-label="Close">✕</button>
       </div>
 
       <form id="restaurant-form" novalidate>

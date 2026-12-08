@@ -3834,7 +3834,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v221';
+const APP_BUILD = 'ftb-v222';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -7035,7 +7035,8 @@ function parseMapsUrl (raw) {
   if (addr && addr !== name) document.getElementById('form-address').value = addr;
   if (!name && !addr) throw new Error('no data');
   document.getElementById('form-maps-url').value = '';
-  showToast('✓ Pre-filled!', 'Review the details, add notes, and save.', 'success');
+  // No prefill popup over the form (owner, 2026-12-07): the filled-in
+  // fields are the confirmation. Error toasts below stay.
   document.getElementById('form-name').focus();
   } catch {
   showToast('Could not parse', 'Copy the full Google Maps URL from your browser address bar.', 'error');

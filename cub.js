@@ -313,10 +313,11 @@ window.Cub = (() => {
       setTimeout(() => {
         // She may have saved or closed inside the pause: the pick is
         // gone (or a different one) and the form must not pop over it.
-        // Reading pick.name after that crashed this toast before.
         if (pick !== p0) return;
         moreDetails();
-        app().showToast('Found ' + p0.name, 'Filled in on your Want to Try list - check it and tap Save.', 'success');
+        // No "Found it" popup over the form (owner, 2026-12-07: it covered
+        // the fields and told her what the filled form already shows).
+        // The filled-in fields are the confirmation.
       }, 650);
       return;
     }

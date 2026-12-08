@@ -30,6 +30,20 @@ const abortNets = p => p.route(/overpass|nominatim|open-meteo|googleapis|firebas
     const header = document.querySelector('#modal-overlay .modal-header');
     return header.contains(b) && getComputedStyle(header).position === 'sticky';
   }), 'top save lives in the sticky header');
+  // ftb-v222: the button left the title row for its own full-width bar
+  // under it (in the pill row it got lost among the form's other gold).
+  check(await p.evaluate(() => {
+    const b = document.getElementById('modal-save-btn-top');
+    const row = document.querySelector('#modal-overlay .modal-header-row');
+    const header = document.querySelector('#modal-overlay .modal-header');
+    const br = b.getBoundingClientRect();
+    const rr = row.getBoundingClientRect();
+    return row.contains(document.getElementById('modal-title'))
+      && !row.contains(b)
+      && br.top >= rr.bottom - 1
+      && b.clientWidth >= header.clientWidth - 60
+      && b.clientHeight >= 48;
+  }), 'top save is a full-width bar of its own under the title row');
   // It stays in reach while the form scrolls.
   await p.evaluate(() => { document.querySelector('#modal-overlay .modal-card').scrollTop = 1200; });
   await p.waitForTimeout(250);
@@ -152,6 +166,34 @@ const abortNets = p => p.route(/overpass|nominatim|open-meteo|googleapis|firebas
   await p5.waitForTimeout(300);
   check(!(await cookieVisible(p5)), 'backing out mid-read leaves no cookie on screen');
   await p5.close();
+
+  /* ── 9. Share handoff: the form opens with NO "Found" popup ── */
+  // ftb-v222: the floating "Found X / Filled in on your Want to Try list"
+  // banner over the pre-filled form is gone - the filled fields confirm.
+  const phoenixPlace = { name: 'Vic & Ola\'s', address: '20775 N Pima Rd, Scottsdale, AZ', lat: 33.502, lng: -111.926, rating: 4.6, website: '', type: 'restaurant' };
+  const p6 = await newPage(browser, { seed });
+  await abortNets(p6);
+  await p6.route(/\/api\/link-spot/, async r => {
+    await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ caption: '', guess: { name: phoenixPlace.name, city: 'Scottsdale', dish: '' }, places: [phoenixPlace], error: '' }) });
+  });
+  await p6.goto(`${BASE}/app.html?text=${encodeURIComponent('https://www.tiktok.com/t/ZPNvGck7b/')}`, { waitUntil: 'load' });
+  await p6.waitForFunction(() => !!document.querySelector('#quick-add-overlay .qa-sugg'), null, { timeout: 8000 }).catch(() => {});
+  check(await p6.evaluate(() => !!document.querySelector('#quick-add-overlay .qa-sugg')), 'the shared post lands a suggestion to pick');
+  await p6.click('#quick-add-overlay .qa-sugg');
+  await p6.waitForFunction(() => {
+    const mo = document.getElementById('modal-overlay');
+    return !!mo && !mo.classList.contains('hidden');
+  }, null, { timeout: 8000 }).catch(() => {});
+  check(await formVis(p6), 'picking the shared place opens the pre-filled form');
+  // The prefill lands a beat after the form opens; wait for it.
+  await p6.waitForFunction(n => document.getElementById('form-name').value === n, phoenixPlace.name, { timeout: 5000 }).catch(() => {});
+  check((await p6.inputValue('#form-name')) === phoenixPlace.name, 'the form is filled in with the shared place');
+  await p6.waitForTimeout(600);
+  check(await p6.evaluate(() => {
+    const t = document.getElementById('toast-container')?.innerText || '';
+    return !t.includes('Found ') && !t.includes('Filled in on your Want to Try list');
+  }), 'no "Found" popup floats over the pre-filled form');
+  await p6.close();
 
   await browser.close();
   finish('topsave-cookie');
