@@ -347,7 +347,7 @@ function notFound (res) {
     description: 'Save the places you want to eat and what to order there.',
     body: `<main><header><img class="bear" src="/feedbear-sm.jpg" alt="" /><h1>This page isn't here</h1>
       <p class="lead">The username may have changed, or its page isn't public.</p></header>
-      <a class="home" href="/">What is Feed The Bear?</a></main>`,
+      <a class="home" href="/?about=1">What is Feed The Bear?</a></main>`,
   });
 }
 
@@ -629,7 +629,7 @@ document.addEventListener('DOMContentLoaded', function () {
   ${giftBox}
   <section class="spots">${spots}</section>
   ${makesSection}
-  <a class="home" href="/">What is Feed The Bear?</a>
+  <a class="home" href="/?about=1">What is Feed The Bear?</a>
 </main>
 <div class="cta">
   <a href="${esc(join)}">Follow ${esc(name)} &amp; save these spots</a>
