@@ -19,28 +19,33 @@ const seed = () => ([
 const TINY_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 (async () => {
-  // ── 0. Entry points (ftb-v214): the big gold Home button from ftb-v211
-  // is GONE at the owner's direction, and the way in is now a campfire
-  // picture at the end of the lists bar, beside Want to Try / Been There.
-  // Static markup assertions on both.
+  // ── 0. Entry points (ftb-v215): the big gold Home button from ftb-v211
+  // is GONE at the owner's direction, and the ftb-v214 campfire picture
+  // in the lists bar sat on the wrong surface too. The way in is now a
+  // campfire picture in the Home stats row, beside the Want to Try and
+  // Been There counts she sees every time the app opens.
+  // Static markup assertions on all three.
   {
     const fs = require('fs');
     const path = require('path');
     const html = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
     check(html.indexOf('id="home-makes-btn"') === -1,
-      'the big Home I Made This button (#home-makes-btn) is removed');
-    const picAt = html.indexOf('id="list-makes-btn"');
-    const tabsAt = html.indexOf('class="list-tabs"');
-    const wantAt = html.indexOf('data-list="want-to-try"');
-    const beenAt = html.indexOf('data-list="visited"');
-    const gridAt = html.indexOf('id="restaurant-grid"');
-    check(picAt !== -1, 'lists bar has the I Made This picture entry (#list-makes-btn)');
-    check(tabsAt !== -1 && picAt > tabsAt && beenAt !== -1 && picAt > beenAt && wantAt !== -1 && picAt > wantAt,
-      'picture entry sits in the lists bar, beside Want to Try and Been There');
-    check(gridAt !== -1 && picAt < gridAt, 'picture entry is in the list header, above the restaurant grid');
+      'the big Home I Made This button (#home-makes-btn) stays removed');
+    check(html.indexOf('id="list-makes-btn"') === -1,
+      'the lists bar picture entry (#list-makes-btn) is removed');
+    const picAt = html.indexOf('id="stat-makes-btn"');
+    const barAt = html.indexOf('id="stats-bar"');
+    const wantAt = html.indexOf('id="stat-want"');
+    const beenAt = html.indexOf('id="stat-visited"');
+    const filterAt = html.indexOf('class="filter-bar"');
+    check(picAt !== -1, 'Home stats row has the I Made This picture entry (#stat-makes-btn)');
+    check(barAt !== -1 && picAt > barAt && wantAt !== -1 && picAt > wantAt && beenAt !== -1 && picAt > beenAt,
+      'picture entry sits in the Home stats row, beside Want to Try and Been There');
+    check(filterAt !== -1 && picAt < filterAt, 'picture entry is in the stats bar, above the filter bar');
     const picTag = picAt === -1 ? '' : html.slice(html.lastIndexOf('<button', picAt), html.indexOf('>', picAt) + 1);
     check(picTag.includes('onclick="openMakesShowcase()"'), 'picture entry opens the makes showcase');
-    check(!picTag.includes('list-tab'), 'picture entry is not styled as a list tab pill');
+    check(!picTag.includes('list-tab') && !picTag.includes('btn-primary') && !picTag.includes('stat-item'),
+      'picture entry is not styled as a pill');
     const picBlock = picAt === -1 ? '' : html.slice(picAt, html.indexOf('</button>', picAt));
     check(picBlock.includes('assets/makes-campfire.jpg'), 'picture entry shows the campfire cooking pit photo');
     check(picBlock.includes('I Made This'), 'picture entry is labeled I Made This');

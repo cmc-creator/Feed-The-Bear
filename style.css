@@ -537,6 +537,21 @@ button:focus-visible,
   height: 30px;
   background: var(--border);
 }
+
+/* I Made This: a campfire picture beside the Home stats, not a pill. */
+.stat-makes {
+  position: relative; display: block; width: 64px; height: 56px; margin-left: 20px; padding: 0; cursor: pointer;
+  font: inherit; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; flex: 0 0 auto;
+  background: #171310; transition: transform .1s, border-color .15s; -webkit-tap-highlight-color: transparent;
+}
+.stat-makes:hover { border-color: rgba(var(--primary-rgb), .5); }
+.stat-makes:active { transform: scale(.97); }
+.stat-makes-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.stat-makes-label {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 2px 3px;
+  font-size: .6rem; font-weight: 800; line-height: 1.15; text-align: center; color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .8));
+}
 .accent-blue  { color: var(--blue); }
 .accent-green { color: var(--green); }
 .accent-gold  { color: var(--gold); }
@@ -6393,7 +6408,7 @@ body.light-mode .today-vibe-pill {
 .list-header { padding: 6px 4px 12px; }
 .list-header.hidden { display: none; }
 .list-title { font-size: 1.3rem; font-weight: 800; color: #f6ecdc; margin: 0 0 10px; }
-.list-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; }
+.list-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .list-tab {
   display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; cursor: pointer;
   font: inherit; font-size: .98rem; font-weight: 800; color: var(--text);
@@ -6406,20 +6421,6 @@ body.light-mode .today-vibe-pill {
 .list-tab.active { color: #2a1a05; background: linear-gradient(135deg, #ffe2a3, #f0b850); border-color: #fff3d6; box-shadow: 0 6px 18px rgba(232, 169, 58, .35); }
 .list-tab-count { min-width: 26px; padding: 2px 8px; border-radius: 999px; font-size: .8rem; background: rgba(0, 0, 0, .25); }
 .list-tab.active .list-tab-count { background: rgba(42, 26, 5, .15); }
-/* I Made This: a campfire picture at the end of the lists bar, not a pill. */
-.list-makes {
-  position: relative; display: block; width: 72px; min-height: 60px; padding: 0; cursor: pointer;
-  font: inherit; border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
-  background: #171310; transition: transform .1s, border-color .15s;
-}
-.list-makes:hover { border-color: rgba(var(--primary-rgb), .5); }
-.list-makes:active { transform: scale(.97); }
-.list-makes-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.list-makes-label {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 3px 4px;
-  font-size: .66rem; font-weight: 800; line-height: 1.15; text-align: center; color: #fff;
-  background: linear-gradient(transparent, rgba(0, 0, 0, .8));
-}
 /* On My Lists the home cards step aside: the list is the screen. */
 body[data-view="want-to-try"] #home-discovery,
 body[data-view="visited"] #home-discovery,
