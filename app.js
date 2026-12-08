@@ -3822,7 +3822,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v209';
+const APP_BUILD = 'ftb-v210';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -12282,6 +12282,7 @@ const TOOL_ACTIONS = {
   'challenge':        () => openChallenges(),
   'dailychallenge':  () => openDailyChallenge(),
   'gallery':          () => openGallery(),
+  'made-this':        () => openMakesShowcase(),
   'compare':          () => toggleCompareMode(),
   'budget':           () => openBudget(),
   // From a restaurant: its dishes. From the menu: every dish you've rated.
@@ -12357,6 +12358,7 @@ const HUB_SECTIONS = [
   ['groupvote','🗳️','Group Vote'], ['rooms','🍽️','Dinner Rooms'], ['profile','🐻','My Profile'],
   ]},
   { title: 'Your food life', items: [
+  ['made-this','🍳','I Made This'],
   ['review','🎉','Year in Review'], ['wrap','🎁','Monthly Wrap'],
   ['passport','🛂','Passport'], ['gallery','🖼️','Photo Gallery'],
   ['visitlog','📖','Visit Log'], ['moodcal','📅','Mood Calendar'],
@@ -12385,6 +12387,7 @@ const HUB_SECTIONS = [
 // [one-line pitch, preview style]
 const HUB_INFO = {
   'just-ate':    ['Snap it, rate it, done in 10 seconds', 'photo'],
+  'made-this':   ['Show off your home cooking', 'photo'],
   decision:      ['Your top 3 in under a minute', 'podium'],
   'open-now':    ['Places serving right now', 'photo'],
   discover:      ['New spots picked for your taste', 'photo'],
