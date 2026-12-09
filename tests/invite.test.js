@@ -31,6 +31,9 @@ asGrizzly(); // uses Grizzly-only features
   await p.evaluate(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); openUpgradeModal(); });
   await p.waitForTimeout(300);
   check((await p.locator('#upgrade-cta-btn').innerText()) === 'Start my 14-day free trial', 'an invited friend sees the standard 14-day free trial');
+  // The modal opens on Monthly (the cheapest first step); Yearly is one tap away.
+  check(/Free for 14 days, then \$4\.99 a month/.test(await p.locator('#upgrade-footer').innerText()), 'the footer opens on the monthly price');
+  await p.click('#upgrade-yearly-btn');
   check(/Free for 14 days, then \$53\.89 a year/.test(await p.locator('#upgrade-footer').innerText()), 'the footer says when billing starts');
   await p.evaluate(() => closeUpgradeModal());
 
