@@ -3925,7 +3925,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v245';
+const APP_BUILD = 'ftb-v246';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -12883,7 +12883,16 @@ function writeViewHash (view) {
   if (!target || window.location.hash === target) return;
   try { history.replaceState(null, '', target); } catch { /* sandboxed */ }
 }
+/* A hash change that rides along with a history navigation (Back or
+   Forward) is not an outside link: the popstate from that same
+   navigation is BackNav's, and BackNav owns the Back button. Without
+   this, BackNav's own clean-up step back lands on the entry the last
+   setView stamped with a view address, the hash change reads as
+   "outside navigation", and the view it just left opens again. */
+let _lastPopAt = 0;
+window.addEventListener('popstate', () => { _lastPopAt = Date.now(); });
 window.addEventListener('hashchange', () => {
+  if (Date.now() - _lastPopAt < 250) return;
   const view = viewFromHash();
   if (view && view !== state.currentView) setView(view);
 });
