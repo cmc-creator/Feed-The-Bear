@@ -2691,6 +2691,12 @@ function renderHomeHero () {
     const live = cave.theme === 'christmas' && !reduced;
     video.classList.toggle('hidden', !live);
     if (live) {
+      if (!video.src && video.dataset.src) {
+        // The 1.9 MB loop loads only when a Christmas cave is
+        // actually showing (ftb-v245) - never on first paint.
+        if (video.dataset.poster) video.poster = video.dataset.poster;
+        video.src = video.dataset.src;
+      }
       if (!_heroVideoObs && typeof IntersectionObserver === 'function') {
         _heroVideoObs = new IntersectionObserver(entries => entries.forEach(e => {
           if (e.isIntersecting) video.play?.().catch(() => {});

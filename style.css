@@ -12266,3 +12266,58 @@ body:not(.light-mode) .detail-claim a { color: rgba(240,226,203,.55); }
   .cave-shop-item img { height: 128px; }
 
 }
+
+/* ── Batch 5 retheme leftovers (ftb-v245) ───────────────────
+   The My Lists panel and the form controls inside the warm
+   popup cards join the Dec 7 wood, stone and gold language:
+   warm dark insets, tan borders, gold focus rings - the same
+   recipe the Add form and the challenge popups already wear. */
+body:not(.light-mode) .collections-panel {
+  background: linear-gradient(165deg, rgba(53,35,24,.99), rgba(25,17,13,.99));
+  border-left: 1px solid rgba(194,157,115,.35);
+  box-shadow: -12px 0 32px rgba(0,0,0,.45);
+}
+body:not(.light-mode) .collections-panel input {
+  background-color: rgba(18,11,6,.55);
+  border-color: rgba(216,174,127,.30);
+  color: #f6ecdc;
+  color-scheme: dark;
+}
+body:not(.light-mode) .collections-panel input:focus {
+  border-color: rgba(231,192,145,.75);
+  box-shadow: 0 0 0 3px rgba(240,184,80,.16);
+}
+body:not(.light-mode) .collections-panel input::placeholder { color: rgba(240,226,203,.38); }
+@media (hover: hover) {
+  body:not(.light-mode) .collection-item:hover { background: rgba(240,184,80,.08); }
+}
+body:not(.light-mode) .collection-item.active { background: rgba(240,184,80,.10); }
+
+body:not(.light-mode) .modal-card .form-input,
+body:not(.light-mode) .modal-card .form-select,
+body:not(.light-mode) .modal-card .form-group input,
+body:not(.light-mode) .modal-card .form-group select,
+body:not(.light-mode) .modal-card .form-group textarea {
+  background-color: rgba(18,11,6,.55);
+  border-color: rgba(216,174,127,.30);
+  color: #f6ecdc;
+  color-scheme: dark;
+}
+body:not(.light-mode) .modal-card .form-input:focus,
+body:not(.light-mode) .modal-card .form-select:focus,
+body:not(.light-mode) .modal-card .form-group input:focus,
+body:not(.light-mode) .modal-card .form-group select:focus,
+body:not(.light-mode) .modal-card .form-group textarea:focus {
+  border-color: rgba(231,192,145,.75);
+  box-shadow: 0 0 0 3px rgba(240,184,80,.16);
+}
+body:not(.light-mode) .modal-card .form-input::placeholder,
+body:not(.light-mode) .modal-card .form-group input::placeholder,
+body:not(.light-mode) .modal-card .form-group textarea::placeholder { color: rgba(240,226,203,.38); }
+
+/* Bear Swipe on wide screens: the photo stage stops at the
+   800px the food photos are stored at, so nothing upscales
+   into softness (ftb-v245). */
+@media (min-width: 900px) {
+  .bear-swipe-card { max-width: 800px; margin-inline: auto; }
+}

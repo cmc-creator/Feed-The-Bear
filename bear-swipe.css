@@ -272,3 +272,9 @@ body:not(.light-mode) .bs-saved-spot {
   border-color: rgba(216,174,127,.34);
   color: #f6ecdc;
 }
+
+/* Wide screens: the stage stops at the 800px the food photos
+   are stored at, so nothing upscales into softness (ftb-v245). */
+@media (min-width: 900px) {
+  .bs-stage { max-width: 800px; margin-inline: auto; }
+}
