@@ -3921,7 +3921,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v242';
+const APP_BUILD = 'ftb-v243';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -9018,19 +9018,22 @@ function setupEvents () {
   const safeFn = (name, fallback = () => {}) =>
   (typeof globalThis[name] === 'function' ? globalThis[name] : fallback);
 
-  // Nav buttons
+  // Nav links. They are real links (middle-click opens the view
+  // in a new tab), but a plain click stays in the app: one road
+  // through setView, which also writes the view's address.
   document.getElementById('main-nav').addEventListener('click', e => {
   const btn = e.target.closest('.nav-btn');
   if (!btn) return;
-  document.querySelectorAll('.nav-btn, .mobile-nav-btn[data-view]').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  document.querySelector(`.mobile-nav-btn[data-view="${btn.dataset.view}"]`)?.classList.add('active');
-  state.currentView = btn.dataset.view;
-  if (state.currentView === 'map') { showMapView(); }
-  else if (state.currentView === 'stats') { showStatsView(); }
-  else { hideMapView(); hideStatsView(); renderCards(); }
-  BackNav.layer('view', state.currentView !== 'all');
-  renderSearchMode();
+  e.preventDefault();
+  setView(btn.dataset.view);
+  });
+
+  // Ctrl/Cmd-K opens the command palette from anywhere.
+  document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openCommandPalette();
+  }
   });
 
   // Add button
@@ -10245,6 +10248,9 @@ document.addEventListener('DOMContentLoaded', () => {
   initReminders();
   initInstallPrompt();
   BackNav.init();
+  // Land on the view the address names, if it names one (ftb-v243).
+  const startView = viewFromHash();
+  if (startView && startView !== state.currentView) setView(startView);
   initDialogFocus();
   const layoutOffsets = new Map([
     ['.app-header', '--header-offset'],
@@ -12855,6 +12861,29 @@ function initMobileHub () {
 const LIST_VIEWS = ['want-to-try', 'visited', 'never-again'];
 const isListView = view => LIST_VIEWS.includes(view);
 
+/* ── Views are addresses (ftb-v243) ──────────────────────────
+   Each main view has a hash address (#/want-to-try, #/map, #/
+   for Home), so a view can be bookmarked, shared and refreshed
+   in place. setView writes the address with replaceState: no
+   new history step, because the BackNav one-step history owns
+   the Back button. The address is read on load, and whenever
+   the hash changes from outside the app (a pasted or shared
+   link, browser history landing on another view's address). */
+const VIEW_HASHES = { all: '#/', 'want-to-try': '#/want-to-try', visited: '#/visited', 'never-again': '#/never-again', map: '#/map', stats: '#/stats' };
+const HASH_VIEWS = Object.fromEntries(Object.entries(VIEW_HASHES).map(([view, hash]) => [hash, view]));
+function viewFromHash () {
+  return HASH_VIEWS[window.location.hash || ''] || null;
+}
+function writeViewHash (view) {
+  const target = VIEW_HASHES[view];
+  if (!target || window.location.hash === target) return;
+  try { history.replaceState(null, '', target); } catch { /* sandboxed */ }
+}
+window.addEventListener('hashchange', () => {
+  const view = viewFromHash();
+  if (view && view !== state.currentView) setView(view);
+});
+
 function setView (view) {
   // "lists" opens My Lists on the tab you used last (Want to Try at first).
   if (view === 'lists') view = LIST_VIEWS.includes(state.settings.lastList) ? state.settings.lastList : 'want-to-try';
@@ -12869,6 +12898,7 @@ function setView (view) {
   document.querySelector(`.mobile-nav-btn[data-view="${isListView(view) ? 'lists' : view}"]`)?.classList.add('active');
   state.currentView = view;
   document.body.dataset.view = view;
+  writeViewHash(view);
   if (isListView(view) && state.settings.lastList !== view) {
   state.settings.lastList = view;
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); } catch { /* storage full */ }

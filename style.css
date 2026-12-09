@@ -210,6 +210,8 @@ img { display: block; }
   text-shadow: 0 1px 2px rgba(0,0,0,.45);
 }
 .nav-btn:hover { color: #f6ecd9; }
+/* The top nav items are real links since ftb-v243. */
+a.nav-btn { text-decoration: none; }
 .nav-btn.active {
   background: linear-gradient(135deg, rgba(var(--primary-rgb),.22), rgba(var(--primary-rgb),.08));
   color: #fdf8ef;
