@@ -77,6 +77,15 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   check(/accept=1&amp;ref=connieUid12345&amp;src=connie_eats#profile=/.test(join), `the button joins with her free month and counts for her page (${join.slice(0, 80)})`);
   const data = JSON.parse(Buffer.from(join.split('#profile=')[1], 'base64').toString('utf8'));
   check(data.id === 'connieshare01' && data.picks.length === 2 && data.picks[0].g[0] === 'Birria quesatacos', 'and carries her spots, so the new member can add them');
+  // The follow also sits at the top now, right under the header and
+  // before her first spot: the bottom of a long cave is too late to
+  // ask. Same join link as the bottom bar, her first name on it, and
+  // a gold glow that breathes - resting still for reduced motion.
+  const followTop = pg.html.match(/<a class="follow-top-btn" href="([^"]+)">Follow ([^<]+)<\/a>/);
+  check(!!followTop && followTop[1] === join, 'the top follow button carries the same join link as the bottom bar');
+  check(!!followTop && followTop[2] === 'Connie', 'and it says Follow with her first name only');
+  check(pg.html.indexOf('class="follow-top"') > pg.html.indexOf('</header>') && pg.html.indexOf('class="follow-top"') < pg.html.indexOf('Tacos Chiwas'), 'sitting under the header, above her first spot');
+  check(/@keyframes follow-glow/.test(pg.html) && /prefers-reduced-motion: reduce\) \{ \.follow-top-btn \{ animation: none; \} \}/.test(pg.html), 'with a glow that breathes, and rests still for reduced motion');
   await view('connie_eats');
   r = await call('connieUid12345', { query: { mine: '1' } });
   check(r.data.public === true && r.data.views === 2, `she sees her visits (${r.data.views})`);

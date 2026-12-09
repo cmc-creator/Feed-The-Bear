@@ -416,6 +416,23 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
     .cave-share-btn:active { transform: translateY(1px); }
     .cave-share-note { text-align: center; color: var(--dim); font-size: .82rem; margin-top: 8px; }
     .cave-share-note:empty { margin-top: 0; }
+    /* Follow, at the top: the same follow the bottom bar offers,
+       repeated right under the header where a visitor lands, before
+       a single spot - the bottom of a long cave is too late to ask.
+       The doors' gold, with a glow that breathes so the eye finds it
+       first; reduced motion keeps the glow and drops the breathing,
+       so it stays the loudest thing on the page either way. */
+    .follow-top { margin: 0 0 20px; }
+    .follow-top-btn { display: block; padding: 16px; border-radius: 16px; text-align: center; text-decoration: none;
+      font-weight: 800; font-size: 1.1rem; color: #3a2405;
+      background: linear-gradient(180deg, #ffedb5 0%, #ffd98a 38%, #f5b942 72%, #dd9425 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -2px 5px rgba(120,60,0,.35), 0 8px 20px rgba(0,0,0,.4), 0 0 26px rgba(245,185,66,.55);
+      animation: follow-glow 2.2s ease-in-out infinite alternate; }
+    .follow-top-btn:active { transform: translateY(1px); }
+    @keyframes follow-glow {
+      from { box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -2px 5px rgba(120,60,0,.35), 0 8px 20px rgba(0,0,0,.4), 0 0 16px rgba(245,185,66,.38); }
+      to { box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -2px 5px rgba(120,60,0,.35), 0 8px 20px rgba(0,0,0,.4), 0 0 40px rgba(245,185,66,.9); } }
+    @media (prefers-reduced-motion: reduce) { .follow-top-btn { animation: none; } }
   </style>
 </head>
 <body data-cave-theme="${esc(theme)}">
@@ -800,6 +817,15 @@ document.addEventListener('DOMContentLoaded', function () {
     // (the same localStorage check the vote and gift scripts use).
     const shareBox = `<div class="cave-share"><button type="button" class="cave-share-btn" id="cave-share-btn">Share this cave</button><div class="cave-share-note" id="cave-share-note" role="status"></div></div>`;
 
+    // Follow, at the top: the bottom bar's follow, offered again
+    // right under the header where a visitor lands - the very same
+    // join link, so it follows and saves in exactly the same way.
+    // First name only on the button: it is a doorbell, not a bio.
+    // The owner never sees it (the script at the end of the page
+    // hides it for her, like the bottom bar).
+    const firstName = name.trim().split(/\s+/)[0] || name;
+    const followTop = `<div class="follow-top"><a class="follow-top-btn" href="${esc(join)}">Follow ${esc(firstName)}</a></div>`;
+
     const description = picks.length
       ? `${picks.length} spots${orders ? ` and ${orders} go-to orders` : ''} from ${name}. Save them to your own list on Feed The Bear, free.`
       : `Follow ${name} on Feed The Bear to see where they eat and what they order.`;
@@ -820,6 +846,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span>${pointsRow}</div>
     <p class="lead">Where ${esc(name)} eats and exactly what to order.</p>
   </header>
+  ${followTop}
   ${jumpRow}
   ${shareBox}
   ${voteBox}
@@ -845,6 +872,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (owner && uid && uid === owner) {
       var cta = document.querySelector('.cta');
       if (cta) cta.style.display = 'none';
+      var followTop = document.querySelector('.follow-top');
+      if (followTop) followTop.style.display = 'none';
       document.querySelectorAll('.want-add').forEach(function (b) { b.style.display = 'none'; });
       document.querySelectorAll('.owner-add-row, .owner-edit-row').forEach(function (row) { row.style.display = ''; });
     }
