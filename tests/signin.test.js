@@ -60,7 +60,13 @@ async function upgradeTitle (p) {
     window._sentReset = '';
     _auth.sendPasswordResetEmail = async email => { window._sentReset = email; };
   });
-  const tryIn = async () => { await p.locator('.auth-tab[data-auth-mode="signin"]').click(); await p.fill('#auth-email', 'me@example.com'); await p.fill('#auth-password', 'password123'); await p.locator('#auth-submit-btn').click(); await p.waitForTimeout(400); };
+  const tryIn = async () => {
+    // The stubbed sign-in above succeeded, and a successful sign-in closes
+    // the sheet (it is dismissible in required mode too, ftb-v240) - reopen
+    // it before driving the failed-sign-in flows below.
+    if (await auth.isHidden()) await p.evaluate(() => openAuthModal());
+    await p.locator('.auth-tab[data-auth-mode="signin"]').click(); await p.fill('#auth-email', 'me@example.com'); await p.fill('#auth-password', 'password123'); await p.locator('#auth-submit-btn').click(); await p.waitForTimeout(400);
+  };
   await tryIn();
   check(await p.locator('#auth-error').isVisible() && /no account for me@example.com/.test(await p.locator('#auth-error').innerText()), 'no account: says so in the sheet');
   await p.locator('.auth-error-btn').click();
