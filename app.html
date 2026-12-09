@@ -504,16 +504,16 @@
         <div class="personalize-grid">
           <div>
             <label class="form-label personalize-label" for="personalize-weekly-goal-input">Weekly goal (visits)</label>
-            <input id="personalize-weekly-goal-input" class="form-input" type="number" min="0" max="30" step="1" placeholder="0" />
+            <input id="personalize-weekly-goal-input" class="form-input" type="number" min="0" max="30" step="1" placeholder="0"  inputmode="numeric"/>
           </div>
           <div>
             <label class="form-label personalize-label" for="personalize-avg-spend-input">Average spend ($)</label>
-            <input id="personalize-avg-spend-input" class="form-input" type="number" min="0" max="1000" step="1" placeholder="35" />
+            <input id="personalize-avg-spend-input" class="form-input" type="number" min="0" max="1000" step="1" placeholder="35"  inputmode="numeric"/>
           </div>
         </div>
 
         <label class="form-label personalize-label" for="personalize-monthly-budget-input">Monthly budget ($)</label>
-        <input id="personalize-monthly-budget-input" class="form-input" type="number" min="0" max="100000" step="5" placeholder="0" />
+        <input id="personalize-monthly-budget-input" class="form-input" type="number" min="0" max="100000" step="5" placeholder="0"  inputmode="numeric"/>
 
         <div class="personalize-quick-actions">
           <button id="settings-enable-location-btn" type="button" class="btn-secondary btn-sm">Enable Location</button>
@@ -560,7 +560,7 @@
         <button id="auth-google-btn" class="auth-google-btn">Continue with Google</button>
         <div class="auth-divider"><span>or</span></div>
         <label class="form-label" for="auth-email">Email</label>
-        <input id="auth-email" class="form-input" type="email" placeholder="bear@example.com" autocomplete="email" />
+        <input id="auth-email" class="form-input" type="email" placeholder="bear@example.com" autocomplete="email" inputmode="email" />
         <label class="form-label" for="auth-password" style="margin-top:12px">Password</label>
         <input id="auth-password" class="form-input" type="password" placeholder="At least 8 characters" autocomplete="current-password" />
         <button id="auth-submit-btn" class="btn-primary" style="width:100%;margin-top:16px">Sign In</button>
@@ -677,17 +677,17 @@
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
       </button>
-      <button id="craving-btn" class="icon-btn" title="Craving Engine - what should I eat tonight?">
+      <button id="craving-btn" class="icon-btn" title="Craving Engine - what should I eat tonight?" aria-label="Craving Engine">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" aria-hidden="true"><path d="M13 2s3 2 3 6-2 5-2 7 2 4 2 7c0 0-2-1-3-3-1 2-3 3-3 3s1-3 1-6-2-4-2-7 2-5 4-7z"/></svg>
       </button>
-      <button id="settings-btn" class="icon-btn" title="Settings">
+      <button id="settings-btn" class="icon-btn" title="Settings" aria-label="Settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.36.14.76.22 1.17.22H21a2 2 0 1 1 0 4h-.43c-.41 0-.81.08-1.17.22z"/></svg>
       </button>
       <button id="add-btn" class="header-add-btn" title="Add a restaurant" aria-label="Add a restaurant">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" width="16" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         <span>Add</span>
       </button>
-      <button id="chat-toggle-btn" class="chat-toggle-btn" title="Byte Cub Chat">
+      <button id="chat-toggle-btn" class="chat-toggle-btn" title="Byte Cub Chat" aria-label="Byte Cub Chat">
         <span class="nav-badge-text">Byte Cub</span><span>Ask Byte Cub</span>
       </button>
 
@@ -711,7 +711,7 @@
       </button>
       <!-- Discover & Play hub launcher (legacy dropdown kept as fallback) -->
       <div class="more-menu-wrap">
-        <button id="more-menu-btn" class="play-hub-btn" title="Discover and Play"><span class="play-hub-spark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16"><path d="M12 2l2.6 5.4L20 10l-5.4 2.6L12 18l-2.6-5.4L4 10l5.4-2.6L12 2z"/></svg></span> <span class="play-hub-label">Discover</span></button>
+        <button id="more-menu-btn" class="play-hub-btn" title="Discover and Play" aria-label="Discover and Play"><span class="play-hub-spark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16"><path d="M12 2l2.6 5.4L20 10l-5.4 2.6L12 18l-2.6-5.4L4 10l5.4-2.6L12 2z"/></svg></span> <span class="play-hub-label">Discover</span></button>
         <div id="more-menu" class="more-menu" role="menu" aria-label="More tools">
           <div class="more-menu-section">Discover</div>
           <button class="more-menu-item" data-more="tonight"><span class="menu-item-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16"><path d="M12 3v18M3 12h18"/><path d="M12 3l4 4M12 3l-4 4M12 21l4-4M12 21l-4-4"/></svg></span><span>Tonight's Pick</span></button>
@@ -822,7 +822,7 @@
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>
       </svg>
-      <input type="text" id="search-input" placeholder="Search spots or dishes" autocomplete="off" />
+      <input type="search" id="search-input" placeholder="Search spots or dishes" autocomplete="off" />
       <button id="search-voice-btn" class="search-voice-btn" type="button" title="Voice search or add" aria-label="Voice search or add">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
       </button>
@@ -1402,7 +1402,7 @@
           <option value="4">$$$$ Fine Dining</option>
         </select>
         <label class="form-label" for="smart-distance">Max distance (mi)</label>
-        <input id="smart-distance" class="form-input" type="number" min="1" max="25" value="8" />
+        <input id="smart-distance" class="form-input" type="number" min="1" max="25" value="8"  inputmode="numeric"/>
         <label class="form-label" for="smart-vibe">Vibe</label>
         <select id="smart-vibe" class="form-select">
           <option value="quick">Quick</option>
@@ -1547,7 +1547,7 @@
         <button id="command-palette-close-btn" class="icon-btn" aria-label="Close">✕</button>
       </div>
       <div class="command-palette-input-row">
-        <input id="command-palette-input" class="form-input" type="text" aria-label="Search actions, views and tools" placeholder="Search actions, views, tools" autocomplete="off" />
+        <input id="command-palette-input" class="form-input" type="search" aria-label="Search actions, views and tools" placeholder="Search actions, views, tools" autocomplete="off" />
       </div>
       <div id="command-palette-results" class="command-palette-results"></div>
     </div>
@@ -1678,13 +1678,13 @@
           <!-- Google Rating -->
           <div class="form-group">
             <label for="form-google-rating">Google Rating <span class="label-hint">(from Google Maps)</span></label>
-            <input type="number" id="form-google-rating" min="1" max="5" step="0.1" placeholder="4.5" />
+            <input type="number" id="form-google-rating" min="1" max="5" step="0.1" placeholder="4.5"  inputmode="decimal"/>
           </div>
 
           <!-- Google Reviews -->
           <div class="form-group">
             <label for="form-google-reviews">Review Count <span class="label-hint">(optional)</span></label>
-            <input type="number" id="form-google-reviews" min="0" placeholder="523" />
+            <input type="number" id="form-google-reviews" min="0" placeholder="523"  inputmode="numeric"/>
           </div>
 
           <!-- Priority -->
@@ -1774,7 +1774,7 @@
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 9h8M8 12h8M8 15h5"/></svg>
             Scan the menu: what should I get?<span class="gz-badge menu-scan-badge">GRIZZLY</span>
           </button>
-          <input type="file" id="menu-scan-file" accept="image/*" capture="environment" hidden />
+          <input type="file" id="menu-scan-file" accept="image/*" hidden />
           <div id="menu-scan-result" class="menu-scan-result hidden" aria-live="polite"></div>
           <div id="your-order-list" class="your-order-list"></div>
           <div class="your-order-add">
@@ -2206,11 +2206,11 @@
       <p class="import-subtitle">Set your monthly dining budget to track estimated spending.</p>
       <div class="form-group">
         <label for="budget-monthly-input">Monthly Budget ($)</label>
-        <input type="number" id="budget-monthly-input" class="import-textarea" placeholder="300" min="0" step="10" style="height:auto;padding:10px 12px" />
+        <input type="number" id="budget-monthly-input" class="import-textarea" placeholder="300" min="0" step="10" style="height:auto;padding:10px 12px"  inputmode="numeric"/>
       </div>
       <div class="form-group" style="margin-top:12px">
         <label for="budget-avg-input">Average Spend Per Visit ($)</label>
-        <input type="number" id="budget-avg-input" class="import-textarea" placeholder="35" min="0" step="5" style="height:auto;padding:10px 12px" />
+        <input type="number" id="budget-avg-input" class="import-textarea" placeholder="35" min="0" step="5" style="height:auto;padding:10px 12px"  inputmode="numeric"/>
       </div>
       <button id="budget-save-btn" class="btn-primary" style="width:100%;margin-top:16px">Save Budget</button>
     </div>
@@ -2492,7 +2492,7 @@
             <option value="rating_avg">Get avg rating above X</option>
           </select>
         </div>
-        <div class="form-row"><label>Goal (number)</label><input id="chal-goal-input" class="form-input" type="number" min="1" placeholder="5" /></div>
+        <div class="form-row"><label>Goal (number)</label><input id="chal-goal-input" class="form-input" type="number" min="1" placeholder="5"  inputmode="numeric"/></div>
         <div class="form-row"><label>Deadline (optional)</label><input id="chal-deadline-input" aria-label="Challenge deadline" class="form-input" type="date" /></div>
         <button id="chal-create-btn" class="btn-primary" style="width:100%;margin-top:8px">Create Challenge</button>
       </div>
@@ -2922,7 +2922,7 @@
           <h4 style="margin:0 0 8px">+ Log a visit</h4>
           <div class="visitlog-form-row">
             <input type="date" id="vl-date" aria-label="Visit date" class="form-input" style="flex:1" />
-            <input type="number" id="vl-spend" class="form-input" placeholder="$ spent" min="0" step="0.01" style="flex:1;max-width:120px" />
+            <input type="number" id="vl-spend" class="form-input" placeholder="$ spent" min="0" step="0.01" style="flex:1;max-width:120px"  inputmode="decimal"/>
           </div>
           <input type="text" id="vl-dish" class="form-input" placeholder="What did you order?" style="margin-top:6px" />
           <textarea id="vl-notes" class="form-input" placeholder="Notes, memories, impressions…" rows="2" style="margin-top:6px;resize:none"></textarea>
@@ -2990,7 +2990,7 @@
         </div>
         <div class="mealplanner-row">
           <label class="mealplanner-label" for="mp-budget">Weekly budget</label>
-          <input type="number" id="mp-budget" class="form-input" style="width:120px" placeholder="e.g. 150" min="0" step="5" />
+          <input type="number" id="mp-budget" class="form-input" style="width:120px" placeholder="e.g. 150" min="0" step="5"  inputmode="numeric"/>
         </div>
         <div class="mealplanner-row">
           <label class="mealplanner-label" for="mp-vibe">Vibe this week</label>

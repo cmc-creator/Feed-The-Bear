@@ -2274,8 +2274,12 @@ function openAccountModal () {
   const prem = typeof isPremium === 'function' && isPremium();
   overlay.querySelectorAll('.prem-lock').forEach(el => { el.textContent = prem ? '›' : ''; });
 
-  // Refresh auth UI badges
-  if (typeof updateAuthUI === 'function') updateAuthUI(typeof _auth !== 'undefined' ? _auth.currentUser : null);
+  // Refresh auth UI badges. When sign-in never loaded, _auth is
+  // null: that read must never throw, or this whole panel silently
+  // never opens (the ftb-v244 dead-tap fix).
+  if (typeof updateAuthUI === 'function') {
+    try { updateAuthUI(typeof _auth !== 'undefined' && _auth ? _auth.currentUser : null); } catch { /* sign-in not ready: the panel still opens */ }
+  }
 
   overlay.classList.remove('hidden');
   document.body.classList.add('overlay-open');
@@ -3921,7 +3925,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v243';
+const APP_BUILD = 'ftb-v244';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.

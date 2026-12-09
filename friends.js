@@ -1451,6 +1451,11 @@ function followBackNew () {
 /* What the Friends screen knows, said at the top: which account, how much
    loaded, and any part that failed (with Try again), so nothing fails quietly. */
 const _friendsErrors = {};
+// How long the friends screen has been waiting for sign-in to be
+// ready (ftb-v244): while it loads, the screen says so; if it never
+// becomes ready, it names the problem instead of sitting silent.
+let _friendsStatusWaitStart = 0;
+let _friendsStatusTimer = null;
 function resetFriendsSession () {
   _followers = null;
   _friendsLiveAt = 0;
@@ -1481,6 +1486,22 @@ function renderFriendsStatus () {
   const el = document.getElementById('friends-status');
   if (!el) return;
   if (!window._ftbUid) {
+    if (!window._ftbAuthReady) {
+      // Sign-in is still loading, or stalled: never a silent screen.
+      if (!_friendsStatusWaitStart) _friendsStatusWaitStart = Date.now();
+      if (Date.now() - _friendsStatusWaitStart < 6000) {
+        el.innerHTML = `<div class="friends-who"><span class="disc-spinner friends-spinner" aria-hidden="true"></span> Loading your friends...</div>`;
+        clearTimeout(_friendsStatusTimer);
+        _friendsStatusTimer = setTimeout(() => {
+          if (!document.getElementById('friends-overlay')?.classList.contains('hidden')) renderFriendsStatus();
+        }, 700);
+        return;
+      }
+      el.innerHTML = `<div class="friends-load-error">Friends need sign-in or a connection, and neither is ready yet. <button type="button" class="btn-sm btn-orange friends-status-retry">Try again</button></div>`;
+      el.querySelector('.friends-status-retry').onclick = () => { _friendsStatusWaitStart = 0; openFoodieFriends(); };
+      return;
+    }
+    _friendsStatusWaitStart = 0;
     el.innerHTML = `<div class="friends-load-error">You're not signed in here, so your friends and invites can't load. <button type="button" class="btn-sm btn-orange friends-status-signin">Sign in</button></div>`;
     el.querySelector('.friends-status-signin').onclick = () => { closeFoodieFriends(); openAuthModal(); };
     return;
