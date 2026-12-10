@@ -12350,3 +12350,30 @@ body:not(.light-mode) .modal-card .form-group textarea::placeholder { color: rgb
 .year-empty { font-size: .9rem; color: var(--text-dim); line-height: 1.5; }
 .year-actions { display: flex; gap: 8px; margin-top: 12px; }
 .year-actions .year-share { flex: 1; }
+
+/* ftb-v250: How Was It, Regulars, Trip Plan, City Caves, Order Again, list Maps */
+.hwi-name { font-size: 1.25rem; font-weight: 800; }
+.hwi-sub { font-size: .85rem; color: var(--text-dim); margin: 2px 0 8px; }
+.hwi-stars { display: flex; gap: 6px; }
+.hwi-star { background: none; border: 1px solid var(--border); border-radius: 10px; font-size: 1.15rem; line-height: 1; padding: 6px 10px; cursor: pointer; color: var(--text); }
+.hwi-dismiss { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: .9rem; padding: 2px 6px; }
+.tp-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tp-stop { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2, var(--surface)); }
+.tp-num { font-weight: 800; color: var(--primary); min-width: 1.2em; text-align: center; }
+.tp-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.tp-main span { font-size: .75rem; color: var(--text-dim); }
+.tp-move { display: flex; gap: 4px; }
+.tp-move button { background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--text); cursor: pointer; padding: 4px 9px; }
+.tp-move button:disabled { opacity: .35; cursor: default; }
+.collection-item-maps { opacity: .85; color: var(--primary); font-size: .78rem; font-weight: 700; background: none; border: 1px solid rgba(var(--primary-rgb), .4); border-radius: 999px; cursor: pointer; padding: 3px 10px; flex-shrink: 0; }
+.dish-item-again { border: 1px solid var(--border); background: none; border-radius: 999px; color: var(--text-dim); cursor: pointer; font-size: .72rem; font-weight: 700; padding: 4px 10px; flex-shrink: 0; }
+.dish-item-again.active { color: var(--primary); border-color: rgba(var(--primary-rgb), .5); background: rgba(var(--primary-rgb), .12); }
+.city-caves-body { display: flex; flex-direction: column; gap: 18px; max-height: 70vh; overflow-y: auto; }
+.cc-city-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cc-city-head h3 { margin: 0; font-size: 1.05rem; }
+.cc-score { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--primary); white-space: nowrap; }
+.cc-shelf { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cc-place { margin: 0; }
+.cc-place-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; background: var(--surface2, var(--surface)); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; cursor: pointer; color: var(--text); font: inherit; }
+.cc-place-btn span { font-size: .75rem; color: var(--text-dim); }
+.cc-empty { font-size: .88rem; color: var(--text-dim); line-height: 1.5; }

@@ -3928,7 +3928,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v249';
+const APP_BUILD = 'ftb-v250';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -4429,6 +4429,12 @@ function openDetailModal (id) {
   if (detailFavBtn) {
     detailFavBtn.classList.toggle('active', !!r.isFavorite);
     detailFavBtn.textContent = r.isFavorite ? '★ Favorite' : '☆ Favorite';
+  }
+  const detailRegBtn = document.getElementById('detail-regular-btn');
+  if (detailRegBtn) {
+    detailRegBtn.classList.toggle('active', !!r.regular);
+    detailRegBtn.setAttribute('aria-pressed', String(!!r.regular));
+    detailRegBtn.textContent = r.regular ? '🔁 Regular spot' : '🔁 Make it a regular';
   }
   document.getElementById('detail-website-btn').style.display = r.website ? '' : 'none';
   document.getElementById('detail-website-btn').onclick = () => openWebsite(r);
@@ -5573,7 +5579,7 @@ function renderAll () {
   // Home sections are isolated: a failure in one must never cascade and
   // abort renderAll (which would leave later init wiring unattached).
   // grizzly.js can still be loading on a slow connection.
-  [function renderGrizzlyUi () { window.renderGrizzlyUi?.(); }, function renderBearChallenges () { window.renderFoodChallengesHome?.(); }, function renderMakesSection () { window.renderMakes?.(); }, maybeAskForRating, renderTodayStatusRow, renderWeeklyGoal, renderOpenNowHome, renderCraveHome, renderFriendsFeedHome, renderForYouHome, renderWeeklyRecapHome, renderMoodPicksHome, renderBearPickTonight]
+  [function renderGrizzlyUi () { window.renderGrizzlyUi?.(); }, function renderBearChallenges () { window.renderFoodChallengesHome?.(); }, function renderMakesSection () { window.renderMakes?.(); }, maybeAskForRating, renderTodayStatusRow, renderWeeklyGoal, renderOpenNowHome, renderCraveHome, renderFriendsFeedHome, renderForYouHome, renderWeeklyRecapHome, renderMoodPicksHome, renderBearPickTonight, renderHowWasIt, renderRegularsHome]
   .forEach(fn => { try { fn(); } catch (err) { console.error(`${fn.name} failed:`, err); window.ftbReportError?.(err?.message || err, fn.name); } });
 }
 
@@ -8424,11 +8430,15 @@ function renderCollectionsList () {
       ${activity}
     </div>
     <div class="collection-item-count">${count}</div>
+    ${count ? `<button class="collection-item-maps" data-maps="${c.id}" title="Open this list in Google Maps">Maps</button>` : ''}
     <button class="collection-item-share" data-share="${c.id}" title="Share list"></button>
     <button class="collection-item-manage" data-manage="${c.id}" title="Manage collaborators"></button>
     <button class="collection-item-del" data-del="${c.id}" title="Delete">✕</button>
   </div>`;
   }).join('');
+  list.querySelectorAll('.collection-item-maps').forEach(btn => {
+  btn.addEventListener('click', e => { e.stopPropagation(); openListInMaps(btn.dataset.maps); });
+  });
   list.querySelectorAll('.collection-item-share').forEach(btn => {
   btn.addEventListener('click', e => { e.stopPropagation(); shareCollectionInvite(btn.dataset.share); });
   });
@@ -9941,6 +9951,15 @@ function setupEvents () {
   renderCards();
   openDetailModal(state.detailId);
   });
+  // ftb-v250 - Regulars: mark the place a regular from the same sheet.
+  document.getElementById('detail-regular-btn')?.addEventListener('click', () => {
+  if (!state.detailId) return;
+  toggleRegular(state.detailId);
+  openDetailModal(state.detailId);
+  });
+  // ftb-v250 - City Caves overlay close.
+  document.getElementById('city-caves-close-btn')?.addEventListener('click', closeCityCaves);
+  document.getElementById('city-caves-overlay')?.addEventListener('click', e => { if (e.target === document.getElementById('city-caves-overlay')) closeCityCaves(); });
   // Your Order: log a dish with one tap, or press Enter for the default
   // (want to try for a place you haven't been, fine otherwise).
   document.querySelector('#your-order .your-order-verdicts')?.addEventListener('click', e => {
@@ -13618,6 +13637,8 @@ function cardOrderLine (r) {
   const label = { again: 'Get', ok: 'Had', skip: 'Skip', want: 'Try' }[hit.verdict] || 'Had';
   return `<div class="card-order ${hit.verdict}"><span class="card-order-label">${label}</span> ${escHtml(hit.name)}</div>`;
   }
+  const flagged = dishesOf(r).find(d => d.orderAgain);
+  if (flagged) return `<div class="card-order again"><span class="card-order-label">Order again</span> ${escHtml(flagged.name)}</div>`;
   const goTo = goToDishOf(r);
   if (goTo) return `<div class="card-order"><span class="card-order-label">Get</span> ${escHtml(goTo.name)}</div>`;
   const crave = dishesOf(r).find(d => d.verdict === 'want');
@@ -14231,8 +14252,9 @@ function renderDishList (restaurantId) {
   el.innerHTML = list.map(d => `
   <div class="dish-item">
     <div class="dish-item-top">
-      <div class="dish-item-name">${escHtml(d.name)}${d.id === goTo?.id ? ' <span class="dish-badge dish-badge-again">★ Order again</span>' : ''}${d.verdict === 'skip' ? ' <span class="dish-badge dish-badge-skip">Skip this</span>' : ''}</div>
+      <div class="dish-item-name">${escHtml(d.name)}${(d.id === goTo?.id || d.orderAgain) ? ' <span class="dish-badge dish-badge-again">★ Order again</span>' : ''}${d.verdict === 'skip' ? ' <span class="dish-badge dish-badge-skip">Skip this</span>' : ''}</div>
       <div class="dish-item-stars">${d.rating ? '★'.repeat(d.rating) + '☆'.repeat(5-d.rating) : '☆'}</div>
+      <button class="dish-item-again ${dishOrderAgain(d) ? 'active' : ''}" onclick="toggleOrderAgain('${restaurantId}','${d.id}')" aria-pressed="${dishOrderAgain(d)}" title="Order this again next visit">Order again</button>
       ${(d.verdict === 'again' || (d.rating || 0) >= 4) ? `<button class="dish-item-cook icon-btn" onclick="cookDishAtHome('${restaurantId}','${d.id}')" title="Cook it at home">🍳</button>` : ''}
       <button class="dish-item-delete icon-btn" onclick="deleteDish('${restaurantId}','${d.id}')" title="Remove">✕</button>
     </div>
@@ -17146,6 +17168,325 @@ function renderBearPickTonight () {
   card.classList.remove('hidden');
 }
 
+/* ── ftb-v250: Trip Plan, Open in Maps, How Was It, Order Again,
+   Regulars rotation, City Caves ─────────────────────────────── */
+
+/* City of a place: places carry their city inside the address
+   string (a few carry a city field from discovery). Pull it out
+   the same way everywhere, so Trip Plan, City Caves and friends
+   agree on what city a place belongs to. No city on the place
+   means no city claimed - never invent one. */
+function cityOfPlace (r) {
+  if (!r) return '';
+  const direct = String(r.city || '').trim();
+  if (direct) return direct.split(',')[0].trim();
+  const parts = String(r.address || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (parts.length >= 3) return parts[parts.length - 2].replace(/\s+[A-Z]{2}$/, '').trim();
+  if (parts.length === 2) return (/^\d{5}/.test(parts[1]) || /^[A-Z]{2}$/.test(parts[1])) ? parts[0] : parts[1];
+  return '';
+}
+window.cityOfPlace = cityOfPlace;
+
+/* ── Open in Maps ───────────────────────────────────────────────
+   One tap sends a whole list to Google Maps, ready for the road:
+   one place becomes a search, two or more become a route with
+   the rest as stops (Maps takes nine stops, so a long list
+   routes its first ten places). Built only from what is already
+   on the list - the names and addresses the user saved. */
+function mapsQueryFor (r) {
+  return [r?.name, r?.address].map(s => String(s || '').trim()).filter(Boolean).join(', ');
+}
+function mapsUrlForPlaces (places) {
+  const list = (places || []).filter(r => mapsQueryFor(r));
+  if (!list.length) return '';
+  if (list.length === 1) return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapsQueryFor(list[0]));
+  const stops = list.slice(0, 10);
+  const dest = encodeURIComponent(mapsQueryFor(stops[stops.length - 1]));
+  const way = stops.slice(0, -1).map(r => encodeURIComponent(mapsQueryFor(r))).join('|');
+  return `https://www.google.com/maps/dir/?api=1&destination=${dest}&waypoints=${way}`;
+}
+window.mapsUrlForPlaces = mapsUrlForPlaces;
+
+function openListInMaps (collectionId) {
+  const places = (state.restaurants || []).filter(r => r.collectionId === collectionId);
+  const url = mapsUrlForPlaces(places);
+  if (!url) { showToast('Nothing to map yet', 'Add a place to this list first.', 'info'); return; }
+  trackProductEvent('list_opened_in_maps', { spots: places.length });
+  window.open(url, '_blank', 'noopener');
+}
+window.openListInMaps = openListInMaps;
+
+/* ── Trip Plan ──────────────────────────────────────────────────
+   Pick a city in Travel Mode and your saved places there line up
+   into one ordered plan for the day. Been-there places lead,
+   wants follow and stay labeled as wants, and your own order is
+   kept per city, so reordering sticks between trips. Places join
+   from the city data already on them - near the travel city, or
+   the city named in their address. */
+const TRIP_PLAN_KEY = 'ftb_trip_plan_v1';
+function tripPlanStore () {
+  try { return JSON.parse(localStorage.getItem(TRIP_PLAN_KEY) || '{}') || {}; } catch { return {}; }
+}
+function tripPlanKey (t) { return String(t?.city || '').split(',')[0].trim().toLowerCase(); }
+function placesForTripCity (t) {
+  if (!t) return [];
+  const cityWord = String(t.city || '').split(',')[0].trim().toLowerCase();
+  const inCity = r => (Number.isFinite(r.lat) && Number.isFinite(r.lng) && Number.isFinite(t.lat) && Number.isFinite(t.lng)
+    && haversine(t.lat, t.lng, r.lat, r.lng) <= TRIP_RADIUS_M)
+    || (cityWord.length > 2 && String(r.address || '').toLowerCase().includes(cityWord))
+    || (cityWord.length > 2 && cityOfPlace(r).toLowerCase() === cityWord);
+  return (state.restaurants || []).filter(r => isAvailableSpot(r) && inCity(r));
+}
+function tripPlanFor (t) {
+  const places = placesForTripCity(t);
+  const saved = (tripPlanStore()[tripPlanKey(t)] || []).filter(id => places.some(r => r.id === id));
+  const fresh = places.filter(r => !saved.includes(r.id))
+  .sort((a, b) => (b.myRating || 0) - (a.myRating || 0) || String(a.name).localeCompare(String(b.name)));
+  return [...saved.map(id => places.find(r => r.id === id)), ...fresh];
+}
+window.tripPlanFor = tripPlanFor;
+
+function saveTripPlanOrder (t, ids) {
+  const store = tripPlanStore();
+  store[tripPlanKey(t)] = ids;
+  try { localStorage.setItem(TRIP_PLAN_KEY, JSON.stringify(store)); } catch { /* private mode */ }
+}
+function moveTripPlanStop (t, id, dir) {
+  const plan = tripPlanFor(t);
+  const i = plan.findIndex(r => r.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= plan.length) return;
+  const ids = plan.map(r => r.id);
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  saveTripPlanOrder(t, ids);
+  renderTripPlan(t);
+}
+function renderTripPlan (t) {
+  const el = document.getElementById('trip-plan');
+  if (!el) return;
+  t = t || getTravelMode();
+  if (!t) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  const plan = tripPlanFor(t);
+  const city = String(t.city || '').split(',')[0].trim();
+  el.classList.remove('hidden');
+  if (!plan.length) {
+  el.innerHTML = `<div class="tg-head"><span>Your ${escHtml(city)} day plan</span></div><p class="tg-empty">No saved places in ${escHtml(city)} yet. Save a few spots here and they will line up into a plan.</p>`;
+  return;
+  }
+  const mapsUrl = mapsUrlForPlaces(plan);
+  el.innerHTML = `<div class="tg-head"><span>Your ${escHtml(city)} day plan</span>${mapsUrl ? '<button type="button" class="btn-sm btn-primary tp-maps">Open in Maps</button>' : ''}</div>`
+  + `<ol class="tp-list">${plan.map((r, i) => `<li class="tp-stop">
+      <span class="tp-num">${i + 1}</span>
+      <span class="tp-main"><strong>${escHtml(r.name)}</strong><span>${escHtml(r.status === 'want-to-try' ? 'Want to Try - a want, not a pick yet' : (r.myRating ? '★'.repeat(r.myRating) : 'Been there'))}</span></span>
+      <span class="tp-move">
+        <button type="button" data-tp-up="${escHtml(r.id)}" aria-label="Move ${escHtml(r.name)} up" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" data-tp-down="${escHtml(r.id)}" aria-label="Move ${escHtml(r.name)} down" ${i === plan.length - 1 ? 'disabled' : ''}>↓</button>
+      </span>
+    </li>`).join('')}</ol>`;
+  el.querySelector('.tp-maps')?.addEventListener('click', () => { trackProductEvent('trip_plan_opened_in_maps', { spots: plan.length }); window.open(mapsUrl, '_blank', 'noopener'); });
+  el.querySelectorAll('[data-tp-up]').forEach(b => b.addEventListener('click', () => moveTripPlanStop(t, b.dataset.tpUp, -1)));
+  el.querySelectorAll('[data-tp-down]').forEach(b => b.addEventListener('click', () => moveTripPlanStop(t, b.dataset.tpDown, 1)));
+}
+
+/* ── How Was It (the day-after ask) ─────────────────────────────
+   A visit logged yesterday with no rating yet gets one gentle
+   ask on the home screen, with the stars right there. Rating or
+   dismissing settles that visit for good - the ask never comes
+   back for the same visit, and only yesterday is ever asked
+   about, so nothing old piles up. */
+const HOW_WAS_IT_KEY = 'ftb_how_was_it_v1';
+function howWasItSettled () {
+  try { return JSON.parse(localStorage.getItem(HOW_WAS_IT_KEY) || '{}') || {}; } catch { return {}; }
+}
+function howWasItTarget () {
+  const y = iso(-1);
+  const settled = howWasItSettled();
+  let best = null;
+  (state.restaurants || []).forEach(r => {
+  (r.visits || []).forEach((v, vi) => {
+    if (best || !v || String(v.date || '').slice(0, 10) !== y || v.rating) return;
+    const key = `${r.id}|${y}|${vi}`;
+    if (!settled[key]) best = { r, v, vi, key };
+  });
+  });
+  return best;
+}
+window.howWasItTarget = howWasItTarget;
+
+function settleHowWasIt (key) {
+  const settled = howWasItSettled();
+  settled[key] = 1;
+  try { localStorage.setItem(HOW_WAS_IT_KEY, JSON.stringify(settled)); } catch { /* private mode */ }
+}
+function rateHowWasIt (stars) {
+  const t = howWasItTarget();
+  if (!t || !stars) return;
+  t.v.rating = stars;
+  t.r.myRating = stars;
+  t.r.updatedAt = Date.now();
+  settleHowWasIt(t.key);
+  saveData();
+  renderAll();
+  showToast('Rated', `${t.r.name} got ${'★'.repeat(stars)}.`, 'success');
+}
+window.rateHowWasIt = rateHowWasIt;
+
+function renderHowWasIt () {
+  const card = document.getElementById('how-was-it');
+  if (!card) return;
+  const t = howWasItTarget();
+  if (!t) { card.classList.add('hidden'); card.innerHTML = ''; return; }
+  card.innerHTML = `<div class="bear-pick-head">
+      <span class="bear-pick-eyebrow">🐻 How was it?</span>
+      <button type="button" class="hwi-dismiss" aria-label="Dismiss">✕</button>
+    </div>
+    <div class="hwi-name">${escHtml(t.r.name)}</div>
+    <p class="hwi-sub">You went yesterday${t.v.dish ? ` and had the ${escHtml(t.v.dish)}` : ''}. How was it?</p>
+    <div class="hwi-stars" role="group" aria-label="Rate ${escHtml(t.r.name)}">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="hwi-star" data-hwi-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">☆</button>`).join('')}</div>`;
+  card.classList.remove('hidden');
+  card.querySelector('.hwi-dismiss')?.addEventListener('click', () => { settleHowWasIt(t.key); renderHowWasIt(); });
+  card.querySelectorAll('[data-hwi-star]').forEach(b => b.addEventListener('click', () => rateHowWasIt(parseInt(b.dataset.hwiStar, 10))));
+}
+
+/* ── Order This Again (a flag on a dish) ────────────────────────
+   A flag on a single dish, set by hand: this is the one to order
+   again next visit. Flagging makes it an order-again dish on
+   every surface that already shows them (your order, the card
+   line); unflagging hands the spot back, unless the dish's own
+   rating earned it. */
+function dishOrderAgain (d) { return !!d && (d.orderAgain === true || d.verdict === 'again'); }
+window.dishOrderAgain = dishOrderAgain;
+function toggleOrderAgain (restaurantId, dishId) {
+  const r = (state.restaurants || []).find(x => x.id === restaurantId);
+  const d = dishesOf(r).find(x => x.id === dishId);
+  if (!r || !d) return;
+  if (dishOrderAgain(d)) {
+  d.orderAgain = false;
+  if (d.verdict === 'again' && (d.rating || 0) < 4) d.verdict = 'ok';
+  } else {
+  d.orderAgain = true;
+  d.verdict = 'again';
+  }
+  r.updatedAt = Date.now();
+  saveData();
+  renderDishList(restaurantId);
+  renderYourOrder(restaurantId);
+  renderCards();
+}
+window.toggleOrderAgain = toggleOrderAgain;
+
+/* ── Regulars rotation ──────────────────────────────────────────
+   Mark a place as one of your regulars and the bear keeps an eye
+   on the rotation: a regular you have not been back to in three
+   weeks gets one gentle line on the home screen, a tap away from
+   the place itself. Only a place you have actually been can be a
+   regular - a want-to-try is a want, not a regular. */
+const REGULARS_STALE_DAYS = 21;
+function lastVisitDate (r) {
+  const dates = (r?.visits || []).map(v => String(v?.date || '').slice(0, 10)).filter(Boolean);
+  if (r?.dateVisited) dates.push(String(r.dateVisited).slice(0, 10));
+  return dates.sort().pop() || '';
+}
+function staleRegulars (now = new Date()) {
+  const cutoff = new Date(now);
+  cutoff.setDate(cutoff.getDate() - REGULARS_STALE_DAYS);
+  const cut = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
+  return (state.restaurants || [])
+  .filter(r => r.regular && r.status === 'visited' && isAvailableSpot(r))
+  .map(r => ({ r, last: lastVisitDate(r) }))
+  .filter(x => x.last && x.last <= cut)
+  .sort((a, b) => a.last.localeCompare(b.last));
+}
+window.staleRegulars = staleRegulars;
+function daysSinceDate (dstr, now = new Date()) {
+  const d = new Date(`${dstr}T12:00:00`);
+  if (isNaN(d)) return 0;
+  return Math.max(0, Math.floor((now - d) / 86400000));
+}
+function renderRegularsHome () {
+  const card = document.getElementById('regulars-home');
+  const body = document.getElementById('regulars-body');
+  if (!card || !body) return;
+  const stale = staleRegulars();
+  if (!stale.length) { card.classList.add('hidden'); body.innerHTML = ''; return; }
+  body.innerHTML = stale.slice(0, 3).map(({ r, last }) => `<button type="button" class="bear-pick-main" data-regular="${escHtml(r.id)}">
+      <span class="bear-pick-name">${cuisineEmoji(r.cuisine)} ${escHtml(r.name)}</span>
+      <span class="bear-pick-meta">Your regular - last visit ${daysSinceDate(last)} days ago</span>
+    </button>`).join('');
+  body.querySelectorAll('[data-regular]').forEach(b => b.addEventListener('click', () => openDetailModal(b.dataset.regular)));
+  card.classList.remove('hidden');
+}
+function toggleRegular (restaurantId) {
+  const r = (state.restaurants || []).find(x => x.id === restaurantId);
+  if (!r) return;
+  r.regular = !r.regular;
+  r.updatedAt = Date.now();
+  saveData();
+  renderRegularsHome();
+}
+window.toggleRegular = toggleRegular;
+
+/* ── City Caves ─────────────────────────────────────────────────
+   Your cave, split by city: every city your places live in gets
+   its own shelf and its own cave score, counted with the same
+   points the cave itself uses (10 a spot, 5 a dish, 5 a visit).
+   Shelves lead with the places you have been to and loved - the
+   only ones the bear calls recommendations - then your other
+   visits, then your wants, labeled as wants. A place with no
+   city in its address stays out rather than being guessed in. */
+function cityCavesData () {
+  const pts = (typeof CAVE_POINTS !== 'undefined' && CAVE_POINTS) || { spot: 10, dish: 5, visit: 5 };
+  const byCity = new Map();
+  (state.restaurants || []).filter(isAvailableSpot).forEach(r => {
+  const city = cityOfPlace(r);
+  if (!city) return;
+  if (!byCity.has(city)) byCity.set(city, []);
+  byCity.get(city).push(r);
+  });
+  const groups = [...byCity.entries()].map(([city, places]) => {
+  let dishCount = 0, visitCount = 0;
+  places.forEach(r => {
+    dishCount += dishesOf(r).filter(d => (Number(d.rating) || 0) > 0 || d.verdict === 'again' || d.verdict === 'skip').length;
+    visitCount += (r.visits || []).length;
+  });
+  const loved = places.filter(r => r.status === 'visited' && (r.myRating || 0) >= 4).sort((a, b) => (b.myRating || 0) - (a.myRating || 0));
+  const been = places.filter(r => r.status === 'visited' && (r.myRating || 0) < 4);
+  const wants = places.filter(r => r.status === 'want-to-try');
+  return { city, places, loved, been, wants, score: places.length * pts.spot + dishCount * pts.dish + visitCount * pts.visit };
+  });
+  return groups.sort((a, b) => b.score - a.score || a.city.localeCompare(b.city));
+}
+window.cityCavesData = cityCavesData;
+
+function renderCityCaves () {
+  const body = document.getElementById('city-caves-body');
+  if (!body) return;
+  const groups = cityCavesData();
+  if (!groups.length) {
+  body.innerHTML = '<p class="cc-empty">No city shelves yet. Save places with a city in their address and each city gets its own cave shelf here.</p>';
+  return;
+  }
+  const placeRow = (r, tag) => `<li class="cc-place"><button type="button" class="cc-place-btn" data-cc-open="${escHtml(r.id)}"><strong>${escHtml(r.name)}</strong><span>${escHtml([r.cuisine || '', tag].filter(Boolean).join(' · '))}</span></button></li>`;
+  body.innerHTML = groups.map(g => `<section class="cc-city">
+      <div class="cc-city-head"><h3>${escHtml(g.city)}</h3><span class="cc-score">${g.score} cave pts</span></div>
+      ${g.loved.length ? `<div class="tg-sec">Been there, loved it</div><ul class="cc-shelf">${g.loved.map(r => placeRow(r, r.myRating ? '★'.repeat(r.myRating) : '')).join('')}</ul>` : ''}
+      ${g.been.length ? `<div class="tg-sec">Been there</div><ul class="cc-shelf">${g.been.map(r => placeRow(r, r.myRating ? '★'.repeat(r.myRating) : '')).join('')}</ul>` : ''}
+      ${g.wants.length ? `<div class="tg-sec">Want to Try - wants, not recommendations</div><ul class="cc-shelf">${g.wants.map(r => placeRow(r, 'Want to Try')).join('')}</ul>` : ''}
+    </section>`).join('');
+  body.querySelectorAll('[data-cc-open]').forEach(b => b.addEventListener('click', () => { closeCityCaves(); openDetailModal(b.dataset.ccOpen); }));
+}
+function openCityCaves () {
+  renderCityCaves();
+  document.getElementById('city-caves-overlay')?.classList.remove('hidden');
+  document.body.classList.add('overlay-open');
+}
+function closeCityCaves () {
+  document.getElementById('city-caves-overlay')?.classList.add('hidden');
+  maybeHideOverlay();
+}
+window.openCityCaves = openCityCaves;
+window.closeCityCaves = closeCityCaves;
+
 function usesAiDailyPick () {
   return !!window.AI && typeof isPremium === 'function' && isPremium();
 }
@@ -18186,6 +18527,7 @@ function _refreshTravelUI () {
   btn.classList.toggle('active', t && btn.dataset.city === t.city);
   });
   renderTripGuide(t);
+  renderTripPlan(t);
 }
 
 /* ── Trip guide: everything you and your friends know about a city ── */

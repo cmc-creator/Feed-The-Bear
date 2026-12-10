@@ -1141,6 +1141,18 @@
         <div id="bear-pick-body"></div>
       </section>
 
+      <!-- How Was It: one gentle ask about yesterday's unrated visit, then never again for that visit -->
+      <section id="how-was-it" class="bear-pick home-module hidden" aria-label="How was it"></section>
+
+      <!-- Regulars: a regular spot you have not been back to in a while -->
+      <section id="regulars-home" class="bear-pick home-module hidden" aria-label="Your regulars">
+        <div class="bear-pick-head">
+          <span class="bear-pick-eyebrow">🔁 Your regulars</span>
+          <span class="bear-pick-kind">Due a visit</span>
+        </div>
+        <div id="regulars-body"></div>
+      </section>
+
       <!-- My Bear Cave: your scene, your points, your streak, and how far the next unlock is -->
       <section id="my-cave-home" class="my-cave-home home-module hidden" aria-label="My Bear Cave">
         <div class="my-cave-home-head"><span class="my-cave-home-eyebrow">MY BEAR CAVE</span></div>
@@ -1149,6 +1161,7 @@
           <span class="my-cave-home-body"><b id="my-cave-home-title">My Bear Cave</b><span id="my-cave-home-meta"></span><span id="my-cave-home-badges" class="cave-badges hidden"></span></span>
         </button>
         <button id="my-cave-makes-btn" type="button" class="btn-secondary" style="width:100%;margin-top:8px" onclick="openMakesShowcase()">I Made This - my home cooking</button>
+        <button id="my-cave-cities-btn" type="button" class="btn-secondary" style="width:100%;margin-top:8px" onclick="openCityCaves()">City Caves - your shelves by city</button>
         <p class="my-cave-sync sync-status-text" role="status"></p>
       </section>
 
@@ -1950,6 +1963,9 @@
           </button>
           <button id="detail-favorite-btn" class="btn-secondary">
             ☆ Favorite
+          </button>
+          <button id="detail-regular-btn" class="btn-secondary" type="button" aria-pressed="false">
+            🔁 Make it a regular
           </button>
           <button id="detail-route-btn" class="btn-secondary">
             Route
@@ -2788,6 +2804,7 @@
           <button id="travel-deactivate-btn" class="btn-sm" style="margin-left:auto">Turn Off</button>
         </div>
         <div id="travel-guide" class="travel-guide hidden" aria-live="polite"></div>
+        <div id="trip-plan" class="travel-guide hidden" aria-live="polite"></div>
         <div class="travel-quick-cities">
           <div class="travel-section-label">Quick picks</div>
           <div class="travel-city-grid" id="travel-city-grid">
@@ -2807,6 +2824,17 @@
           <button id="travel-set-btn" class="btn-primary">Set</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- City Caves: your cave shelves, one per city -->
+  <div id="city-caves-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="city-caves-title">
+    <div class="modal-card travel-card">
+      <div class="modal-header">
+        <h2 id="city-caves-title">City Caves</h2>
+        <button id="city-caves-close-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div id="city-caves-body" class="city-caves-body"></div>
     </div>
   </div>
 
