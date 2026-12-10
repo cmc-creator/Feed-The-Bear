@@ -136,6 +136,61 @@ function cavePoints () {
   const lifetime = Math.max(total + bonus + fun, storedLifetime);
   return { total, spots: spots.length, dishes, visits, lists, bonus, fun, spent, lifetime, balance: Math.max(0, total + bonus + fun - spent) };
 }
+/* ── Visit badges ───────────────────────────────────────────
+   Milestones and a streak on top of cave points, derived from
+   the visit history you already have - so they land retroactively
+   the first time this runs. A "visit" is one entry in a place's
+   visits log, or its dateVisited when the log is empty (the two
+   are the same event in the add flow, so a place whose log opens
+   with its dateVisited is not counted twice). The streak counts
+   consecutive weeks with at least one visit; the current week
+   gets a grace pass - no visit yet this week does not break a
+   streak that ran through last week. */
+const BADGE_MILESTONES = [1, 10, 25, 50, 100];
+function visitBadgeInfo () {
+  const dates = [];
+  let total = 0;
+  (state.restaurants || []).forEach(r => {
+  const vs = Array.isArray(r.visits) ? r.visits : [];
+  total += vs.length;
+  vs.forEach(v => { if (v?.date) dates.push(String(v.date).slice(0, 10)); });
+  if (r.dateVisited && !vs.some(v => String(v?.date || '').slice(0, 10) === String(r.dateVisited).slice(0, 10))) {
+    total += 1;
+    dates.push(String(r.dateVisited).slice(0, 10));
+  }
+  });
+  const earned = BADGE_MILESTONES.filter(m => total >= m);
+  const next = BADGE_MILESTONES.find(m => total < m) || null;
+  // Week streak: bucket visit days by their Monday, walk back.
+  const mondayOf = dstr => {
+  const d = new Date(`${dstr}T12:00:00`);
+  if (isNaN(d)) return null;
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+  };
+  const weeks = new Set(dates.map(mondayOf).filter(Boolean));
+  let streak = 0;
+  if (weeks.size) {
+  const cursor = new Date(`${mondayOf(new Date().toISOString().slice(0, 10))}T12:00:00`);
+  if (!weeks.has(cursor.toISOString().slice(0, 10))) cursor.setDate(cursor.getDate() - 7); // grace: this week is still open
+  while (weeks.has(cursor.toISOString().slice(0, 10))) { streak++; cursor.setDate(cursor.getDate() - 7); }
+  }
+  return { total, earned, next, toNext: next ? next - total : 0, weekStreak: streak };
+}
+window.visitBadgeInfo = visitBadgeInfo;
+
+function renderVisitBadges () {
+  const el = document.getElementById('my-cave-home-badges');
+  if (!el) return;
+  const info = visitBadgeInfo();
+  const chips = info.earned.map(m => `<span class="cave-badge-chip">🏅 ${m} visit${m === 1 ? '' : 's'}</span>`);
+  if (info.weekStreak >= 2) chips.push(`<span class="cave-badge-chip streak">🔥 ${info.weekStreak}-week visit streak</span>`);
+  if (info.next) chips.push(`<span class="cave-badge-chip next">${info.toNext} to ${info.next} visits</span>`);
+  el.innerHTML = chips.join('');
+  el.classList.toggle('hidden', !chips.length);
+}
+window.renderVisitBadges = renderVisitBadges;
+
 // Fun points: small awards for the playful parts of the app — food-fight
 // wins (+5), a food-fight score of 50+ (+10), finishing the daily
 // challenge (+10), giving a gift (+5), loving a cave (+2), a friend
@@ -2663,6 +2718,7 @@ function renderMyCaveHome () {
   if (meta) {
     meta.textContent = `${pts.balance} points to spend${streak > 0 ? ` · ${streak}-day streak` : ''}${next ? ` · ${next.points - pts.lifetime} more to ${next.label}` : ' · every decoration unlocked'}`;
   }
+  renderVisitBadges();
   card.classList.remove('hidden');
 }
 window.renderMyCaveHome = renderMyCaveHome;

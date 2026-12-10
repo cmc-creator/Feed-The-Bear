@@ -12323,3 +12323,30 @@ body:not(.light-mode) .modal-card .form-group textarea::placeholder { color: rgb
 @media (min-width: 900px) {
   .bear-swipe-card { max-width: 800px; margin-inline: auto; }
 }
+
+/* ── ftb-v249: Maps link import, Bear Picks Tonight, taste memory, badges, Year in Food ── */
+.import-link-row { display: flex; gap: 8px; margin: 10px 0 4px; }
+.import-link-input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2, var(--surface)); color: var(--text); font: inherit; font-size: .85rem; }
+.import-link-status { font-size: .78rem; color: var(--text-dim); min-height: 1em; margin-bottom: 4px; }
+.bear-pick { padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(var(--primary-rgb),.13), rgba(var(--primary-rgb),.04)); border: 1px solid rgba(var(--primary-rgb),.28); margin-bottom: 14px; }
+.bear-pick-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.bear-pick-eyebrow { font-weight: 800; font-size: .92rem; }
+.bear-pick-kind { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--primary); text-align: right; }
+.bear-pick-main { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; background: none; border: none; padding: 0; cursor: pointer; text-align: left; color: var(--text); font: inherit; }
+.bear-pick-name { font-size: 1.25rem; font-weight: 800; }
+.bear-pick-meta { font-size: .82rem; color: var(--text-dim); }
+.bear-pick-empty { font-size: .85rem; color: var(--text-dim); }
+.taste-group-title { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--primary); margin: 14px 0 6px; }
+.taste-list { display: flex; flex-direction: column; gap: 6px; }
+.taste-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2, var(--surface)); }
+.taste-term { font-weight: 700; font-size: .88rem; }
+.taste-source { font-size: .72rem; color: var(--text-dim); margin-left: auto; }
+.taste-remove { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: .85rem; padding: 2px 6px; }
+.taste-none { font-size: .82rem; color: var(--text-dim); padding: 4px 0; }
+.cave-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cave-badge-chip { font-size: .7rem; font-weight: 700; padding: 3px 9px; border-radius: 20px; background: rgba(var(--primary-rgb),.16); border: 1px solid rgba(var(--primary-rgb),.35); color: var(--text); white-space: nowrap; }
+.cave-badge-chip.next { background: none; border-style: dashed; color: var(--text-dim); }
+.year-img { width: 100%; border-radius: 12px; display: block; }
+.year-empty { font-size: .9rem; color: var(--text-dim); line-height: 1.5; }
+.year-actions { display: flex; gap: 8px; margin-top: 12px; }
+.year-actions .year-share { flex: 1; }

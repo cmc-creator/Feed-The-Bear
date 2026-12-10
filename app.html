@@ -883,6 +883,7 @@
   <div id="stats-view" class="stats-view hidden">
     <div class="stats-view-inner">
       <h2 class="stats-view-title">Your Dining Intelligence</h2>
+      <button type="button" id="year-in-food-btn" class="btn-secondary btn-sm" style="margin-bottom:12px">🎉 Your Year in Food 2026</button>
       <div class="stats-kpi-row" id="stats-kpi-row"></div>
 
       <!-- Taste DNA -->
@@ -1131,12 +1132,21 @@
         </a>
       </section>
 
+      <!-- Bear Picks Tonight: one daily pick from places you loved (placed below the first screen on purpose - Bear Swipe keeps the top spot) -->
+      <section id="bear-pick-tonight" class="bear-pick home-module hidden" aria-label="Bear Picks Tonight">
+        <div class="bear-pick-head">
+          <span class="bear-pick-eyebrow">🐻 Bear Picks Tonight</span>
+          <span id="bear-pick-kind" class="bear-pick-kind"></span>
+        </div>
+        <div id="bear-pick-body"></div>
+      </section>
+
       <!-- My Bear Cave: your scene, your points, your streak, and how far the next unlock is -->
       <section id="my-cave-home" class="my-cave-home home-module hidden" aria-label="My Bear Cave">
         <div class="my-cave-home-head"><span class="my-cave-home-eyebrow">MY BEAR CAVE</span></div>
         <button id="my-cave-home-card" type="button" class="my-cave-home-card" onclick="openCaveShop()">
           <img id="my-cave-home-img" src="/assets/caves/scene-cozy-3d.jpg" alt="My cave" loading="lazy" />
-          <span class="my-cave-home-body"><b id="my-cave-home-title">My Bear Cave</b><span id="my-cave-home-meta"></span></span>
+          <span class="my-cave-home-body"><b id="my-cave-home-title">My Bear Cave</b><span id="my-cave-home-meta"></span><span id="my-cave-home-badges" class="cave-badges hidden"></span></span>
         </button>
         <button id="my-cave-makes-btn" type="button" class="btn-secondary" style="width:100%;margin-top:8px" onclick="openMakesShowcase()">I Made This - my home cooking</button>
         <p class="my-cave-sync sync-status-text" role="status"></p>
@@ -1378,6 +1388,25 @@
       <div id="shared-manage-collab-list" class="shared-collab-list"></div>
       <div class="shared-manage-divider">Recent Activity</div>
       <div id="shared-manage-activity-list" class="shared-activity-list"></div>
+      <button id="shared-manage-stop-btn" class="btn-ghost btn-sm" type="button" style="margin-top:14px;color:var(--danger,#e0654f)">Stop sharing</button>
+    </div>
+  </div>
+
+  <!-- ── What Byte Cub Knows (taste memory) ────────────── -->
+  <div id="taste-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="taste-title">
+    <div class="modal-card taste-card">
+      <div class="modal-header">
+        <h2 id="taste-title">What Byte Cub Knows</h2>
+        <button id="taste-close-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <p class="dish-board-subtitle">Your taste steers Byte Cub's picks. Notes you told the bear can be removed; the rest is read from your ratings and Bear Swipe and changes as they do.</p>
+      <div id="taste-lists">
+        <div class="taste-group-title">Loves</div>
+        <div id="taste-likes" class="taste-list"></div>
+        <div class="taste-group-title">Steers away from</div>
+        <div id="taste-dislikes" class="taste-list"></div>
+      </div>
+      <button id="taste-clear-btn" class="btn-ghost btn-sm" type="button" style="margin-top:14px">Clear my taste notes</button>
     </div>
   </div>
 
@@ -1947,6 +1976,9 @@
         <div class="chat-title">Byte Cub</div>
         <div class="chat-subtitle">Your food assistant: tell me where you ate</div>
       </div>
+      <button id="chat-taste-btn" class="icon-btn chat-head-btn" type="button" title="What Byte Cub knows about your taste" aria-label="What Byte Cub knows about your taste">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="17" aria-hidden="true"><path d="M12 3a5 5 0 0 1 5 5c0 2-1 3.2-1 5H8c0-1.8-1-3-1-5a5 5 0 0 1 5-5z"/><path d="M9 21h6M10 17h4"/></svg>
+      </button>
       <button id="chat-history-btn" class="icon-btn chat-head-btn" type="button" title="Past chats" aria-label="Past chats">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="17" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/></svg>
       </button>
@@ -2294,17 +2326,28 @@
         </details>
         <details class="import-help">
           <summary>Google Maps saved places and files</summary>
-          <p>Google Takeout → <strong>Maps (your places)</strong> gives a .json or .csv file. Choose it (or several notes files) with <strong>Choose note files</strong>.</p>
+          <p>Share a list in Google Maps, copy its link, and paste it above - the bear reads the places off it. Or Google Takeout → <strong>Maps (your places)</strong> gives a .json or .csv file: choose it (or several notes files) with <strong>Choose note files</strong>. Apple Maps list links are attempted too; if Apple will not show the list, paste the names as text instead.</p>
+        </details>
+        <details class="import-help">
+          <summary>A photo of a list</summary>
+          <p>Paper list, whiteboard, a screenshot of another app - tap <strong>Photo of a list</strong>. The photo is read right on this device; it never leaves your phone.</p>
         </details>
         <details class="import-help">
           <summary>Notes, dishes and places you've been</summary>
           <p>Anything after a dash becomes a note ("Tacos Chiwas - get the birria"). Ticked items (☑, [x], ✓) go into Been There.</p>
         </details>
       </div>
+      <div class="import-link-row">
+        <input type="url" id="import-link-input" class="import-link-input" placeholder="Paste a Google Maps or Apple Maps list link" aria-label="Maps list link" />
+        <button type="button" id="import-link-btn" class="btn-secondary btn-sm">Get list</button>
+      </div>
+      <div id="import-link-status" class="import-link-status" aria-live="polite"></div>
       <textarea id="import-paste-area" class="import-textarea" placeholder="Paste your list here, e.g.&#10;Restaurants to try&#10;☐ Tacos Chiwas - get the birria&#10;☐ Pizzeria Bianco&#10;☑ Nobu, 105 Hudson St, New York" rows="8"></textarea>
       <div class="import-file-row">
         <label class="btn-secondary btn-sm import-file-btn">Choose note files<input type="file" id="import-notes-file" accept=".txt,.md,.json,.html,.htm,.csv,text/plain,text/html,application/json,text/csv" multiple hidden /></label>
+        <label class="btn-secondary btn-sm import-file-btn">Photo of a list<input type="file" id="import-photo-file" accept="image/*" hidden /></label>
         <span id="import-file-names" class="import-file-names"></span>
+        <span id="import-photo-status" class="import-file-names" aria-live="polite"></span>
       </div>
       <div id="import-preview" class="import-preview"></div>
       <div style="display:flex;gap:8px;margin-top:12px">
@@ -3163,6 +3206,8 @@
   <script src="bear-swipe.js"></script>
   <script src="cub.js"></script>
   <script src="story-card.js"></script>
+  <script src="imports2.js"></script>
+  <script src="year.js"></script>
   <!-- Firebase SDK (compat layer - no build step required) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>

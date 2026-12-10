@@ -3,7 +3,7 @@
    Offline-first cache strategy
    ════════════════════════════════════════════════════════════ */
 
-const CACHE = 'ftb-v248';
+const CACHE = 'ftb-v249';
 const ASSETS = [
   './',
   './index.html',
@@ -21,6 +21,8 @@ const ASSETS = [
   './cub.js',
   './cub.css',
   './story-card.js',
+  './imports2.js',
+  './year.js',
   './assets/cub-avatar.jpg',
   './ai.js',
   './firebase.js',

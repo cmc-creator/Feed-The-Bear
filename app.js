@@ -1464,6 +1464,9 @@ function saveData () {
   setTimeout(maybeAskToSaveDiary, 1800);
   // Sync to Firestore if user is signed in (debounced)
   if (typeof fbDebouncedSync === 'function') fbDebouncedSync();
+  // Places on shared lists ride along to the shared doc (debounced,
+  // and only when their snapshot actually changed).
+  try { queueSharedPlacesSync(); } catch { /* sharing is optional */ }
   return true;
 }
 
@@ -3925,7 +3928,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v248';
+const APP_BUILD = 'ftb-v249';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -5570,7 +5573,7 @@ function renderAll () {
   // Home sections are isolated: a failure in one must never cascade and
   // abort renderAll (which would leave later init wiring unattached).
   // grizzly.js can still be loading on a slow connection.
-  [function renderGrizzlyUi () { window.renderGrizzlyUi?.(); }, function renderBearChallenges () { window.renderFoodChallengesHome?.(); }, function renderMakesSection () { window.renderMakes?.(); }, maybeAskForRating, renderTodayStatusRow, renderWeeklyGoal, renderOpenNowHome, renderCraveHome, renderFriendsFeedHome, renderForYouHome, renderWeeklyRecapHome, renderMoodPicksHome]
+  [function renderGrizzlyUi () { window.renderGrizzlyUi?.(); }, function renderBearChallenges () { window.renderFoodChallengesHome?.(); }, function renderMakesSection () { window.renderMakes?.(); }, maybeAskForRating, renderTodayStatusRow, renderWeeklyGoal, renderOpenNowHome, renderCraveHome, renderFriendsFeedHome, renderForYouHome, renderWeeklyRecapHome, renderMoodPicksHome, renderBearPickTonight]
   .forEach(fn => { try { fn(); } catch (err) { console.error(`${fn.name} failed:`, err); window.ftbReportError?.(err?.message || err, fn.name); } });
 }
 
@@ -6106,6 +6109,136 @@ function dishFromText (t) {
   return '';
 }
 
+/* ── Byte Cub taste memory ──────────────────────────────────
+   What you tell Byte Cub ("I love Thai", "I hate cilantro",
+   "I'm allergic to nuts") is stored on your profile as taste
+   notes and follows your account. Rating patterns and Bear
+   Swipe tastes are folded in as derived likes/dislikes. The
+   merged profile steers the Craving Engine and Decision Mode,
+   and the pick says when your taste shaped it. "What Byte Cub
+   knows" (chat header, or ask in chat) lists it all: stated
+   notes can be removed or cleared; derived ones change when
+   your ratings do. */
+const TASTE_MAX = 24;
+function getTasteNotes () {
+  const p = (typeof loadUserProfile === 'function' && loadUserProfile()) || {};
+  const t = (p.tasteNotes && typeof p.tasteNotes === 'object') ? p.tasteNotes : {};
+  const clean = a => (Array.isArray(a) ? a : []).map(x => String(x || '').trim().slice(0, 40)).filter(Boolean).slice(0, TASTE_MAX);
+  return { likes: clean(t.likes), dislikes: clean(t.dislikes) };
+}
+function saveTasteNotes (notes) {
+  if (typeof loadUserProfile !== 'function' || typeof saveUserProfile !== 'function') return false;
+  const base = loadUserProfile() || { name: 'Foodie', avatar: DEFAULT_AVATAR, joinDate: iso() };
+  saveUserProfile({ ...base, tasteNotes: notes });
+  return true;
+}
+function addTasteNote (sentiment, rawTerm) {
+  const term = String(rawTerm || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (term.length < 2 || !/[\p{L}]/u.test(term)) return false;
+  const notes = getTasteNotes();
+  const key = term.toLowerCase();
+  const mine = sentiment === 'like' ? notes.likes : notes.dislikes;
+  const other = sentiment === 'like' ? notes.dislikes : notes.likes;
+  const oi = other.findIndex(x => x.toLowerCase() === key);
+  if (oi >= 0) other.splice(oi, 1); // changed your mind: it moves lists
+  if (!mine.some(x => x.toLowerCase() === key)) mine.push(term);
+  return saveTasteNotes(notes);
+}
+function removeTasteNote (sentiment, term) {
+  const notes = getTasteNotes();
+  const key = String(term || '').toLowerCase();
+  const list = sentiment === 'like' ? notes.likes : notes.dislikes;
+  const i = list.findIndex(x => x.toLowerCase() === key);
+  if (i < 0) return;
+  list.splice(i, 1);
+  saveTasteNotes(notes);
+}
+function clearTasteNotes () { saveTasteNotes({ likes: [], dislikes: [] }); }
+
+function tasteProfile () {
+  const stated = getTasteNotes();
+  const likes = stated.likes.map(term => ({ term, source: 'you told me' }));
+  const dislikes = stated.dislikes.map(term => ({ term, source: 'you told me' }));
+  const seenL = new Set(likes.map(x => x.term.toLowerCase()));
+  const seenD = new Set(dislikes.map(x => x.term.toLowerCase()));
+  const byCuisine = {};
+  (state.restaurants || []).filter(r => r.status === 'visited' && (r.myRating || 0) > 0 && r.cuisine).forEach(r => {
+  const c = String(r.cuisine).trim();
+  if (c) (byCuisine[c] = byCuisine[c] || []).push(r.myRating);
+  });
+  Object.entries(byCuisine).forEach(([c, rs]) => {
+  const avg = rs.reduce((a, b) => a + b, 0) / rs.length;
+  const key = c.toLowerCase();
+  if (avg >= 4 && !seenL.has(key) && !seenD.has(key)) { likes.push({ term: c, source: 'your ratings' }); seenL.add(key); }
+  if (avg <= 2 && !seenD.has(key) && !seenL.has(key)) { dislikes.push({ term: c, source: 'your ratings' }); seenD.add(key); }
+  });
+  try {
+  const swipe = JSON.parse(localStorage.getItem('ftb_bear_swipe_v2') || '{}');
+  Object.entries(swipe.tastes || {}).forEach(([c, s]) => {
+    const key = String(c).toLowerCase();
+    if (s >= 2 && !seenL.has(key) && !seenD.has(key)) { likes.push({ term: String(c), source: 'Bear Swipe' }); seenL.add(key); }
+    if (s <= -2 && !seenD.has(key) && !seenL.has(key)) { dislikes.push({ term: String(c), source: 'Bear Swipe' }); seenD.add(key); }
+  });
+  } catch { /* private mode */ }
+  return { likes, dislikes };
+}
+window.tasteProfile = tasteProfile;
+
+// Does this place hit a taste note? Returns { delta: -1|0|1, term }.
+function tasteMatchFor (r) {
+  const core = t => String(t || '').toLowerCase().replace(/\s*\((?:allergy)\)\s*$/i, '').replace(/\s+(food|cuisine)$/i, '').trim();
+  const hay = [r.cuisine, r.name, ...(r.tags || [])].join(' ').toLowerCase();
+  const hit = term => { const c = core(term); return c.length >= 3 && hay.includes(c); };
+  const prof = tasteProfile();
+  const like = prof.likes.find(x => hit(x.term));
+  if (like) return { delta: 1, term: like.term };
+  const dislike = prof.dislikes.find(x => hit(x.term));
+  if (dislike) return { delta: -1, term: dislike.term };
+  return { delta: 0, term: '' };
+}
+
+function parseTasteStatement (text) {
+  const t = String(text || '').trim();
+  const clean = raw => raw.replace(/\s*(?:[.!?]+)?\s*(?:please)?\s*$/i, '')
+  .replace(/^(?:the|some)\s+/i, '')
+  .split(/\s+(?:but|because)\b/i)[0]
+  .replace(/\s+/g, ' ').trim().slice(0, 40);
+  let m = t.match(/\bi(?:'m| am) allergic to\s+(.+)/i);
+  if (m) { const term = clean(m[1]); if (term.length >= 2) return { sentiment: 'dislike', term: `${term} (allergy)` }; }
+  m = t.match(/\bi (?:really )?(?:hate|dislike|can't stand|cannot stand|don't like|dont like|do not like)\s+(.+)/i);
+  if (m && !/[?]/.test(t)) { const term = clean(m[1]); if (term.length >= 2) return { sentiment: 'dislike', term }; }
+  m = t.match(/\bi (?:really )?(?:love|like|adore|enjoy)\s+(.+)/i);
+  if (m && !/[?]/.test(t)) { const term = clean(m[1]); if (term.length >= 2 && !/^(it|that|this|you)\b/i.test(term)) return { sentiment: 'like', term }; }
+  m = t.match(/\bi(?:'m| am) (vegetarian|vegan|gluten[- ]free|dairy[- ]free|halal|kosher)\b/i);
+  if (m) return { sentiment: 'like', term: `${m[1].toLowerCase().replace(/-/g, ' ')} food` };
+  return null;
+}
+
+function openTasteKnows () {
+  renderTasteKnows();
+  document.getElementById('taste-overlay')?.classList.remove('hidden');
+  document.body.classList.add('overlay-open');
+}
+function closeTasteKnows () {
+  document.getElementById('taste-overlay')?.classList.add('hidden');
+  maybeHideOverlay();
+}
+function renderTasteKnows () {
+  const likesEl = document.getElementById('taste-likes');
+  const disEl = document.getElementById('taste-dislikes');
+  if (!likesEl || !disEl) return;
+  const prof = tasteProfile();
+  const statedKeys = { likes: new Set(getTasteNotes().likes.map(x => x.toLowerCase())), dislikes: new Set(getTasteNotes().dislikes.map(x => x.toLowerCase())) };
+  const row = (x, sentiment) => {
+  const stated = (sentiment === 'like' ? statedKeys.likes : statedKeys.dislikes).has(x.term.toLowerCase());
+  return `<div class="taste-row"><span class="taste-term">${escHtml(x.term)}</span>
+    <span class="taste-source">${escHtml(x.source)}</span>
+    ${stated ? `<button type="button" class="taste-remove" data-taste-remove="${sentiment}:${escHtml(x.term)}" aria-label="Remove ${escHtml(x.term)}">✕</button>` : ''}</div>`;
+  };
+  likesEl.innerHTML = prof.likes.length ? prof.likes.map(x => row(x, 'like')).join('') : '<div class="taste-none">Nothing yet. Tell Byte Cub "I love Thai" and it lands here.</div>';
+  disEl.innerHTML = prof.dislikes.length ? prof.dislikes.map(x => row(x, 'dislike')).join('') : '<div class="taste-none">Nothing yet. Tell Byte Cub "I hate cilantro" and it lands here.</div>';
+}
+
 function parseCubCommand (text) {
   const t = text.trim();
   const low = t.toLowerCase();
@@ -6139,6 +6272,10 @@ function parseCubCommand (text) {
   if (/\binvite\b/.test(low)) return { kind: 'invite' };
   if (/\b(dinner vote|group vote|vote)\b/.test(low)) return { kind: 'vote' };
   if (/\bimport\b/.test(low)) return { kind: 'import' };
+  if (/\bwhat do you know\b|\bmy taste\b|\bwhat have you (?:learned|remembered)\b|\bwhat do you remember about me\b/.test(low)) return { kind: 'taste-show' };
+  if (/\b(?:forget|clear|reset|erase)\b[^.]*\btaste\b|\bforget what you know\b/.test(low)) return { kind: 'taste-clear' };
+  const tasteNote = parseTasteStatement(text);
+  if (tasteNote) return { kind: 'taste-note', ...tasteNote };
   return null;
 }
 
@@ -6405,6 +6542,19 @@ async function handleCubCommand (cmd) {
   if (cmd.kind === 'invite') { cubSay('Sending an invite. They will see your picks and can follow you.'); inviteFriend(); return; }
   if (cmd.kind === 'vote') { closeChat(); openDinnerRooms(); return; }
   if (cmd.kind === 'import') { closeChat(); showImportBookmarks(); }
+  if (cmd.kind === 'taste-note') {
+  if (!addTasteNote(cmd.sentiment, cmd.term)) { cubSay('I could not save that just now - your ratings still teach me in the meantime.'); return; }
+  cubSay(cmd.sentiment === 'like'
+    ? `Noted: you love **${cmd.term}**. I will lean toward it in my picks, and I will say when I do.`
+    : `Noted: no **${cmd.term}**. I will steer my picks away from it.`,
+    [{ label: '🧠 What Byte Cub knows', run: () => openTasteKnows() }]);
+  return;
+  }
+  if (cmd.kind === 'taste-show') { openTasteKnows(); cubSay('Here is everything I have learned about your taste. Remove anything that is off, or clear your notes.'); return; }
+  if (cmd.kind === 'taste-clear') {
+  clearTasteNotes();
+  cubSay('Done - your taste notes are cleared. Your ratings and Bear Swipe still teach me, and you can tell me new ones any time.');
+  }
 }
 
 /* Byte Cub asked you something ("What did you order at Bacanora?"), so the
@@ -6717,6 +6867,19 @@ const CubChats = (() => {
       if (!document.getElementById('chat-messages').children.length && !restore()) startNew();
     });
     document.getElementById('chat-new-btn')?.addEventListener('click', startNew);
+    document.getElementById('chat-taste-btn')?.addEventListener('click', () => openTasteKnows());
+    document.getElementById('taste-close-btn')?.addEventListener('click', closeTasteKnows);
+    document.getElementById('taste-overlay')?.addEventListener('click', e => {
+    if (e.target === document.getElementById('taste-overlay')) closeTasteKnows();
+    });
+    document.getElementById('taste-clear-btn')?.addEventListener('click', () => { clearTasteNotes(); renderTasteKnows(); });
+    document.getElementById('taste-lists')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-taste-remove]');
+    if (!btn) return;
+    const [sentiment, ...rest] = btn.dataset.tasteRemove.split(':');
+    removeTasteNote(sentiment, rest.join(':'));
+    renderTasteKnows();
+    });
     document.getElementById('chat-history-list')?.addEventListener('click', e => {
       const del = e.target.closest('.chat-history-del');
       if (del) { remove(del.dataset.id); return; }
@@ -7798,13 +7961,123 @@ function getSharedCloudId (collectionId) {
   return meta.cloudId;
 }
 
+// ── Shared places ──────────────────────────────────────────
+// The places themselves ride in the same sharedLists doc as the
+// meta (the firestore.rules for that collection already govern the
+// whole doc). A place keeps its local restaurant id as its shared
+// id (spid), so the owner and a joiner are looking at the same
+// entry; fields merge last-writer-wins by updatedAt.
+function sharedPlaceSnapshot (r) {
+  return {
+  spid: r.id,
+  name: String(r.name || '').slice(0, 80),
+  cuisine: String(r.cuisine || '').slice(0, 40),
+  address: String(r.address || '').slice(0, 200),
+  priceRange: Number(r.priceRange) || 0,
+  status: r.status === 'visited' ? 'visited' : 'want-to-try',
+  myRating: Number(r.myRating) || 0,
+  notes: String(r.notes || '').slice(0, 300),
+  dateVisited: r.dateVisited || null,
+  updatedAt: Number(r.updatedAt) || 0,
+  };
+}
+
+// Shared docs are written by every collaborator: treat as untrusted.
+function sanitizeSharedPlaces (list) {
+  const str = (v, n) => String(v ?? '').slice(0, n);
+  return (Array.isArray(list) ? list : []).slice(0, 500).map(p => ({
+  spid: str(p?.spid, 64).replace(/[^\w-]/g, ''),
+  name: str(p?.name, 80),
+  cuisine: str(p?.cuisine, 40),
+  address: str(p?.address, 200),
+  priceRange: Math.min(4, Math.max(0, Number(p?.priceRange) || 0)),
+  status: p?.status === 'visited' ? 'visited' : 'want-to-try',
+  myRating: Math.min(5, Math.max(0, Number(p?.myRating) || 0)),
+  notes: str(p?.notes, 300),
+  dateVisited: p?.dateVisited ? str(p.dateVisited, 10) : null,
+  updatedAt: Number(p?.updatedAt) || 0,
+  })).filter(p => p.spid && p.name);
+}
+
+function sharedPlacesOf (collectionId) {
+  return (state.restaurants || []).filter(r => r.collectionId === collectionId).map(sharedPlaceSnapshot);
+}
+
+// Fold a snapshot received from the cloud into the local list.
+// Returns how many local entries changed.
+function mergeSharedPlaces (collectionId, places, snapUpdatedAt = 0) {
+  const incoming = sanitizeSharedPlaces(places);
+  const byId = new Map();
+  (state.restaurants || []).forEach(r => { if (r.collectionId === collectionId) byId.set(r.id, r); });
+  let changed = 0;
+  incoming.forEach(p => {
+  const local = byId.get(p.spid);
+  if (!local) {
+    const entry = {
+      id: p.spid, name: p.name, cuisine: p.cuisine, priceRange: p.priceRange,
+      address: p.address, lat: null, lng: null, website: '', photo: '',
+      googleRating: 0, googleReviews: 0, myRating: p.myRating, notes: p.notes,
+      tags: [], collectionId, status: p.status,
+      dateAdded: iso(), dateVisited: p.dateVisited,
+      visits: p.status === 'visited' && p.dateVisited ? [{ date: p.dateVisited, rating: p.myRating, dish: '', note: '' }] : [],
+      updatedAt: p.updatedAt || Date.now(),
+    };
+    state.restaurants.unshift(entry);
+    byId.set(p.spid, entry);
+    changed++;
+    return;
+  }
+  if ((p.updatedAt || 0) > (Number(local.updatedAt) || 0)) {
+    local.name = p.name; local.cuisine = p.cuisine; local.address = p.address;
+    local.priceRange = p.priceRange; local.status = p.status; local.myRating = p.myRating;
+    local.notes = p.notes; local.dateVisited = p.dateVisited; local.updatedAt = p.updatedAt;
+    if (p.status === 'visited' && p.dateVisited && !(local.visits || []).some(v => v.date === p.dateVisited)) {
+      local.visits = [...(local.visits || []), { date: p.dateVisited, rating: p.myRating, dish: '', note: '' }];
+    }
+    changed++;
+  }
+  });
+  // A place a collaborator removed disappears here too - but only
+  // when this snapshot is at least as new as the local entry, so a
+  // place added on this phone a second ago is never eaten by a
+  // stale snapshot still in flight.
+  const keep = new Set(incoming.map(p => p.spid));
+  const before = state.restaurants.length;
+  state.restaurants = state.restaurants.filter(r =>
+    r.collectionId !== collectionId || keep.has(r.id) || (Number(r.updatedAt) || 0) > snapUpdatedAt);
+  changed += before - state.restaurants.length;
+  if (changed) { saveData(); renderAll(); }
+  return changed;
+}
+window.ftbSharedPlacesSnapshot = sharedPlacesOf;
+window.ftbApplySharedPlaces = (collectionId, places, ts) => mergeSharedPlaces(collectionId, places, ts);
+
+const _sharedPlacesSync = { timer: null, hashes: {} };
+function sharedPlacesHash (collectionId) {
+  return sharedPlacesOf(collectionId).map(p => `${p.spid}:${p.updatedAt}:${p.status}`).join('|');
+}
+function queueSharedPlacesSync () {
+  if (!window._ftbUid || typeof fbSharedListUpsert !== 'function') return;
+  if (!Object.keys(getSharedListsMap()).length) return;
+  clearTimeout(_sharedPlacesSync.timer);
+  _sharedPlacesSync.timer = setTimeout(() => {
+  Object.keys(getSharedListsMap()).forEach(cid => {
+    const h = sharedPlacesHash(cid);
+    if (_sharedPlacesSync.hashes[cid] === h) return;
+    _sharedPlacesSync.hashes[cid] = h;
+    syncSharedMetaToCloud(cid);
+  });
+  }, 1200);
+}
+
 function syncSharedMetaToCloud (collectionId) {
   const meta = getSharedListsMap()[collectionId];
   if (!meta || !window._ftbUid || typeof fbSharedListUpsert !== 'function') return;
   const col = (state.settings.collections || []).find(c => c.id === collectionId);
   if (!col) return;
   const cloudId = getSharedCloudId(collectionId);
-  fbSharedListUpsert(cloudId, {
+  const places = sharedPlacesOf(collectionId);
+  const payload = {
   localId: collectionId,
   name: col.name,
   color: col.color,
@@ -7814,7 +8087,13 @@ function syncSharedMetaToCloud (collectionId) {
   collaborators: meta.collaborators || [],
   activity: meta.activity || [],
   updatedAt: Date.now(),
-  });
+  };
+  // The doc is written with merge, so leaving `places` out keeps the
+  // cloud copy. A joiner who has added nothing yet must not push an
+  // empty array over the owner's places before their first snapshot
+  // arrives - only the creator, or anyone holding places, sends it.
+  if (places.length || (meta.createdBy && meta.createdBy === window._ftbUid)) payload.places = places;
+  fbSharedListUpsert(cloudId, payload);
 }
 
 function applySharedCloudData (collectionId, data) {
@@ -7826,6 +8105,48 @@ function applySharedCloudData (collectionId, data) {
   if (Array.isArray(data.collaborators)) meta.collaborators = sanitizeCollaborators(data.collaborators);
   if (Array.isArray(data.activity)) meta.activity = sanitizeSharedActivity(data.activity);
   meta.updatedAt = Number(data.updatedAt) || Date.now();
+  if (Array.isArray(data.places)) {
+  mergeSharedPlaces(collectionId, data.places, Number(data.updatedAt) || 0);
+  _sharedPlacesSync.hashes[collectionId] = sharedPlacesHash(collectionId);
+  }
+}
+
+// A joiner leaves: the shared list and its places come off this
+// device (places keep their spots, just unfiled); the cloud list
+// and everyone else are untouched.
+function leaveSharedCollection (collectionId) {
+  const col = (state.settings.collections || []).find(c => c.id === collectionId);
+  if (!col) return;
+  if (!confirm(`Leave "${col.name}"? It comes off this device; the owner's list is untouched.`)) return;
+  state.settings.collections = (state.settings.collections || []).filter(c => c.id !== collectionId);
+  if (state.settings.sharedLists) delete state.settings.sharedLists[collectionId];
+  delete _sharedPlacesSync.hashes[collectionId];
+  state.restaurants.forEach(r => { if (r.collectionId === collectionId) r.collectionId = null; });
+  saveData();
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+  refreshSharedRealtimeSubscriptions();
+  renderCollectionsList();
+  renderCollectionFilter();
+  closeSharedManageModal();
+  showToast('Left the list', `"${col.name}" is off this device.`, 'success');
+}
+
+// Stop sharing: the cloud doc goes away and this phone forgets the
+// sharing meta, but the list and its places stay right here.
+function stopSharingCollection (collectionId) {
+  const meta = getSharedListsMap()[collectionId];
+  const col = (state.settings.collections || []).find(c => c.id === collectionId);
+  if (!meta || !col) return;
+  if (!confirm(`Stop sharing "${col.name}"? The list and its places stay on this device; everyone else loses access.`)) return;
+  const cloudId = meta.cloudId || getSharedCloudId(collectionId);
+  if (typeof fbSharedListDelete === 'function' && window._ftbUid) fbSharedListDelete(cloudId);
+  delete state.settings.sharedLists[collectionId];
+  delete _sharedPlacesSync.hashes[collectionId];
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+  refreshSharedRealtimeSubscriptions();
+  renderCollectionsList();
+  closeSharedManageModal();
+  showToast('Sharing stopped', `"${col.name}" is private to this device again.`, 'success');
 }
 
 // Shared list docs are written by every collaborator, so treat them as untrusted.
@@ -8158,6 +8479,12 @@ function renderSharedManageModal () {
   if (!collabList || !actList) return;
   if (title) title.textContent = ` ${col?.name || 'Shared List'} Manager`;
   if (subtitle) subtitle.textContent = `Owner: ${meta.ownerName || 'Unknown'} • ${meta.collaborators.length} collaborator(s)`;
+  const stopBtn = document.getElementById('shared-manage-stop-btn');
+  if (stopBtn) {
+  const mine = !meta.createdBy || !window._ftbUid || meta.createdBy === window._ftbUid;
+  stopBtn.textContent = mine ? 'Stop sharing' : 'Leave this list';
+  stopBtn.dataset.mode = mine ? 'stop' : 'leave';
+  }
 
   collabList.innerHTML = meta.collaborators.length
   ? meta.collaborators.map(c => `<div class="shared-collab-row">
@@ -8412,6 +8739,11 @@ function buildDecisionModeShortlist () {
 
   // What Bear Swipe just said you're craving comes first.
   if (swipe && matchesCraving(cuisineLc, swipe.cuisine)) { score += 3; contextReasons.push(`you're craving ${swipe.cuisine}`); }
+
+  // Byte Cub's taste memory steers the shortlist too.
+  const taste = tasteMatchFor(r);
+  if (taste.delta > 0) { score += 0.9; contextReasons.push(`you love ${taste.term}`); }
+  else if (taste.delta < 0) score -= 1.2;
 
   // Closed spots sink; known-open ones get a nudge.
   const st = openStatus(r, now);
@@ -10455,6 +10787,12 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('dish-board-overlay')?.addEventListener('click', e => {
   if (e.target === document.getElementById('dish-board-overlay')) closeDishLeaderboard();
   });
+  document.getElementById('shared-manage-stop-btn')?.addEventListener('click', e => {
+  const cid = _sharedManageCollectionId;
+  if (!cid) return;
+  if (e.currentTarget.dataset.mode === 'leave') leaveSharedCollection(cid);
+  else stopSharingCollection(cid);
+  });
   document.getElementById('shared-manage-close-btn')?.addEventListener('click', closeSharedManageModal);
   document.getElementById('shared-manage-overlay')?.addEventListener('click', e => {
   if (e.target === document.getElementById('shared-manage-overlay')) closeSharedManageModal();
@@ -11495,15 +11833,50 @@ async function importNoteFiles (files) {
   const list = [...(files || [])];
   if (!list.length) return;
   const texts = [];
+  const csvEntries = [];
   for (const f of list) {
-  try { texts.push(await textFromNoteFile(f)); } catch { showToast('Could not read file', f.name, 'error'); }
+  try {
+    // Takeout "Saved Places" CSVs carry quoted fields with commas
+    // inside them, which the line-by-line note parser would shred:
+    // they go through the real CSV parser (imports2.js) instead.
+    if (/\.csv$/i.test(f.name) && typeof window.ftbCsvToEntries === 'function') {
+      csvEntries.push(...window.ftbCsvToEntries(await f.text()));
+    } else {
+      texts.push(await textFromNoteFile(f));
+    }
+  } catch { showToast('Could not read file', f.name, 'error'); }
   }
   const area = document.getElementById('import-paste-area');
   // JSON files stay whole so they parse as JSON, one file per block.
   area.value = [area.value.trim(), ...texts.map(t => t.trim())].filter(Boolean).join('\n\n');
   document.getElementById('import-file-names').textContent = list.map(f => f.name).join(', ');
   parseImportText();
+  if (csvEntries.length) ftbImportAddEntries(csvEntries);
 }
+
+// Merge places that arrived already parsed (a Takeout CSV, a Maps
+// list read by the server, photo OCR after cleanup) into the import
+// preview, with the same dedupe and already-saved rules pasted text
+// gets. imports2.js feeds this; the free-limit math stays in
+// renderImportPreview / confirmImport, so nothing here can sneak
+// past the Cub limit.
+function ftbImportAddEntries (entries, { title = '' } = {}) {
+  if (title && !_importListName) _importListName = String(title).slice(0, 80);
+  const seen = new Set(_importParsed.map(p => normalizeName(p.name)));
+  (entries || []).forEach(p => {
+  const name = String(p?.name || '').trim().slice(0, 80);
+  const key = normalizeName(name);
+  if (!key || seen.has(key)) return;
+  seen.add(key);
+  const dupe = findDuplicates(name).length > 0;
+  _importParsed.push({
+    name, note: String(p.note || '').slice(0, 300), address: String(p.address || '').slice(0, 200),
+    website: String(p.website || ''), checked: !!p.checked, dupe, on: !dupe,
+  });
+  });
+  renderImportPreview();
+}
+window.ftbImportAddEntries = ftbImportAddEntries;
 
 function parseImportText () {
   const raw = document.getElementById('import-paste-area').value;
@@ -13126,6 +13499,9 @@ function runCravingEngine () {
       if (avgPerPrice[price] <= limit) s += 20;
     }
   }
+  // Byte Cub's taste memory: what you said you love (or hate).
+  const taste = tasteMatchFor(r);
+  if (taste.delta) s += taste.delta * 10;
   // Recency penalty (don't always pick same place)
   const visits = (r.visits||[]).length || (r.dateVisited ? 1 : 0);
   s -= visits * 2;
@@ -13153,7 +13529,9 @@ function runCravingEngine () {
   if (moods.includes('new') && winner.status === 'want-to-try') whyParts.push('on your want-to-try list');
   if (!whyParts.length && winner.myRating >= 4) whyParts.push('one of your favourites');
   if (!whyParts.length) whyParts.push('a solid pick from your list');
-  const why = 'Matches because it\'s ' + whyParts.join(', ') + '.';
+  const winnerTaste = tasteMatchFor(winner);
+  const why = 'Matches because it\'s ' + whyParts.join(', ') + '.'
+  + (winnerTaste.delta > 0 ? ` Byte Cub remembered your taste: you love ${winnerTaste.term}.` : '');
 
   const resultEl = document.getElementById('craving-result');
   resultEl.innerHTML = `
@@ -16698,6 +17076,74 @@ function localDailyPick (now = new Date(), { reroll = false } = {}) {
   const why = (reasons.length ? reasons : [pick.status === 'want-to-try' ? 'on your Want to Try list' : 'a spot you love'])
   .filter(r => !/fast decision pick|balanced overall/.test(r)).slice(0, 2).join(', ');
   return { r: pick, text: `${day} ${MEALTIME_LABEL[meal]}: ${pick.name}${why ? `. ${why.charAt(0).toUpperCase()}${why.slice(1)}.` : '.'}` };
+}
+
+/* ── Bear Picks Tonight ─────────────────────────────────────
+   One pick for the whole day, drawn from places you've been to
+   AND loved (rated 4+) - that is the only thing the bear calls a
+   recommendation. The scoring mirrors the Craving Engine's core
+   (rating-weighted, a small penalty per past visit) with the
+   random tiebreak swapped for a date seed, so the pick is the
+   same on every render and every reload today. With nothing
+   loved yet, the card falls back to a Want to Try spot and says
+   so on its face: a want is a want, never a recommendation. */
+const BEAR_PICK_KEY = 'ftb_bear_pick_v1';
+function bearPickTonight () {
+  const today = iso();
+  const find = id => (state.restaurants || []).find(r => r.id === id);
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(BEAR_PICK_KEY) || 'null'); } catch { /* private mode */ }
+  if (saved?.date === today && saved.id && find(saved.id)) {
+  const r = find(saved.id);
+  return { r, kind: saved.kind === 'want' ? 'want' : 'pick', why: saved.why || '' };
+  }
+  const seed = [...today].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const jitter = i => ((seed >> (i % 8)) % 5) + (seed % 3);
+  const loved = (state.restaurants || []).filter(r => isAvailableSpot(r) && r.status === 'visited' && (r.myRating || 0) >= 4);
+  let pick = null, kind = 'pick', why = '';
+  if (loved.length) {
+  pick = loved.map((r, i) => [(r.myRating || 0) * 6 - (r.visits?.length || 0) * 2 + jitter(i), r])
+    .sort((a, b) => b[0] - a[0])[0][1];
+  why = (pick.myRating || 0) >= 5 ? 'You rated it 5 stars' : 'One of your favourites';
+  } else {
+  const wants = (state.restaurants || []).filter(r => isAvailableSpot(r) && r.status === 'want-to-try');
+  if (wants.length) {
+    pick = wants.map((r, i) => [(r.googleRating || 0) * 2 + jitter(i), r]).sort((a, b) => b[0] - a[0])[0][1];
+    kind = 'want';
+    why = 'On your Want to Try list';
+  }
+  }
+  if (!pick) return null;
+  try { localStorage.setItem(BEAR_PICK_KEY, JSON.stringify({ date: today, id: pick.id, kind, why })); } catch { /* private mode */ }
+  return { r: pick, kind, why };
+}
+window.bearPickTonight = bearPickTonight;
+
+function renderBearPickTonight () {
+  const card = document.getElementById('bear-pick-tonight');
+  if (!card) return;
+  const pick = bearPickTonight();
+  const body = document.getElementById('bear-pick-body');
+  const kindEl = document.getElementById('bear-pick-kind');
+  if (!pick) {
+  if ((state.restaurants || []).length) {
+    if (kindEl) kindEl.textContent = '';
+    if (body) body.innerHTML = '<div class="bear-pick-empty">Rate a place you have been, and the bear will pick tonight\'s spot from your favourites.</div>';
+    card.classList.remove('hidden');
+  } else card.classList.add('hidden');
+  return;
+  }
+  const r = pick.r;
+  if (kindEl) kindEl.textContent = pick.kind === 'want' ? 'A want - not a recommendation yet' : 'Been there, loved it';
+  if (body) {
+  const stars = r.myRating ? '★'.repeat(r.myRating) : '';
+  body.innerHTML = `<button type="button" class="bear-pick-main" data-bear-pick="${escHtml(r.id)}">
+      <span class="bear-pick-name">${cuisineEmoji(r.cuisine)} ${escHtml(r.name)}</span>
+      <span class="bear-pick-meta">${escHtml([r.cuisine || '', stars, pick.why].filter(Boolean).join(' · '))}</span>
+    </button>`;
+  body.querySelector('[data-bear-pick]')?.addEventListener('click', () => openDetailModal(r.id));
+  }
+  card.classList.remove('hidden');
 }
 
 function usesAiDailyPick () {
