@@ -6285,14 +6285,18 @@ async function cubResolve (name, onPick) {
   onPick = value => { if (generation === _dataGeneration && !window._ftbAccountSwitching) choose(value); };
   const query = name.replace(/^the\s+/i, '').trim();
   // "The Daily Grind in Halifax": the city is where the place is, not part
-  // of its name. The bare name is what gets looked up, offered and saved -
-  // the full string used to ride along and the place was never found.
-  const branch = query.match(/^(.+?)\s+(?:on|at|in|near)\s+(.+)$/i);
+  // of its name. The bare name is what gets looked up and saved - the full
+  // string used to ride along and the place was never found. A branch
+  // phrasing ("Subway on Waddell") is different: the street picks WHICH
+  // spot, so it stays strict and keeps its full name when unverified.
+  const branch = query.match(/^(.+?)\s+(on|at|in|near)\s+(.+)$/i);
   const placeName = branch ? branch[1].trim() : query;
+  const cityStyle = !!branch && /^(in|near)$/i.test(branch[2]);
+  const displayName = cityStyle ? placeName : query;
   const key = normalizeName(placeName);
   // The city as said ("Halifax, Nova Scotia") rarely matches the map's
   // address word for word ("Halifax, NS"), so match on its first part.
-  const locationKey = branch ? normalizeName(branch[2].split(',')[0]) : '';
+  const locationKey = branch ? normalizeName(branch[3].split(',')[0]) : '';
   const matchesBranch = p => !locationKey || normalizeName(`${p.name} ${p.address || ''}`).includes(locationKey);
   const saved = state.restaurants.filter(r => normalizeName(r.name) === key && matchesBranch(r));
   if (saved.length === 1) { onPick({ r: saved[0] }); return; }
@@ -6305,21 +6309,24 @@ async function cubResolve (name, onPick) {
   }
   showTyping();
   const nameMatch = p => normalizeName(p.name).includes(key);
-  // The Add form looks a place up by its bare name; try that first, then
-  // the full "name in city" phrasing, then any bare-name match at all.
-  // The cub always asks before saving, so a same-named spot elsewhere is
-  // a question to answer, never a silent substitution.
-  const bare = await searchRealPlaces(placeName);
-  let found = bare.filter(p => nameMatch(p) && matchesBranch(p));
+  // The full phrasing first, as before; then the bare name, the same
+  // lookup the Add form runs, before giving up. For a city phrasing only,
+  // a bare-name match is then offered even when its address doesn't echo
+  // the city back - the cub always asks before saving, so it's a
+  // question to answer, never a silent substitution. A branch phrasing
+  // never substitutes another location.
+  let found = (await searchRealPlaces(query)).filter(p => nameMatch(p) && matchesBranch(p));
+  let bare = null;
   if (!found.length && branch) {
-    found = (await searchRealPlaces(query)).filter(p => nameMatch(p) && matchesBranch(p));
+    bare = await searchRealPlaces(placeName);
+    found = bare.filter(p => nameMatch(p) && matchesBranch(p));
+    if (!found.length && cityStyle) found = bare.filter(nameMatch);
   }
-  if (!found.length) found = bare.filter(nameMatch);
   if (generation !== _dataGeneration) return;
   hideTyping();
   if (!found.length) {
-  cubSay(`I couldn't verify "${placeName}" on the map. I won't substitute another location. Want me to save it with just the name?`, [
-    { label: `Yes, use "${placeName}"`, primary: true, run: () => onPick({ name: placeName }) },
+  cubSay(`I couldn't verify "${displayName}" on the map. I won't substitute another location. Want me to save it with just the name?`, [
+    { label: `Yes, use "${displayName}"`, primary: true, run: () => onPick({ name: displayName }) },
   ]);
   return;
   }
@@ -6330,11 +6337,11 @@ async function cubResolve (name, onPick) {
       const r = savedSpotNamed(f.name, f);
       onPick(r ? { r } : { found: f });
     } },
-    { label: `No, just "${placeName}"`, run: () => onPick({ name: placeName }) },
+    { label: `No, just "${displayName}"`, run: () => onPick({ name: displayName }) },
   ]);
   return;
   }
-  cubChoose(found, placeName, onPick);
+  cubChoose(found, displayName, onPick);
 }
 
 function cubChoose (found, name, onPick) {
