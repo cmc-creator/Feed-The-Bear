@@ -3925,7 +3925,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v247';
+const APP_BUILD = 'ftb-v248';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -11338,6 +11338,24 @@ const IMPORT_TICKED = /^(?:☑|✅|✔️?|✓|\[[xX✓]\])\s*/;
 const IMPORT_BULLET = /^(?:☐|⬜|□|▢|◻️?|\[\s?\]|[-*•·▪◦‣–—>]|\d{1,3}[.)]|[a-zA-Z][.)](?=\s))\s*/;
 // A first line like "Restaurants to try:" or "Food list" is a note title, not a place.
 const IMPORT_TITLE = /^(?:my\s+)?(?:(?:restaurants?|places?|spots?|food|eats?|foodie|dining|brunch|dinner|lunch|bars?|coffee|date\s+nights?)(?:\s+(?:to\s+(?:try|go|eat|visit)|list|wishlist|bucket\s*list|ideas|spots|places))?|(?:to\s+try|want\s+to\s+try|try\s+list|bucket\s*list|wishlist)(?:\s+.*)?)\s*:?$/i;
+// For a marker-less list, does a line read as the list's name rather than
+// a place? Short, no digits (no street address, no "Top 10"), and built
+// from list words: a "to try / bucket list" style phrase, or a food
+// category paired with a list word ("Places I want to try", "My favorite
+// restaurants"). It must also parse as a bare name - a line carrying an
+// address or a dish note is a place, title-shaped or not. A plain place
+// name ("Tacos Chiwas") has none of these signals, so a genuine list
+// keeps its first entry.
+const IMPORT_TITLE_PHRASE = /\b(?:want to try|to try|to visit|to eat|bucket list|wish\s?list|must[- ]try|date nights?)\b/i;
+const IMPORT_TITLE_CATEGORY = /\b(?:places?|restaurants?|spots?|eats|food|dinner|lunch|brunch|breakfast|coffee|bars?|dining|foodie)\b/i;
+const IMPORT_TITLE_LISTWORD = /\b(?:list|ideas?|favorites?|favourites?|recommendations?|recs|picks|faves|wishlist|to try|to go)\b/i;
+function looksLikeListTitle (s) {
+  if (!s || s.length > 60 || s.split(/\s+/).length > 8 || /\d/.test(s)) return false;
+  if (IMPORT_TITLE.test(s)) return true;
+  const p = parseImportLine(s);
+  if (!p || p.address || p.note) return false;
+  return IMPORT_TITLE_PHRASE.test(s) || (IMPORT_TITLE_CATEGORY.test(s) && IMPORT_TITLE_LISTWORD.test(s));
+}
 const IMPORT_URL = /https?:\/\/\S+/gi;
 
 // One line of a notes list to a place, or null if it isn't one.
@@ -11426,6 +11444,19 @@ function parseImportSource (raw) {
   if (!listName) listName = lines[firstIdx].trim().replace(/:$/, '');
   lines.splice(firstIdx, 1);
   }
+  // A plain list - no checkboxes or bullets anywhere - can still start
+  // with the list's name ("Places I want to try" over bare place names).
+  // When nothing in the list carries a marker and the first line reads
+  // as a title, with real places after it, it is the name, not a place.
+  if (firstIdx >= 0 && !listName
+  && !lines.some(l => hasMarker(l.trim()))
+  && lines.filter(l => l.trim()).length >= 2
+  && !/^[{[]/.test(lines[firstIdx].trim()) && !/https?:\/\//.test(lines[firstIdx])
+  && looksLikeListTitle(lines[firstIdx].trim())
+  && lines.slice(firstIdx + 1).some(l => parseImportLine(l))) {
+  listName = lines[firstIdx].trim().replace(/:$/, '');
+  lines.splice(firstIdx, 1);
+  }
   const out = [];
   lines.forEach(line => {
   const t = line.trim().replace(/,$/, '');
@@ -11507,7 +11538,15 @@ function renderImportPreview () {
   }
   const picked = _importParsed.filter(p => p.on);
   const toVisited = picked.filter(p => p.checked).length;
+  // Cub fits only so many spots: the button promises what will really
+  // land, not what was ticked (it used to say "Import 30" when the free
+  // limit would take 25). Same room math as confirmImport.
+  const fits = (typeof isPremium === 'function' && !isPremium())
+  ? Math.min(picked.length, Math.max(0, FREE_RESTAURANT_LIMIT - state.restaurants.length))
+  : picked.length;
+  const capped = fits < picked.length;
   preview.innerHTML = titleHtml + `<div class="import-count">Found ${_importParsed.length} place${_importParsed.length === 1 ? '' : 's'}. Untick any you don't want.</div>`
+  + (capped ? `<div class="import-count">Your free plan fits ${fits} of these - Grizzly imports them all.</div>` : '')
   + _importParsed.map((p, i) => `<label class="import-row${p.dupe ? ' is-dupe' : ''}">
       <input type="checkbox" data-idx="${i}" ${p.on ? 'checked' : ''} />
       <span class="import-row-main"><span class="import-row-name">${escHtml(p.name)}</span>
@@ -11516,6 +11555,7 @@ function renderImportPreview () {
     </label>`).join('');
   btn.disabled = !picked.length;
   btn.textContent = !picked.length ? 'Import'
+  : capped ? `Import ${fits} of ${picked.length}`
   : `Import ${picked.length}${toVisited ? ` (${toVisited} to Visited)` : ''}`;
 }
 
@@ -17552,13 +17592,23 @@ function initInstallPrompt () {
   });
 }
 
-/* The banner floats over the bottom of the screen, right where a modal's
+/* The banner floats over the bottom of the screen, right where a sheet's
    buttons live - it sat on top of the Import button in the notes import
-   window. While any window is open it stays hidden; a show that was asked
-   for meanwhile is remembered and lands when the last window closes. */
+   window, and then on the "I just ate" button in the add-choice sheet.
+   While any window, sheet or panel is open it stays hidden; a show that
+   was asked for meanwhile is remembered and lands when the last one
+   closes. The selector covers every way a window announces itself: the
+   modal class, the fullscreen sheets with classes of their own, the
+   collections side panel (.open), and the sheets built on the fly, which
+   are simply present while open (#add-choice) or lose .hidden like the
+   rest (#cub-welcome, #video-viewer). */
 let _installBannerWanted = false;
 function anyWindowOpen () {
-  return !!document.querySelector('.modal-overlay:not(.hidden), #chat-panel:not(.hidden)');
+  return !!document.querySelector('.modal-overlay:not(.hidden), #chat-panel:not(.hidden), '
+  + '#profile-setup-overlay:not(.hidden), #ui-overlay:not(.hidden), #mobile-hub-overlay:not(.hidden), '
+  + '#nearby-overlay:not(.hidden), #onboarding-overlay:not(.hidden), #voice-overlay:not(.hidden), '
+  + '#guest-profile-overlay:not(.hidden), #collections-panel.open, #add-choice, '
+  + '#cub-welcome:not(.hidden), #video-viewer:not(.hidden)');
 }
 function syncInstallBanner () {
   const banner = document.getElementById('install-banner');
@@ -17580,10 +17630,18 @@ function hideInstallBanner () {
   document.getElementById('install-banner')?.classList.add('hidden');
 }
 function watchInstallBanner () {
-  const targets = document.querySelectorAll('.modal-overlay, #chat-panel');
-  if (!targets.length) return;
-  const observer = new MutationObserver(syncInstallBanner);
-  targets.forEach(el => observer.observe(el, { attributes: true, attributeFilter: ['class'] }));
+  const classObserver = new MutationObserver(syncInstallBanner);
+  const watch = el => { if (el && el.nodeType === 1) classObserver.observe(el, { attributes: true, attributeFilter: ['class'] }); };
+  document.querySelectorAll('.modal-overlay, #chat-panel, #profile-setup-overlay, #ui-overlay, #mobile-hub-overlay, #nearby-overlay, #onboarding-overlay, #voice-overlay, #guest-profile-overlay, #collections-panel, #quick-add-overlay, #cub-welcome, #video-viewer').forEach(watch);
+  if (!document.body) return;
+  // Sheets built on the fly (#add-choice, the share menu, the quick-add
+  // overlay) arrive and leave as children of the body: sync for their
+  // coming and going, and start watching the class of whatever arrives.
+  const bodyObserver = new MutationObserver(records => {
+  records.forEach(r => r.addedNodes.forEach(n => { watch(n); if (n.querySelectorAll) n.querySelectorAll('.modal-overlay').forEach(watch); }));
+  syncInstallBanner();
+  });
+  bodyObserver.observe(document.body, { childList: true });
 }
 
 /* App Badging - show count of wishlist items as badge */

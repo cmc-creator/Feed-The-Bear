@@ -322,6 +322,7 @@ window.Cub = (() => {
       return;
     }
     track('quick_add_place_picked', { source: pick.source, hasCuisine: !!pick.cuisine });
+    syncSave();
   }
 
   function setStatus (s) {
@@ -350,6 +351,7 @@ window.Cub = (() => {
     const hint = sheet.querySelector('.qa-save-hint');
     if (hint) hint.textContent = busy ? 'Adding your media... save unlocks when it finishes.'
       : switching ? 'Your account is still loading... save unlocks in a moment.'
+      : pick && !status ? 'Pick Want to Try or Visited to save'
       : 'Video: Grizzly, 15s; clips stay on this device.';
   }
 

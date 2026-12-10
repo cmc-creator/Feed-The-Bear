@@ -76,6 +76,31 @@ asGrizzly(); // uses Grizzly-only features
   check(!resetBtn.disabled && resetBtn.label === resetBtn.want, `the restored page resets the checkout button (${JSON.stringify(resetBtn)})`);
   await p.evaluate(() => closeUpgradeModal());
 
+  // A checkout that cannot start says so and hands the button back:
+  // the session call answering with no checkout URL used to leave the
+  // button sitting on "Opening secure checkout..." in silence (and a
+  // missing URL navigated to a dead page).
+  await p.route('**/api/create-checkout**', async r => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: offer });
+    return r.fulfill({ status: 500, json: {} });
+  });
+  // The successful checkout above navigated the page, which dropped
+  // the stubbed sign-in - put it back before driving this click.
+  await p.evaluate(() => {
+    const u = { uid: 'me000000001', email: 'me@example.com', providerData: [{ providerId: 'password' }], getIdToken: async () => 'tok' };
+    _auth = { currentUser: u };
+    window._ftbUid = u.uid;
+  });
+  await p.evaluate(() => openUpgradeModal());
+  await p.waitForTimeout(300);
+  await p.click('#upgrade-cta-btn');
+  const failedToast = await p.waitForFunction(() => [...document.querySelectorAll('#toast-container .toast-title')].some(t => /Checkout failed/.test(t.textContent)), null, { timeout: 6000 }).then(() => true).catch(() => false);
+  check(failedToast, 'a failed checkout start shows an error');
+  const failedBtn = await p.evaluate(() => { const b = document.getElementById('upgrade-cta-btn'); return { disabled: b.disabled, label: b.textContent, want: _upgradeLabel() }; });
+  check(!failedBtn.disabled && failedBtn.label === failedBtn.want, `and the button is handed back (${JSON.stringify(failedBtn)})`);
+  check(p.url().startsWith(`${BASE}/app.html`), 'and the page never navigated away');
+  await p.evaluate(() => closeUpgradeModal());
+
   // ── Inviting friends ──
   await p.goto(`${BASE}/app.html`);
   await p.waitForTimeout(2000);

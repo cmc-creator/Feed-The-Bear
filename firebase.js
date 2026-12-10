@@ -2026,20 +2026,31 @@ async function _handleUpgradeClick () {
   try {
     const playToken = await _playBillingToken();
     if (playToken === false) { if (btn) { btn.disabled = false; btn.textContent = _upgradeLabel(); } return; }
-    const resp = await fetch('/api/create-checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
-      body: JSON.stringify({ uid: user.uid, email: user.email, priceId, ref: _inviteRef(), ...(playToken ? { playToken } : {}), ...(_vipPromo() ? { promo: _vipPromo() } : {}), ...(window.FTB_IOS_APP ? { ios: true } : {}) }),
-    });
-    const { url, error } = await resp.json();
+    // A checkout that cannot start must say so: a hung request, or a
+    // failed one whose body carries no checkout URL, used to leave this
+    // button sitting on "Opening secure checkout..." with no word to
+    // the user (and a missing URL navigated to a dead page).
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 20000);
+    let resp;
+    try {
+      resp = await fetch('/api/create-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
+        body: JSON.stringify({ uid: user.uid, email: user.email, priceId, ref: _inviteRef(), ...(playToken ? { playToken } : {}), ...(_vipPromo() ? { promo: _vipPromo() } : {}), ...(window.FTB_IOS_APP ? { ios: true } : {}) }),
+        signal: ctl.signal,
+      });
+    } finally { clearTimeout(timer); }
+    const { url, error } = await resp.json().catch(() => ({}));
     if (error) throw new Error(error);
+    if (!resp.ok || !url) throw new Error('Could not start checkout. Check your connection and try again.');
     if (_openPaymentPage(url)) {
       if (btn) { btn.disabled = false; btn.textContent = _upgradeLabel(); }
       closeUpgradeModal();
       showToast('Finish in Safari', 'Checkout opened in Safari. When you are done, tap Back to Feed The Bear.', 'info');
     }
   } catch (err) {
-    showToast('Checkout failed', err.message || 'Please try again.', 'error');
+    showToast('Checkout failed', err?.name === 'AbortError' ? 'Checkout took too long to start. Check your connection and try again.' : (err.message || 'Please try again.'), 'error');
     if (btn) { btn.disabled = false; btn.textContent = _upgradeLabel(); }
   }
 }
@@ -2096,6 +2107,12 @@ function updateAuthUI (user) {
 document.addEventListener('DOMContentLoaded', () => {
   // Auth modal
   document.getElementById('auth-overlay')?.addEventListener('click',   e => { if (e.target.id === 'auth-overlay') closeAuthModal(); });
+  // Escape dismisses the sign-in sheet too, through the same
+  // closeAuthModal path as its close button and the tap outside (it was
+  // the one sheet that ignored the key).
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !document.getElementById('auth-overlay')?.classList.contains('hidden')) closeAuthModal();
+  });
   document.getElementById('auth-close-btn')?.addEventListener('click', closeAuthModal);
   // New visitors: close the sheet and look around (the 3rd saved spot asks again).
   document.getElementById('auth-try-first')?.addEventListener('click', () => {

@@ -37,6 +37,7 @@ const NEARBY = [
   check(await p.inputValue('.qa-cuisine') === 'Mexican', 'the cub guesses Mexican from "Taqueria"');
   check(/12 Main St, Scottsdale/.test(await p.locator('.qa-place-meta').innerText()), 'address comes from the place data');
   check(await p.locator('.qa-save').isDisabled(), 'save waits for Been there / Want to try');
+  check((await p.locator('.qa-save-hint').innerText()).includes('Pick Want to Try or Visited to save'), 'and the greyed save says what it is waiting for');
   await p.click('.qa-status[data-status="want-to-try"]');
   await p.click('.qa-details summary');
   await p.fill('.qa-dish', 'Birria tacos');

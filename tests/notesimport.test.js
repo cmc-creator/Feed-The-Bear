@@ -126,6 +126,35 @@ const KEEP_PASTE = [
   check(await p3.evaluate(() => state.restaurants.some(r => r.name === 'The Daily Grind')), 'the titled import still lands its places');
   await closeAllDialogs(p3);
 
+  // A plain list - no checkboxes or bullets anywhere - can still start
+  // with the list's name: it becomes the title, not a row or a charge
+  // against the free limit. A plain list of real places keeps its first
+  // entry, and a first line carrying an address stays a place.
+  const plain = await p3.evaluate(t => { const r = parseImportSource(t); return { n: r.length, title: r.title || '' }; }, 'Places I want to try\nTacos Chiwas\nBacanora');
+  check(plain.n === 2 && plain.title === 'Places I want to try', `a plain list's title line becomes the list name (${JSON.stringify(plain)})`);
+  const untitled = await p3.evaluate(t => { const r = parseImportSource(t); return { n: r.length, title: r.title || '' }; }, 'Tacos Chiwas\nBacanora\nPizzeria Bianco');
+  check(untitled.n === 3 && !untitled.title, `an untitled plain list keeps its first entry (${JSON.stringify(untitled)})`);
+  const addressed = await p3.evaluate(t => { const r = parseImportSource(t); return { n: r.length, title: r.title || '' }; }, 'Tacos Chiwas, 105 Hudson St\nBacanora');
+  check(addressed.n === 2 && !addressed.title, 'a first line with an address stays a place');
+  await p3.evaluate(() => showImportBookmarks());
+  await p3.fill('#import-paste-area', 'Places I want to try\nTacos Chiwas\nBacanora');
+  await p3.click('#import-parse-btn');
+  check((await p3.locator('#import-preview .import-list-name').innerText()).includes('Places I want to try'), 'the preview shows the plain list name');
+  check(await p3.locator('#import-preview .import-row').count() === 2, 'and the plain title is not a row');
+  await closeAllDialogs(p3);
+
+  // The confirm button promises only what the free plan will take:
+  // with 30 ticked and room for fewer, it counts the ones that fit and
+  // the preview says why.
+  const room = await p3.evaluate(() => FREE_RESTAURANT_LIMIT - state.restaurants.length);
+  await p3.evaluate(() => showImportBookmarks());
+  await p3.fill('#import-paste-area', Array.from({ length: 30 }, (_, i) => `Fit Test Spot ${i + 1}`).join('\n'));
+  await p3.click('#import-parse-btn');
+  const capLabel = await p3.locator('#import-confirm-btn').innerText();
+  check(capLabel === `Import ${room} of 30`, `the button counts what fits (${capLabel})`);
+  check(new RegExp(`free plan fits ${room}`).test(await p3.locator('#import-preview').innerText()), 'and the preview says why');
+  await closeAllDialogs(p3);
+
   // The install banner never sits on top of an open window (it covered
   // the import's Import button): opening a window hides it, closing the
   // window brings it back.
@@ -137,6 +166,22 @@ const KEEP_PASTE = [
   await p3.evaluate(() => closeImportBookmarks());
   await p3.waitForTimeout(250);
   check(await p3.locator('#install-banner').isVisible(), 'and it returns when the window closes');
+
+  // The deferral covers every sheet, not just modal windows: the
+  // add-choice sheet is built on the fly, and the banner used to sit on
+  // its "I just ate" button.
+  await p3.evaluate(() => openAddChoice());
+  await p3.waitForTimeout(250);
+  check(await p3.locator('#install-banner').isHidden(), 'opening the add-choice sheet hides the install banner');
+  await p3.evaluate(() => closeAddChoice());
+  await p3.waitForTimeout(450);
+  check(await p3.locator('#install-banner').isVisible(), 'and it returns when the sheet closes');
+  await p3.evaluate(() => openMobileHub());
+  await p3.waitForTimeout(250);
+  check(await p3.locator('#install-banner').isHidden(), 'the mobile hub hides it too');
+  await p3.evaluate(() => closeMobileHub());
+  await p3.waitForTimeout(250);
+  check(await p3.locator('#install-banner').isVisible(), 'and it returns after the hub');
   await p3.evaluate(() => hideInstallBanner());
 
   check(!p.errors.length && !p2.errors.length && !p3.errors.length, `no page errors ${[...p.errors, ...p2.errors, ...p3.errors].join(' | ')}`);

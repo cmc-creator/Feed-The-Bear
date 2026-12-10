@@ -32,6 +32,11 @@ async function upgradeTitle (p) {
   check(await auth.isHidden(), 'the close button dismisses it without creating a profile');
   await p.evaluate(() => openAuthModal());
   check(await auth.isVisible(), 'and it can be opened again to sign up');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(200);
+  check(await auth.isHidden(), 'Escape dismisses it too');
+  await p.evaluate(() => openAuthModal());
+  check(await auth.isVisible(), 'and it opens again after Escape');
   check(await p.locator('.auth-tab[data-auth-mode="signup"]').evaluate(e => e.classList.contains('active')), 'the Create account tab is highlighted');
   await p.locator('.auth-tab[data-auth-mode="signin"]').click();
   check(await p.locator('#auth-title').innerText() === 'Welcome back' && await p.locator('#auth-submit-btn').innerText() === 'Sign In', 'the Sign in tab switches to signing in');
