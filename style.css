@@ -12377,3 +12377,21 @@ body:not(.light-mode) .modal-card .form-group textarea::placeholder { color: rgb
 .cc-place-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; background: var(--surface2, var(--surface)); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; cursor: pointer; color: var(--text); font: inherit; }
 .cc-place-btn span { font-size: .75rem; color: var(--text-dim); }
 .cc-empty { font-size: .88rem; color: var(--text-dim); line-height: 1.5; }
+
+/* ftb-v251: Tonight Vote, Worth the Drive, usual spend, Loved Near You */
+.tv-note { font-size: .82rem; color: var(--text-dim); margin: 0 0 8px; line-height: 1.45; }
+.tv-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.tv-row:last-of-type { border-bottom: none; }
+.tv-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.tv-name { font-weight: 700; }
+.tv-kind { font-size: .72rem; color: var(--text-dim); }
+.tv-voters { font-size: .75rem; color: var(--primary); }
+.tv-winner { font-size: .95rem; margin-bottom: 6px; }
+.rt-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--primary); margin: 12px 0 2px; }
+.visit-spend { color: var(--primary); font-weight: 700; }
+.detail-usual-spend { font-size: .82rem; color: var(--text-dim); margin: 2px 0 6px; }
+.checkin-spend { margin-top: 8px; }
+.loved-near-row { display: flex; flex-direction: column; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.loved-near-row:last-child { border-bottom: none; }
+.loved-near-name { font-weight: 700; }
+.loved-near-meta { font-size: .78rem; color: var(--text-dim); }

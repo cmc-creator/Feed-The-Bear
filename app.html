@@ -1153,6 +1153,15 @@
         <div id="regulars-body"></div>
       </section>
 
+      <!-- A Year Ago: a loved place from about this time last year, out of your own diary -->
+      <section id="year-ago-home" class="bear-pick home-module hidden" aria-label="A year ago you loved this">
+        <div class="bear-pick-head">
+          <span class="bear-pick-eyebrow">🕰️ A year ago you loved this</span>
+          <span class="bear-pick-kind">From your diary</span>
+        </div>
+        <div id="year-ago-body"></div>
+      </section>
+
       <!-- My Bear Cave: your scene, your points, your streak, and how far the next unlock is -->
       <section id="my-cave-home" class="my-cave-home home-module hidden" aria-label="My Bear Cave">
         <div class="my-cave-home-head"><span class="my-cave-home-eyebrow">MY BEAR CAVE</span></div>
@@ -1209,6 +1218,15 @@
         </div>
         <div id="ff-list" class="ff-list"></div>
       </div>
+
+      <!-- Loved Near You This Week: been-and-loved spots from the caves you follow, in your cities -->
+      <section id="loved-near-home" class="bear-pick home-module hidden" aria-label="Loved near you this week">
+        <div class="bear-pick-head">
+          <span class="bear-pick-eyebrow">💛 Loved near you this week</span>
+          <span class="bear-pick-kind">From caves you follow</span>
+        </div>
+        <div id="loved-near-body"></div>
+      </section>
 
       <!-- Personal recommendation strip (below nearby) -->
       <div id="for-you-home" class="for-you-home home-module hidden">
@@ -1398,6 +1416,8 @@
         <button id="shared-manage-close-btn" class="icon-btn" aria-label="Close">✕</button>
       </div>
       <p id="shared-manage-subtitle" class="dish-board-subtitle">Manage collaborators and track activity.</p>
+      <div class="shared-manage-divider">Tonight Vote</div>
+      <div id="shared-manage-vote" class="shared-vote"></div>
       <div id="shared-manage-collab-list" class="shared-collab-list"></div>
       <div class="shared-manage-divider">Recent Activity</div>
       <div id="shared-manage-activity-list" class="shared-activity-list"></div>
@@ -1891,8 +1911,10 @@
             <h4>Visit Log</h4>
             <button id="detail-checkin-btn" class="btn-sm btn-orange">+ Check In</button>
           </div>
+          <div id="detail-usual-spend" class="detail-usual-spend hidden"></div>
           <div id="detail-checkin-form" class="detail-checkin-form hidden" data-rating="0">
             <input type="text" class="form-input checkin-note" aria-label="Note for this visit" placeholder="Quick note for this visit (optional)" maxlength="200" />
+            <input type="number" class="form-input checkin-spend" aria-label="What you spent on this visit" placeholder="What you spent (optional)" min="0" step="0.01" inputmode="decimal" />
             <div class="checkin-stars" role="group" aria-label="Rate this visit">
               <button type="button" class="checkin-star" data-val="1" aria-label="1 star">★</button>
               <button type="button" class="checkin-star" data-val="2" aria-label="2 stars">★</button>
@@ -1945,6 +1967,9 @@
           <button id="detail-share-btn" class="btn-secondary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
             Share Card
+          </button>
+          <button id="detail-takethem-btn" class="btn-secondary" type="button">
+            🐻 Take Them Here
           </button>
           <button id="detail-calendar-btn" class="btn-secondary">
             Add to Calendar
@@ -2805,6 +2830,7 @@
         </div>
         <div id="travel-guide" class="travel-guide hidden" aria-live="polite"></div>
         <div id="trip-plan" class="travel-guide hidden" aria-live="polite"></div>
+        <div id="road-trip" class="travel-guide hidden" aria-live="polite"></div>
         <div class="travel-quick-cities">
           <div class="travel-section-label">Quick picks</div>
           <div class="travel-city-grid" id="travel-city-grid">

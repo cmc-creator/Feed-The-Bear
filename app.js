@@ -3928,7 +3928,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v250';
+const APP_BUILD = 'ftb-v251';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -4373,9 +4373,16 @@ function openDetailModal (id) {
         <div class="visit-log-item">
           <span class="visit-date">${v.date ? fmtDate(v.date) : 'Date not recorded'}</span>
           ${v.rating ? `<span class="visit-stars">${'\u2605'.repeat(v.rating)}</span>` : ''}
+          ${Number(v.spend) > 0 ? `<span class="visit-spend">$${Number(v.spend).toFixed(2)}</span>` : ''}
           ${v.note ? `<span class="visit-note">${escHtml(v.note)}</span>` : ''}
         </div>`).join('')
     : '<div class="visit-log-empty">No visits logged yet.</div>';
+  const usualSpendEl = document.getElementById('detail-usual-spend');
+  if (usualSpendEl) {
+  const usual = usualSpendFor(r);
+  usualSpendEl.textContent = usual ? `Your usual spend here: $${usual.avg.toFixed(2)} across ${usual.count} priced visit${usual.count === 1 ? '' : 's'}` : '';
+  usualSpendEl.classList.toggle('hidden', !usual);
+  }
 
   document.getElementById('detail-checkin-btn').onclick = () => {
     const form = document.getElementById('detail-checkin-form');
@@ -4383,6 +4390,8 @@ function openDetailModal (id) {
     form.classList.toggle('hidden', isVisible);
     if (!isVisible) {
       form.querySelector('.checkin-note').value = '';
+      const spendInput = form.querySelector('.checkin-spend');
+      if (spendInput) spendInput.value = '';
       setCheckinStars(0);
       form.querySelector('.checkin-note').focus();
     }
@@ -4392,7 +4401,8 @@ function openDetailModal (id) {
     const form = document.getElementById('detail-checkin-form');
     const note   = form.querySelector('.checkin-note').value.trim();
     const rating = parseInt(form.dataset.rating || '0') || 0;
-    const visitEntry = { date: iso(), note, rating };
+    const spendRaw = parseFloat(form.querySelector('.checkin-spend')?.value || '');
+    const visitEntry = { date: iso(), note, rating, spend: spendRaw > 0 ? spendRaw : null };
     const idx = state.restaurants.findIndex(x => x.id === id);
     if (idx !== -1) {
       if (!state.restaurants[idx].visits) state.restaurants[idx].visits = [];
@@ -4423,6 +4433,7 @@ function openDetailModal (id) {
   document.getElementById('detail-set-reminder-btn').onclick = () => scheduleReminder(r);
 
   document.getElementById('detail-share-btn').onclick = () => shareCard(r);
+  document.getElementById('detail-takethem-btn').onclick = () => shareTakeThemHere(r);
   document.getElementById('detail-directions-btn').onclick = () => openDirections(r);
   document.getElementById('detail-sms-btn').onclick = () => shareViaSMS(r);
   const detailFavBtn = document.getElementById('detail-favorite-btn');
@@ -4478,6 +4489,8 @@ function openDetailModal (id) {
     checkinForm.dataset.rating = '0';
     const note = checkinForm.querySelector('.checkin-note');
     if (note) note.value = '';
+    const spendInput = checkinForm.querySelector('.checkin-spend');
+    if (spendInput) spendInput.value = '';
     setCheckinStars(0);
   }
   // Phase 9 — load cuisine photo + hide stale AI summary
@@ -5249,6 +5262,8 @@ function shareViaSMS (r) {
   if (r.address) lines.push(` ${r.address}`);
   if (r.googleRating) lines.push(`⭐ ${r.googleRating}/5`);
   if (r.website) lines.push(` ${r.website}`);
+  const mapsLink = spotMapsLink(r);
+  if (mapsLink) lines.push(mapsLink);
   lines.push('\n- via Feed The Bear');
   window.open(`sms:?body=${encodeURIComponent(lines.join('\n'))}`);
 }
@@ -5579,7 +5594,7 @@ function renderAll () {
   // Home sections are isolated: a failure in one must never cascade and
   // abort renderAll (which would leave later init wiring unattached).
   // grizzly.js can still be loading on a slow connection.
-  [function renderGrizzlyUi () { window.renderGrizzlyUi?.(); }, function renderBearChallenges () { window.renderFoodChallengesHome?.(); }, function renderMakesSection () { window.renderMakes?.(); }, maybeAskForRating, renderTodayStatusRow, renderWeeklyGoal, renderOpenNowHome, renderCraveHome, renderFriendsFeedHome, renderForYouHome, renderWeeklyRecapHome, renderMoodPicksHome, renderBearPickTonight, renderHowWasIt, renderRegularsHome]
+  [function renderGrizzlyUi () { window.renderGrizzlyUi?.(); }, function renderBearChallenges () { window.renderFoodChallengesHome?.(); }, function renderMakesSection () { window.renderMakes?.(); }, maybeAskForRating, renderTodayStatusRow, renderWeeklyGoal, renderOpenNowHome, renderCraveHome, renderFriendsFeedHome, renderForYouHome, renderWeeklyRecapHome, renderMoodPicksHome, renderBearPickTonight, renderHowWasIt, renderRegularsHome, renderYearAgoHome, renderLovedNearYou]
   .forEach(fn => { try { fn(); } catch (err) { console.error(`${fn.name} failed:`, err); window.ftbReportError?.(err?.message || err, fn.name); } });
 }
 
@@ -7792,13 +7807,32 @@ function ftbRoundRect (ctx, x, y, w, h, r) {
 // A spot's Share: the same Story-sized card as "what to order" and the other
 // stories (story-card.js), with the spot's photo, your stars and the dish to
 // get, and a link back to the app (your invite when signed in) in the message.
+/* The spot's own maps link, best first: the link the user saved
+   (mapsUrl), then a placeId link, then a coordinates search.
+   No link of any kind means no link - shares stay exactly the
+   old text instead of carrying a dead one. */
+function spotMapsLink (r) {
+  if (!r) return '';
+  const saved = String(r.mapsUrl || '').trim();
+  if (saved) return saved;
+  if (r.placeId && r.name) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.name)}&query_place_id=${r.placeId}`;
+  }
+  if (Number.isFinite(r.lat) && Number.isFinite(r.lng)) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.lat},${r.lng}`)}`;
+  }
+  return '';
+}
+window.spotMapsLink = spotMapsLink;
+
 async function shareCard (r) {
   const goTo = goToDishOf(r) || dishesOf(r).find(d => d.verdict === 'want');
   const visited = r.status === 'visited';
   const area = String(r.address || '').split(',').slice(-2, -1)[0]?.trim() || '';
   const uidRef = window._ftbUid && /^[A-Za-z0-9]{10,64}$/.test(window._ftbUid) ? window._ftbUid : '';
   const link = uidRef ? `https://www.feed-the-bear.com/app.html?ref=${uidRef}` : 'https://www.feed-the-bear.com';
-  const text = `${visited ? 'Eating at' : 'Next up:'} ${r.name}${goTo ? ` (the ${goTo.name}!)` : ''}. I keep all my spots on Feed The Bear: ${link}`;
+  const mapsLink = spotMapsLink(r);
+  const text = `${visited ? 'Eating at' : 'Next up:'} ${r.name}${goTo ? ` (the ${goTo.name}!)` : ''}. ${mapsLink ? `Find it on the map: ${mapsLink}. ` : ''}I keep all my spots on Feed The Bear: ${link}`;
   trackProductEvent('spot_card_shared', { photo: !!window.StoryCard?.photosFor(r).length });
   if (window.StoryCard?.openStory) {
   try {
@@ -7828,6 +7862,115 @@ async function shareCard (r) {
   else { await navigator.clipboard.writeText(text); showToast('Copied', 'Paste it to a friend.', 'success'); }
   } catch { /* closed the share sheet */ }
 }
+
+/* ── Take Them Here (ftb-v251) ───────────────────────────────
+   A one-place recommendation card to send a friend: your pick,
+   your rating, and the dish to order. A recommendation means
+   been there and loved it, so the card only exists for places
+   you visited and rated 4 or 5 - anything else gets an honest
+   word about why not, never a dressed-up want. The dish is
+   your Order This Again flag when you set one (v250), else
+   your go-to dish. Drawn on a canvas in the Year in Food
+   story-card style, shared outside the app the same way. */
+function takeThemHerePick (r) {
+  if (!r) return null;
+  const been = r.status === 'visited' || (Array.isArray(r.visits) && r.visits.length > 0);
+  const rating = Number(r.myRating) || 0;
+  if (!been || rating < 4) return null;
+  const dish = dishesOf(r).find(d => dishOrderAgain(d)) || goToDishOf(r) || null;
+  return { r, rating, dish: dish ? dish.name : '' };
+}
+window.takeThemHerePick = takeThemHerePick;
+
+function drawTakeThemCard (pick) {
+  const W = 1080, H = 1350, PAD = 84;
+  const FONT = 'Manrope, system-ui, sans-serif';
+  const GOLD = '#e7b44a', CREAM = '#fff6e6', DIM = 'rgba(255, 246, 230, .72)';
+  const r = pick.r;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1c2a20'); bg.addColorStop(1, '#0e1710');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 6; ctx.strokeRect(28, 28, W - 56, H - 56);
+  const wrap = (text, width, max) => {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = '';
+  words.forEach(w => {
+    const next = line ? `${line} ${w}` : w;
+    if (ctx.measureText(next).width > width && line) { lines.push(line); line = w; }
+    else line = next;
+  });
+  if (line) lines.push(line);
+  return lines.slice(0, max);
+  };
+  ctx.textAlign = 'center';
+  ctx.fillStyle = GOLD;
+  ctx.font = `800 44px ${FONT}`;
+  ctx.fillText('🐻 FEED THE BEAR', W / 2, 130);
+  ctx.font = `800 40px ${FONT}`;
+  ctx.fillText('TAKE THEM HERE', W / 2, 210);
+  ctx.fillStyle = CREAM;
+  ctx.font = `800 76px ${FONT}`;
+  const nameLines = wrap(r.name, W - PAD * 2, 3);
+  nameLines.forEach((line, i) => ctx.fillText(line, W / 2, 360 + i * 88));
+  let y = 360 + nameLines.length * 88 + 30;
+  const sub = [r.cuisine || '', cityOfPlace(r)].filter(Boolean).join(' · ');
+  if (sub) { ctx.fillStyle = DIM; ctx.font = `600 40px ${FONT}`; ctx.fillText(sub, W / 2, y); y += 90; }
+  ctx.fillStyle = GOLD;
+  ctx.font = `800 64px ${FONT}`;
+  ctx.fillText('★'.repeat(pick.rating), W / 2, y + 30);
+  ctx.fillStyle = DIM;
+  ctx.font = `600 38px ${FONT}`;
+  ctx.fillText('my rating, from my own visits', W / 2, y + 100);
+  y += 240;
+  if (pick.dish) {
+  ctx.fillStyle = GOLD;
+  ctx.font = `800 42px ${FONT}`;
+  ctx.fillText('ORDER THIS', W / 2, y);
+  ctx.fillStyle = CREAM;
+  ctx.font = `800 58px ${FONT}`;
+  wrap(pick.dish, W - PAD * 2, 2).forEach((line, i) => ctx.fillText(line, W / 2, y + 80 + i * 70));
+  }
+  ctx.fillStyle = DIM;
+  ctx.font = `600 36px ${FONT}`;
+  ctx.fillText('Been there, loved it - my pick for you', W / 2, H - 170);
+  ctx.fillText('feed-the-bear.com', W / 2, H - 105);
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+}
+
+async function shareTakeThemHere (r) {
+  const pick = takeThemHerePick(r);
+  if (!pick) {
+  showToast('Not a pick yet', 'Take Them Here is for a place you have been and loved - visit it and rate it 4 or 5 stars first.', 'info');
+  return;
+  }
+  const stars = '★'.repeat(pick.rating);
+  const text = `Take them here: ${r.name} - I rated it ${stars}.${pick.dish ? ` Order the ${pick.dish}.` : ''} My pick on Feed The Bear: https://www.feed-the-bear.com`;
+  trackProductEvent('take_them_here_shared', { hasDish: !!pick.dish });
+  try {
+  const blob = await drawTakeThemCard(pick);
+  if (blob) {
+    const file = new File([blob], `${String(r.name).replace(/[^a-z0-9-]/gi, '-')}-take-them-here.png`, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+    if (navigator.share) { await navigator.share({ text }); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return;
+  }
+  } catch (err) {
+  if (err?.name === 'AbortError') return; // they changed their mind
+  }
+  try {
+  if (navigator.share) await navigator.share({ text });
+  else { await navigator.clipboard.writeText(text); showToast('Copied', 'Paste it to a friend.', 'success'); }
+  } catch { /* closed the share sheet */ }
+}
+window.shareTakeThemHere = shareTakeThemHere;
 
 /* ════════════════════════════════════════════════════════════
    BULK SELECT & ACTIONS
@@ -8099,6 +8242,7 @@ function syncSharedMetaToCloud (collectionId) {
   // empty array over the owner's places before their first snapshot
   // arrives - only the creator, or anyone holding places, sends it.
   if (places.length || (meta.createdBy && meta.createdBy === window._ftbUid)) payload.places = places;
+  if (meta.tonightVote) payload.tonightVote = sanitizeTonightVote(meta.tonightVote);
   fbSharedListUpsert(cloudId, payload);
 }
 
@@ -8115,7 +8259,164 @@ function applySharedCloudData (collectionId, data) {
   mergeSharedPlaces(collectionId, data.places, Number(data.updatedAt) || 0);
   _sharedPlacesSync.hashes[collectionId] = sharedPlacesHash(collectionId);
   }
+  if (data.tonightVote) {
+  const before = JSON.stringify(meta.tonightVote || null);
+  meta.tonightVote = sanitizeTonightVote(data.tonightVote);
+  if (JSON.stringify(meta.tonightVote) !== before && _sharedManageCollectionId === collectionId) renderTonightVoteSection();
+  }
 }
+
+/* ── Tonight Vote (ftb-v251) ─────────────────────────────────
+   The shared list decides dinner: members vote on the list's
+   places for tonight, and anyone can call it - the place with
+   the most votes wins, ties broken by whoever was voted for
+   first. The vote rides in the same sharedLists doc as the
+   places (the rules already govern the whole doc), keyed to
+   tonight's date: a new day is a new vote, yesterday's result
+   is never carried over. One vote per member, movable until
+   the call. */
+function sanitizeTonightVote (v) {
+  if (!v || typeof v !== 'object') return null;
+  const str = (x, n) => String(x ?? '').slice(0, n);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(str(v.date, 10)) ? str(v.date, 10) : '';
+  if (!date) return null;
+  const votes = {};
+  Object.entries(v.votes && typeof v.votes === 'object' ? v.votes : {}).slice(0, 50).forEach(([cid, vote]) => {
+  const id = str(cid, 64).replace(/[^\w-]/g, '');
+  const spid = str(vote?.spid, 64).replace(/[^\w-]/g, '');
+  if (!id || !spid) return;
+  votes[id] = { name: str(vote?.name, 40) || 'Foodie', spid, ts: Number(vote?.ts) || 0 };
+  });
+  return {
+  date,
+  round: Math.max(1, Number(v.round) || 1),
+  votes,
+  closedAt: Number(v.closedAt) || 0,
+  winnerSpid: str(v.winnerSpid, 64).replace(/[^\w-]/g, ''),
+  winnerName: str(v.winnerName, 80),
+  };
+}
+
+function tonightVoteOf (collectionId) {
+  const meta = getSharedListsMap()[collectionId];
+  const vote = sanitizeTonightVote(meta?.tonightVote);
+  if (!vote || vote.date !== iso()) return null;
+  return vote;
+}
+window.tonightVoteOf = tonightVoteOf;
+
+function tonightVoteTally (collectionId) {
+  const vote = tonightVoteOf(collectionId);
+  const places = new Map(sharedPlacesOf(collectionId).map(p => [p.spid, p]));
+  const rows = new Map();
+  if (vote) {
+  Object.values(vote.votes).forEach(v => {
+    if (!rows.has(v.spid)) rows.set(v.spid, { spid: v.spid, name: places.get(v.spid)?.name || 'A place on the list', count: 0, voters: [], firstTs: Infinity });
+    const row = rows.get(v.spid);
+    row.count++;
+    row.voters.push(v.name);
+    row.firstTs = Math.min(row.firstTs, v.ts || Infinity);
+  });
+  }
+  return [...rows.values()].sort((a, b) => b.count - a.count || a.firstTs - b.firstTs || a.name.localeCompare(b.name));
+}
+window.tonightVoteTally = tonightVoteTally;
+
+function tonightVoteSync (collectionId) {
+  // The vote is local-first: a sync layer that cannot run
+  // (signed out, backend unreachable) must never break voting.
+  try { syncSharedMetaToCloud(collectionId); } catch { /* retried on the next change */ }
+}
+
+function startTonightVote (collectionId, force = false) {
+  const meta = ensureSharedMeta(collectionId);
+  const current = tonightVoteOf(collectionId);
+  if (current && !current.closedAt) return current;
+  if (current?.closedAt && !force) return current;
+  const vote = { date: iso(), round: (current?.round || 0) + 1, votes: {}, closedAt: 0, winnerSpid: '', winnerName: '' };
+  meta.tonightVote = vote;
+  meta.updatedAt = Date.now();
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+  tonightVoteSync(collectionId);
+  return vote;
+}
+window.startTonightVote = startTonightVote;
+
+function castTonightVote (collectionId, spid) {
+  const place = sharedPlacesOf(collectionId).find(p => p.spid === spid);
+  if (!place) return false;
+  let vote = tonightVoteOf(collectionId);
+  if (vote?.closedAt) return false;
+  if (!vote) vote = startTonightVote(collectionId);
+  vote.votes[getCollaboratorId()] = { name: getActorName(), spid, ts: Date.now() };
+  const meta = ensureSharedMeta(collectionId);
+  meta.tonightVote = vote;
+  meta.updatedAt = Date.now();
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+  tonightVoteSync(collectionId);
+  renderTonightVoteSection();
+  return true;
+}
+window.castTonightVote = castTonightVote;
+
+function callTonightVote (collectionId) {
+  const vote = tonightVoteOf(collectionId);
+  if (!vote || vote.closedAt) return null;
+  const tally = tonightVoteTally(collectionId);
+  if (!tally.length) return null;
+  const winner = tally[0];
+  vote.closedAt = Date.now();
+  vote.winnerSpid = winner.spid;
+  vote.winnerName = winner.name;
+  const meta = ensureSharedMeta(collectionId);
+  meta.tonightVote = vote;
+  meta.updatedAt = Date.now();
+  // The activity line is a nicety: if the sync layer cannot
+  // run, the call itself still stands.
+  try { logSharedActivity(collectionId, `${getActorName()} called tonight's vote: ${winner.name} wins`); } catch { /* the call stands without the log line */ }
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+  tonightVoteSync(collectionId);
+  renderTonightVoteSection();
+  return winner;
+}
+window.callTonightVote = callTonightVote;
+
+function renderTonightVoteSection () {
+  const cid = _sharedManageCollectionId;
+  const wrap = document.getElementById('shared-manage-vote');
+  if (!cid || !wrap) return;
+  const places = sharedPlacesOf(cid);
+  const vote = tonightVoteOf(cid);
+  const me = getCollaboratorId();
+  const myVote = vote?.votes?.[me]?.spid || '';
+  const tally = tonightVoteTally(cid);
+  const countFor = spid => tally.find(t => t.spid === spid)?.count || 0;
+  const votersFor = spid => (tally.find(t => t.spid === spid)?.voters || []).join(', ');
+  if (!places.length) {
+  wrap.innerHTML = '<div class="dish-empty">Add places to this list, then vote on tonight\'s pick.</div>';
+  return;
+  }
+  if (vote?.closedAt) {
+  wrap.innerHTML = `<div class="tv-winner">Tonight's pick: <strong>${escHtml(vote.winnerName || 'No winner')}</strong></div>
+    <p class="tv-note">The vote is called. ${tally.reduce((a, t) => a + t.count, 0)} vote(s) in.</p>
+    <button type="button" class="btn-sm btn-ghost" data-tv-new>Start a new vote</button>`;
+  wrap.querySelector('[data-tv-new]')?.addEventListener('click', () => { startTonightVote(cid, true); renderTonightVoteSection(); });
+  return;
+  }
+  wrap.innerHTML = `<p class="tv-note">${vote ? 'Tap a place to vote - tap another to move your vote.' : 'No vote yet tonight. The first tap starts it.'}</p>`
+  + places.map(p => `<div class="tv-row">
+      <div class="tv-main">
+        <span class="tv-name">${escHtml(p.name)}</span>
+        <span class="tv-kind">${p.status === 'visited' ? 'Been there' : 'Want to Try - a want'}</span>
+        ${countFor(p.spid) ? `<span class="tv-voters">${countFor(p.spid)} vote${countFor(p.spid) === 1 ? '' : 's'} - ${escHtml(votersFor(p.spid))}</span>` : ''}
+      </div>
+      <button type="button" class="btn-sm ${myVote === p.spid ? 'btn-primary' : 'btn-ghost'}" data-tv-vote="${escHtml(p.spid)}">${myVote === p.spid ? 'Your pick' : 'Vote'}</button>
+    </div>`).join('')
+  + (vote && tally.length ? '<button type="button" class="btn-sm btn-primary" data-tv-call style="margin-top:10px">Call it - pick the winner</button>' : '');
+  wrap.querySelectorAll('[data-tv-vote]').forEach(b => b.addEventListener('click', () => castTonightVote(cid, b.dataset.tvVote)));
+  wrap.querySelector('[data-tv-call]')?.addEventListener('click', () => callTonightVote(cid));
+}
+window.renderTonightVoteSection = renderTonightVoteSection;
 
 // A joiner leaves: the shared list and its places come off this
 // device (places keep their spots, just unfiled); the cloud list
@@ -8514,6 +8815,8 @@ function renderSharedManageModal () {
       <div class="shared-activity-time">${sharedAgo(a.ts)}</div>
     </div>`).join('')
   : '<div class="dish-empty">No activity yet.</div>';
+
+  renderTonightVoteSection();
 }
 
 function updateCollaboratorRole (collabId, role) {
@@ -14114,6 +14417,8 @@ function buildOrderShareText (r) {
   if (names('want').length) lines.push(`On my list: ${names('want').join(', ')}`);
   if (names('skip').length) lines.push(`Skip: ${names('skip').join(', ')}`);
   if (r.address) lines.push(r.address);
+  const mapsLink = spotMapsLink(r);
+  if (mapsLink) lines.push(mapsLink);
   lines.push('', `Saved with Feed The Bear ${location.origin}/`);
   return lines.join('\n');
 }
@@ -17426,6 +17731,136 @@ function toggleRegular (restaurantId) {
 }
 window.toggleRegular = toggleRegular;
 
+/* ── A Year Ago You Loved This (ftb-v251) ────────────────────
+   A memory out of your own diary: a place you visited about
+   this time last year (the same date, give or take two weeks)
+   and rated 4 or 5. Only real visits count - a place you merely
+   saved back then is not a memory. Nothing in the window,
+   nothing shown. */
+function yearAgoMemory (now = new Date()) {
+  const target = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+  const WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+  const dayMs = s => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime() : NaN;
+  };
+  let best = null;
+  (state.restaurants || []).forEach(r => {
+  if (!isAvailableSpot(r)) return;
+  const candidates = [];
+  (r.visits || []).forEach(v => {
+    const rating = Number(v?.rating) || Number(r.myRating) || 0;
+    if (v?.date && rating >= 4) candidates.push({ date: v.date, rating });
+  });
+  if (!candidates.length && r.dateVisited && (Number(r.myRating) || 0) >= 4) {
+    candidates.push({ date: r.dateVisited, rating: Number(r.myRating) });
+  }
+  candidates.forEach(c => {
+    const ms = dayMs(c.date);
+    if (!Number.isFinite(ms)) return;
+    const off = Math.abs(ms - target.getTime());
+    if (off > WINDOW_MS) return;
+    if (!best || c.rating > best.rating || (c.rating === best.rating && off < best.off)) {
+      best = { r, date: c.date, rating: c.rating, off };
+    }
+  });
+  });
+  return best ? { r: best.r, date: best.date, rating: best.rating } : null;
+}
+window.yearAgoMemory = yearAgoMemory;
+
+function renderYearAgoHome () {
+  const card = document.getElementById('year-ago-home');
+  const body = document.getElementById('year-ago-body');
+  if (!card || !body) return;
+  const mem = yearAgoMemory();
+  if (!mem) { card.classList.add('hidden'); body.innerHTML = ''; return; }
+  const r = mem.r;
+  body.innerHTML = `<button type="button" class="bear-pick-main" data-year-ago="${escHtml(r.id)}">
+      <span class="bear-pick-name">${cuisineEmoji(r.cuisine)} ${escHtml(r.name)}</span>
+      <span class="bear-pick-meta">Visited ${fmtDate(mem.date)} - you rated it ${'★'.repeat(mem.rating)}</span>
+    </button>`;
+  body.querySelector('[data-year-ago]')?.addEventListener('click', () => openDetailModal(r.id));
+  card.classList.remove('hidden');
+}
+window.renderYearAgoHome = renderYearAgoHome;
+
+/* ── Worth the Drive (ftb-v251) ──────────────────────────────
+   The road-trip view inside Travel Mode: name a destination
+   and the app lines up the places you have been to and loved
+   there - and, when your own map allows the geometry, the
+   loved places that sit near the straight run from your home
+   city to it, so a stop costs you little detour. Picks are
+   been-and-liked only; a want never rides along as a stop
+   worth making. No coordinates, no corridor claimed. */
+function roadTripFor (t) {
+  if (!t) return null;
+  const loved = (state.restaurants || []).filter(r =>
+  isAvailableSpot(r) && r.status === 'visited' && (Number(r.myRating) || 0) >= 4);
+  const inDest = new Set(placesForTripCity(t).map(r => r.id));
+  const dest = loved.filter(r => inDest.has(r.id))
+  .sort((a, b) => (b.myRating || 0) - (a.myRating || 0) || String(a.name).localeCompare(String(b.name)));
+  // Home base: the city most of your places live in, averaged
+  // from the coordinates on those places.
+  const byCity = new Map();
+  (state.restaurants || []).forEach(r => {
+  const city = cityOfPlace(r).toLowerCase();
+  if (!city) return;
+  if (!byCity.has(city)) byCity.set(city, { n: 0, lat: 0, lng: 0, cn: 0 });
+  const e = byCity.get(city);
+  e.n++;
+  if (Number.isFinite(r.lat) && Number.isFinite(r.lng)) { e.lat += r.lat; e.lng += r.lng; e.cn++; }
+  });
+  const home = [...byCity.values()].filter(e => e.cn > 0).sort((a, b) => b.n - a.n)[0] || null;
+  const origin = home ? { lat: home.lat / home.cn, lng: home.lng / home.cn } : null;
+  let along = [];
+  let hasRoute = false;
+  if (origin && Number.isFinite(t.lat) && Number.isFinite(t.lng)) {
+  const direct = haversine(origin.lat, origin.lng, t.lat, t.lng);
+  if (direct > 30000) {
+    hasRoute = true;
+    const slack = Math.max(40000, direct * 0.35);
+    along = loved.filter(r => !inDest.has(r.id) && Number.isFinite(r.lat) && Number.isFinite(r.lng))
+      .map(r => ({
+      r,
+      detour: haversine(origin.lat, origin.lng, r.lat, r.lng) + haversine(r.lat, r.lng, t.lat, t.lng) - direct,
+      toDest: haversine(r.lat, r.lng, t.lat, t.lng),
+      }))
+      .filter(x => x.detour <= slack && x.toDest < direct)
+      .sort((a, b) => a.toDest - b.toDest)
+      .slice(0, 5)
+      .map(x => x.r);
+  }
+  }
+  return { city: String(t.city || '').split(',')[0].trim(), dest, along, hasRoute };
+}
+window.roadTripFor = roadTripFor;
+
+function renderRoadTrip (t) {
+  const el = document.getElementById('road-trip');
+  if (!el) return;
+  t = t || getTravelMode();
+  if (!t) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  const trip = roadTripFor(t);
+  const city = trip.city || 'your destination';
+  el.classList.remove('hidden');
+  if (!trip.dest.length && !trip.along.length) {
+  el.innerHTML = `<div class="tg-head"><span>Worth the drive - ${escHtml(city)}</span></div><p class="tg-empty">No been-and-loved places for this trip yet. Places you visit and rate 4 or 5 stars line up here.</p>`;
+  return;
+  }
+  const row = r => `<li class="tp-stop">
+      <span class="tp-main"><strong>${escHtml(r.name)}</strong><span>${escHtml(cityOfPlace(r))} - ${'★'.repeat(r.myRating || 0)}</span></span>
+    </li>`;
+  const route = [...trip.along, ...trip.dest];
+  const mapsUrl = mapsUrlForPlaces(route);
+  el.innerHTML = `<div class="tg-head"><span>Worth the drive - ${escHtml(city)}</span>${mapsUrl ? '<button type="button" class="btn-sm btn-primary rt-maps">Open the drive in Maps</button>' : ''}</div>`
+  + (trip.along.length ? `<div class="rt-label">On the way</div><ol class="tp-list">${trip.along.map(row).join('')}</ol>` : '')
+  + (trip.dest.length ? `<div class="rt-label">At ${escHtml(city)}</div><ol class="tp-list">${trip.dest.map(row).join('')}</ol>` : '')
+  + (!trip.hasRoute && trip.dest.length ? '<p class="tg-empty">On-the-way stops need places with locations saved - these are your loved places at the destination.</p>' : '');
+  el.querySelector('.rt-maps')?.addEventListener('click', () => { trackProductEvent('road_trip_opened_in_maps', { stops: route.length }); window.open(mapsUrl, '_blank', 'noopener'); });
+}
+window.renderRoadTrip = renderRoadTrip;
+
 /* ── City Caves ─────────────────────────────────────────────────
    Your cave, split by city: every city your places live in gets
    its own shelf and its own cave score, counted with the same
@@ -18528,6 +18963,7 @@ function _refreshTravelUI () {
   });
   renderTripGuide(t);
   renderTripPlan(t);
+  renderRoadTrip(t);
 }
 
 /* ── Trip guide: everything you and your friends know about a city ── */
@@ -18889,6 +19325,18 @@ function _saveVisitLogEntry () {
   showToast('Visit logged', `Logged your trip to ${escHtml(r.name)}.`, 'success');
 }
 function _invalidateSpendCache () { _spendCacheValid = false; }
+
+/* ── Your usual spend (ftb-v251) ─────────────────────────────
+   The average of what you actually spent at one place, from
+   your own priced visits only. No priced visits, no number -
+   the app never invents a price for a place. */
+function usualSpendFor (r) {
+  const priced = (r?.visits || []).filter(v => Number(v?.spend) > 0);
+  if (!priced.length) return null;
+  const total = priced.reduce((a, v) => a + Number(v.spend), 0);
+  return { avg: total / priced.length, count: priced.length, total };
+}
+window.usualSpendFor = usualSpendFor;
 
 /* ═══════════════════════════════════════════════════════════
    PHASE 13 - Feature:  SPEND TRACKER

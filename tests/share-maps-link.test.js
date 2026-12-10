@@ -44,6 +44,7 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
   // Detail Share button (shareCard) text.
   const card = await p.evaluate(async () => {
     const byId = id => state.restaurants.find(r => r.id === id);
+    const storyCardBak = window.StoryCard;
     window.StoryCard = null;
     const out = {};
     navigator.share = async data => { window.__cardText = data.text; };
@@ -51,6 +52,7 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
     out.withLink = window.__cardText;
     await shareCard(byId('L6'));
     out.noLink = window.__cardText;
+    window.StoryCard = storyCardBak;
     return out;
   });
   check(card.withLink === 'Next up: PlaceId Pizza. Find it on the map: https://www.google.com/maps/search/?api=1&query=PlaceId%20Pizza&query_place_id=ChIJFTBtest123. I keep all my spots on Feed The Bear: https://www.feed-the-bear.com',
@@ -82,6 +84,10 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
     `meal caption carries the maps link (${captionWith})`);
   await p.click('.sn-x');
   await p.waitForSelector('.share-nudge', { state: 'detached' });
+  // The share offer is once a day and takes the session's calm
+  // slot by design; reset both so the second spot gets its own
+  // offer, the way a fresh day would.
+  await p.evaluate(() => { localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
   const captionWithout = await p.evaluate(() => {
     const r = state.restaurants.find(x => x.id === 'L6');
     offerShareMeal({ r, media: [] });

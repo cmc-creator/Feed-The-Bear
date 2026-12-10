@@ -1123,6 +1123,7 @@ async function refreshFriendsLive (force = false) {
     saveFriends(list, { touch: false });
     repairFriendNotes();
     renderFriendsFeedHome();
+    renderLovedNearYou();
     if (!document.getElementById('friends-overlay')?.classList.contains('hidden')) renderFriendsList();
   }
 }
@@ -1152,6 +1153,66 @@ function friendsFeedItems () {
   });
   return items.sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 6);
 }
+
+/* ── Loved Near You This Week (ftb-v251) ─────────────────────
+   Been-and-loved, near you, this week - from the caves you
+   follow. A row only exists when a followed cave logged a
+   visit (or a dish from a visit) in the last seven days, rated
+   it 4 or 5, and the place sits in a city on your own food map
+   (or the city Travel Mode is set to). A 'save' in their feed
+   is a want, never a pick, so it never appears here. Every row
+   says whose cave it came from. */
+function lovedNearYouThisWeek () {
+  const cities = new Set();
+  (state.restaurants || []).forEach(r => {
+  const city = typeof cityOfPlace === 'function' ? cityOfPlace(r) : '';
+  if (city) cities.add(city.toLowerCase());
+  });
+  try {
+  const t = typeof getTravelMode === 'function' ? getTravelMode() : null;
+  const tc = String(t?.city || '').split(',')[0].trim().toLowerCase();
+  if (tc) cities.add(tc);
+  } catch { /* travel mode is optional */ }
+  if (!cities.size) return [];
+  const start = new Date();
+  start.setDate(start.getDate() - 6);
+  const startKey = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+  const byName = new Map();
+  getFriends().forEach(f => {
+  const who = f.name || f.data?.u || 'A friend';
+  (f.recent || []).forEach(x => {
+    if (x.k !== 'visit' && x.k !== 'dish') return;
+    if ((Number(x.r) || 0) < 4) return;
+    if (!x.at || x.at < startKey) return;
+    const city = typeof cityOfPlace === 'function' ? cityOfPlace({ address: x.a || '' }) : '';
+    if (!city || !cities.has(city.toLowerCase())) return;
+    const key = String(x.n || '').trim().toLowerCase();
+    if (!key) return;
+    const item = { name: x.n, cuisine: x.c || '', rating: Number(x.r) || 0, dish: x.d || '', at: x.at, who, city };
+    const prev = byName.get(key);
+    if (!prev || item.at > prev.at || (item.at === prev.at && item.rating > prev.rating)) byName.set(key, item);
+  });
+  });
+  return [...byName.values()]
+  .sort((a, b) => b.at.localeCompare(a.at) || b.rating - a.rating || a.name.localeCompare(b.name))
+  .slice(0, 4);
+}
+window.lovedNearYouThisWeek = lovedNearYouThisWeek;
+
+function renderLovedNearYou () {
+  const card = document.getElementById('loved-near-home');
+  const body = document.getElementById('loved-near-body');
+  if (!card || !body) return;
+  if (window._ftbAccountSwitching) { card.classList.add('hidden'); body.innerHTML = ''; return; }
+  const items = lovedNearYouThisWeek();
+  if (!items.length) { card.classList.add('hidden'); body.innerHTML = ''; return; }
+  body.innerHTML = items.map(x => `<div class="loved-near-row">
+      <span class="loved-near-name">${escHtml(x.name)}</span>
+      <span class="loved-near-meta">${'★'.repeat(x.rating)} - from ${escHtml(x.who)}'s cave - ${escHtml(x.city)}${x.dish ? ` - get the ${escHtml(x.dish)}` : ''}</span>
+    </div>`).join('');
+  card.classList.remove('hidden');
+}
+window.renderLovedNearYou = renderLovedNearYou;
 
 function renderFriendsFeedHome () {
   const section = document.getElementById('friends-feed-home');
@@ -1872,7 +1933,8 @@ function offerShareMeal ({ r, dish = '', verdict = '', photo = '', video = '', n
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('in'));
   const hide = () => { el.classList.remove('in'); setTimeout(() => el.remove(), 300); };
-  const text = `${dish ? `${dish} at ${r.name}` : `${r.status === 'visited' ? rememberedVisit ? 'Been to' : 'Just ate at' : 'Want to try'} ${r.name}`}${verdict === 'again' ? ' — 10/10 would order again' : ''}. Saved with Feed The Bear https://www.feed-the-bear.com`;
+  const mapsLink = typeof spotMapsLink === 'function' ? spotMapsLink(r) : '';
+  const text = `${dish ? `${dish} at ${r.name}` : `${r.status === 'visited' ? rememberedVisit ? 'Been to' : 'Just ate at' : 'Want to try'} ${r.name}`}${verdict === 'again' ? ' — 10/10 would order again' : ''}. ${mapsLink ? `Find it on the map: ${mapsLink}. ` : ''}Saved with Feed The Bear https://www.feed-the-bear.com`;
   const caption = el.querySelector('.sn-caption-text');
   caption.value = text;
   const error = message => { el.querySelector('.sn-error').textContent = message; };
