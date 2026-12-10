@@ -3925,7 +3925,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v246';
+const APP_BUILD = 'ftb-v247';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -5561,6 +5561,11 @@ function renderAll () {
   hideStatsView();
   renderCards();
   }
+  // The list tabs count from the same state.restaurants the cards render
+  // from. They used to refresh only inside setView, so after a reload (or
+  // marking a place visited) the cards updated but the counts stayed at
+  // whatever they were when the view was last switched - usually 0.
+  renderListHeader();
   updateLocationBanner();
   // Home sections are isolated: a failure in one must never cascade and
   // abort renderAll (which would leave later init wiring unattached).
@@ -6279,9 +6284,15 @@ async function cubResolve (name, onPick) {
   const choose = onPick;
   onPick = value => { if (generation === _dataGeneration && !window._ftbAccountSwitching) choose(value); };
   const query = name.replace(/^the\s+/i, '').trim();
+  // "The Daily Grind in Halifax": the city is where the place is, not part
+  // of its name. The bare name is what gets looked up, offered and saved -
+  // the full string used to ride along and the place was never found.
   const branch = query.match(/^(.+?)\s+(?:on|at|in|near)\s+(.+)$/i);
-  const key = normalizeName(branch ? branch[1] : query);
-  const locationKey = branch ? normalizeName(branch[2]) : '';
+  const placeName = branch ? branch[1].trim() : query;
+  const key = normalizeName(placeName);
+  // The city as said ("Halifax, Nova Scotia") rarely matches the map's
+  // address word for word ("Halifax, NS"), so match on its first part.
+  const locationKey = branch ? normalizeName(branch[2].split(',')[0]) : '';
   const matchesBranch = p => !locationKey || normalizeName(`${p.name} ${p.address || ''}`).includes(locationKey);
   const saved = state.restaurants.filter(r => normalizeName(r.name) === key && matchesBranch(r));
   if (saved.length === 1) { onPick({ r: saved[0] }); return; }
@@ -6293,12 +6304,22 @@ async function cubResolve (name, onPick) {
     return;
   }
   showTyping();
-  const found = (await searchRealPlaces(query)).filter(p => normalizeName(p.name).includes(key) && matchesBranch(p));
+  const nameMatch = p => normalizeName(p.name).includes(key);
+  // The Add form looks a place up by its bare name; try that first, then
+  // the full "name in city" phrasing, then any bare-name match at all.
+  // The cub always asks before saving, so a same-named spot elsewhere is
+  // a question to answer, never a silent substitution.
+  const bare = await searchRealPlaces(placeName);
+  let found = bare.filter(p => nameMatch(p) && matchesBranch(p));
+  if (!found.length && branch) {
+    found = (await searchRealPlaces(query)).filter(p => nameMatch(p) && matchesBranch(p));
+  }
+  if (!found.length) found = bare.filter(nameMatch);
   if (generation !== _dataGeneration) return;
   hideTyping();
   if (!found.length) {
-  cubSay(`I couldn't verify "${name}" on the map. I won't substitute another location. Want me to save it with just the name?`, [
-    { label: `Yes, use "${name}"`, primary: true, run: () => onPick({ name }) },
+  cubSay(`I couldn't verify "${placeName}" on the map. I won't substitute another location. Want me to save it with just the name?`, [
+    { label: `Yes, use "${placeName}"`, primary: true, run: () => onPick({ name: placeName }) },
   ]);
   return;
   }
@@ -6309,11 +6330,11 @@ async function cubResolve (name, onPick) {
       const r = savedSpotNamed(f.name, f);
       onPick(r ? { r } : { found: f });
     } },
-    ...(found.length > 1 ? [{ label: 'No, show others', run: () => cubChoose(found.slice(1), name, onPick) }] : [{ label: `No, just "${name}"`, run: () => onPick({ name }) }]),
+    { label: `No, just "${placeName}"`, run: () => onPick({ name: placeName }) },
   ]);
   return;
   }
-  cubChoose(found, name, onPick);
+  cubChoose(found, placeName, onPick);
 }
 
 function cubChoose (found, name, onPick) {
@@ -11286,9 +11307,13 @@ function addToGoogleCalendar (restaurantId) {
 
 // Parsed rows waiting in the preview: { name, note, address, website, checked, dupe, on }
 let _importParsed = [];
+// The pasted note's own title line, when it has one: shown as the list
+// name in the preview, never a row, never counted toward the free limit.
+let _importListName = '';
 
 function showImportBookmarks (prefill = '') {
   _importParsed = [];
+  _importListName = '';
   document.getElementById('import-paste-area').value = typeof prefill === 'string' ? prefill : '';
   document.getElementById('import-preview').innerHTML = '';
   document.getElementById('import-file-names').textContent = '';
@@ -11377,8 +11402,23 @@ function parseImportSource (raw) {
   try { return placesFromJson(JSON.parse(text)); } catch { /* not one JSON document */ }
   }
   const lines = text.split(/\r?\n/);
+  let listName = '';
   // Skip a note's title line (and a CSV header) at the top.
-  while (lines.length && (!lines[0].trim() || IMPORT_TITLE.test(lines[0].trim()) || /^(name|title|place)\s*(,|$)/i.test(lines[0].trim()))) lines.shift();
+  while (lines.length && (!lines[0].trim() || IMPORT_TITLE.test(lines[0].trim()) || /^(name|title|place)\s*(,|$)/i.test(lines[0].trim()))) {
+  if (!listName && IMPORT_TITLE.test(lines[0].trim())) listName = lines[0].trim().replace(/:$/, '');
+  lines.shift();
+  }
+  // A checklist note (its lines carry ☐ / ☑ / bullets) starts with the
+  // list's name: a first line with no checkbox of its own is that name,
+  // not a place - it used to be counted as a restaurant.
+  const hasMarker = s => IMPORT_TICKED.test(s) || IMPORT_BULLET.test(s);
+  const firstIdx = lines.findIndex(l => l.trim());
+  if (firstIdx >= 0 && !hasMarker(lines[firstIdx].trim())
+  && !/^[{[]/.test(lines[firstIdx].trim()) && !/https?:\/\//.test(lines[firstIdx])
+  && lines.slice(firstIdx + 1).some(l => hasMarker(l.trim()))) {
+  if (!listName) listName = lines[firstIdx].trim().replace(/:$/, '');
+  lines.splice(firstIdx, 1);
+  }
   const out = [];
   lines.forEach(line => {
   const t = line.trim().replace(/,$/, '');
@@ -11389,6 +11429,7 @@ function parseImportSource (raw) {
   const p = parseImportLine(line);
   if (p) out.push(p);
   });
+  if (listName) out.title = listName;
   return out;
 }
 
@@ -11432,12 +11473,16 @@ function parseImportText () {
   const blocks = raw.split(/\n\s*\n(?=\s*[[{])/);
   const seen = new Set();
   _importParsed = [];
-  blocks.flatMap(parseImportSource).forEach(p => {
+  _importListName = '';
+  blocks.map(parseImportSource).forEach(list => {
+  if (!_importListName && list.title) _importListName = list.title;
+  list.forEach(p => {
   const key = normalizeName(p.name);
   if (!key || seen.has(key)) return;
   seen.add(key);
   const dupe = findDuplicates(p.name).length > 0;
   _importParsed.push({ ...p, dupe, on: !dupe });
+  });
   });
   renderImportPreview();
 }
@@ -11445,15 +11490,17 @@ function parseImportText () {
 function renderImportPreview () {
   const preview = document.getElementById('import-preview');
   const btn = document.getElementById('import-confirm-btn');
+  // The note's title rides on top as the list name - not a row, not counted.
+  const titleHtml = _importListName ? `<div class="import-list-name">List name: <b>${escHtml(_importListName)}</b></div>` : '';
   if (!_importParsed.length) {
-  preview.innerHTML = '<div class="import-empty">No places found yet. Put one place per line.</div>';
+  preview.innerHTML = titleHtml + '<div class="import-empty">No places found yet. Put one place per line.</div>';
   btn.disabled = true;
   btn.textContent = 'Import';
   return;
   }
   const picked = _importParsed.filter(p => p.on);
   const toVisited = picked.filter(p => p.checked).length;
-  preview.innerHTML = `<div class="import-count">Found ${_importParsed.length} place${_importParsed.length === 1 ? '' : 's'}. Untick any you don't want.</div>`
+  preview.innerHTML = titleHtml + `<div class="import-count">Found ${_importParsed.length} place${_importParsed.length === 1 ? '' : 's'}. Untick any you don't want.</div>`
   + _importParsed.map((p, i) => `<label class="import-row${p.dupe ? ' is-dupe' : ''}">
       <input type="checkbox" data-idx="${i}" ${p.on ? 'checked' : ''} />
       <span class="import-row-main"><span class="import-row-name">${escHtml(p.name)}</span>
@@ -11467,7 +11514,11 @@ function renderImportPreview () {
 
 function confirmImport () {
   let picked = _importParsed.filter(p => p.on);
-  if (!picked.length) return;
+  if (!picked.length) {
+  // Never close (or sit) in silence: say why nothing will be imported.
+  showToast('Nothing to import', 'Tick at least one place in the preview, or paste a list first.', 'info');
+  return;
+  }
   // Cub keeps a spot limit; import what fits and pitch Grizzly for the rest.
   let leftOut = 0;
   if (typeof isPremium === 'function' && !isPremium()) {
@@ -11494,11 +11545,13 @@ function confirmImport () {
   const been = picked.length - wants;
   trackProductEvent('list_imported', { added: picked.length, visited: been, leftOut });
   if (picked.length) {
-  showToast('Imported!', [wants && `${wants} to Want to Try`, been && `${been} to Visited`].filter(Boolean).join(', ') + '.', 'success');
+  showToast(`Imported ${picked.length} place${picked.length === 1 ? '' : 's'}`, [wants && `${wants} to Want to Try`, been && `${been} to Visited`].filter(Boolean).join(', ') + '.', 'success');
   launchConfetti(2000);
+  } else if (leftOut) {
+  showToast('Nothing imported', 'Your free spots are full, so none of these could be added.', 'info');
   }
   if (leftOut) {
-  showToast('Cub limit reached', `${leftOut} more didn't fit. Grizzly saves unlimited spots.`, 'info');
+  if (picked.length) showToast('Cub limit reached', `${leftOut} more didn't fit. Grizzly saves unlimited spots.`, 'info');
   showGrizzlyUpsell('limit');
   }
 }
@@ -17439,6 +17492,7 @@ function installDismissed () {
 }
 
 function initInstallPrompt () {
+  watchInstallBanner();
   // If already installed, do nothing
   if (_isInStandaloneMode()) return;
 
@@ -17454,11 +17508,10 @@ function initInstallPrompt () {
   if (_isIos()) {
   if (!installDismissed()) {
     setTimeout(() => {
-      const banner = document.getElementById('install-banner');
       document.getElementById('install-android-content').style.display = 'none';
       document.getElementById('install-ios-content').style.display = 'flex';
       document.getElementById('install-accept-btn').style.display = 'none';
-      banner.classList.remove('hidden');
+      showInstallBanner();
     }, 5000);
   }
   }
@@ -17492,11 +17545,38 @@ function initInstallPrompt () {
   });
 }
 
+/* The banner floats over the bottom of the screen, right where a modal's
+   buttons live - it sat on top of the Import button in the notes import
+   window. While any window is open it stays hidden; a show that was asked
+   for meanwhile is remembered and lands when the last window closes. */
+let _installBannerWanted = false;
+function anyWindowOpen () {
+  return !!document.querySelector('.modal-overlay:not(.hidden), #chat-panel:not(.hidden)');
+}
+function syncInstallBanner () {
+  const banner = document.getElementById('install-banner');
+  if (!banner) return;
+  if (anyWindowOpen()) {
+  if (!banner.classList.contains('hidden')) _installBannerWanted = true;
+  banner.classList.add('hidden');
+  } else if (_installBannerWanted && !installDismissed()) {
+  _installBannerWanted = false;
+  banner.classList.remove('hidden');
+  }
+}
 function showInstallBanner () {
-  document.getElementById('install-banner').classList.remove('hidden');
+  _installBannerWanted = true;
+  syncInstallBanner();
 }
 function hideInstallBanner () {
-  document.getElementById('install-banner').classList.add('hidden');
+  _installBannerWanted = false;
+  document.getElementById('install-banner')?.classList.add('hidden');
+}
+function watchInstallBanner () {
+  const targets = document.querySelectorAll('.modal-overlay, #chat-panel');
+  if (!targets.length) return;
+  const observer = new MutationObserver(syncInstallBanner);
+  targets.forEach(el => observer.observe(el, { attributes: true, attributeFilter: ['class'] }));
 }
 
 /* App Badging - show count of wishlist items as badge */

@@ -60,6 +60,22 @@ asGrizzly(); // uses Grizzly-only features
   await p.waitForTimeout(1200);
   check(checkoutBody?.ref === 'inviterABC123' && checkoutBody?.uid === 'me000000001', 'checkout carries the invite');
 
+  // Back from checkout, the browser restores this page from its cache
+  // with the button still frozen on "Opening secure checkout..."; the
+  // pageshow hands it back so the upgrade can be retried or closed.
+  await p.waitForFunction(() => typeof openUpgradeModal === 'function', null, { timeout: 15000 }).catch(() => {});
+  await p.evaluate(() => openUpgradeModal());
+  await p.waitForTimeout(300);
+  const resetBtn = await p.evaluate(() => {
+    const btn = document.getElementById('upgrade-cta-btn');
+    btn.disabled = true;
+    btn.textContent = 'Opening secure checkout...';
+    window.dispatchEvent(new Event('pageshow'));
+    return { disabled: btn.disabled, label: btn.textContent, want: _upgradeLabel() };
+  });
+  check(!resetBtn.disabled && resetBtn.label === resetBtn.want, `the restored page resets the checkout button (${JSON.stringify(resetBtn)})`);
+  await p.evaluate(() => closeUpgradeModal());
+
   // ── Inviting friends ──
   await p.goto(`${BASE}/app.html`);
   await p.waitForTimeout(2000);

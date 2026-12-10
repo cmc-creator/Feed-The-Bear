@@ -75,6 +75,23 @@ const spot = (id, name, extra) => ({ id, name, cuisine: 'Mexican', tags: [], vis
   await p.waitForFunction(() => /on your Been There list/.test(document.querySelector('#toast-container')?.innerText || ''), null, { timeout: 12000 }).catch(() => {});
   check(/on your Been There list/.test(await p.locator('#toast-container').innerText()), 'and it says where it went');
 
+  // Tab counts come from the same data the cards render from, and stay
+  // live: data arriving after the first paint (the reload case) and
+  // marking a place visited both recount, with no view switch between.
+  const counts = () => p.evaluate(() => ({
+    want: document.getElementById('list-count-want').textContent,
+    been: document.getElementById('list-count-visited').textContent,
+  }));
+  await p.evaluate(() => {
+    state.restaurants.push({ id: 'late1', name: 'Late Arrival', cuisine: 'Thai', status: 'want-to-try', tags: [], visits: [], dishes: [] });
+    renderAll();
+  });
+  let c = await counts();
+  check(c.want === '2' && c.been === '2', `counts follow data that arrives after load (${JSON.stringify(c)})`);
+  await p.evaluate(() => markVisited('late1'));
+  c = await counts();
+  check(c.want === '1' && c.been === '3', `marking a place visited recounts the tabs (${JSON.stringify(c)})`);
+
   // Empty lists explain themselves.
   await p.evaluate(() => { state.restaurants = state.restaurants.filter(r => r.status !== 'want-to-try'); setView('want-to-try'); });
   check(/Nothing on your Want to Try list yet/.test(await p.locator('#restaurant-grid').innerText()), 'an empty list says what goes there');

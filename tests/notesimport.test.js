@@ -103,7 +103,43 @@ const KEEP_PASTE = [
   check(fileRows.some(r => r.includes("Binkley's") && /Been there/i.test(r)) && fileRows.some(r => r.includes('Hash Kitchen') && /Been there/i.test(r)), 'Keep ticked items are marked Been there');
   fs.rmSync(dir, { recursive: true, force: true });
 
-  check(!p.errors.length && !p2.errors.length, `no page errors ${[...p.errors, ...p2.errors].join(' | ')}`);
+  // A checklist whose first line is the list's own name (not one of the
+  // known title phrases): the name shows as the title, never as a row,
+  // and never counts toward import or the free limit. (A fresh page: the
+  // pages above end with full free accounts.)
+  const p3 = await newPage(browser, { seed: [] });
+  await p3.route(/overpass|nominatim|place-info|open-meteo/, r => r.abort());
+  await p3.goto(`${BASE}/app.html`);
+  await p3.waitForTimeout(1500);
+  await closeAllDialogs(p3);
+  const titled = await p3.evaluate(t => { const r = parseImportSource(t); return { n: r.length, title: r.title || '' }; }, 'Halifax eats\n☐ The Daily Grind\n☑ Sushi Nami');
+  check(titled.n === 2 && titled.title === 'Halifax eats', `a checklist title line becomes the list name (${JSON.stringify(titled)})`);
+  await p3.evaluate(() => showImportBookmarks());
+  await p3.fill('#import-paste-area', 'Halifax eats\n☐ The Daily Grind\n☑ Sushi Nami');
+  await p3.click('#import-parse-btn');
+  check((await p3.locator('#import-preview .import-list-name').innerText()).includes('Halifax eats'), 'the preview shows the list name');
+  check(await p3.locator('#import-preview .import-row').count() === 2, 'and the title is not a row');
+  check(/Import 2/.test(await p3.locator('#import-confirm-btn').innerText()), 'and it is not counted for import');
+  await p3.click('#import-confirm-btn');
+  const toastOk = await p3.waitForFunction(() => [...document.querySelectorAll('#toast-container .toast-title')].some(t => /Imported 2 places/.test(t.textContent)), null, { timeout: 6000 }).then(() => true).catch(() => false);
+  check(toastOk, 'a finished import says how many places landed');
+  check(await p3.evaluate(() => state.restaurants.some(r => r.name === 'The Daily Grind')), 'the titled import still lands its places');
+  await closeAllDialogs(p3);
+
+  // The install banner never sits on top of an open window (it covered
+  // the import's Import button): opening a window hides it, closing the
+  // window brings it back.
+  await p3.evaluate(() => { localStorage.removeItem('ftb_install_dismissed'); showInstallBanner(); });
+  check(await p3.locator('#install-banner').isVisible(), 'the install banner can show');
+  await p3.evaluate(() => showImportBookmarks());
+  await p3.waitForTimeout(250);
+  check(await p3.locator('#install-banner').isHidden(), 'opening a window hides the install banner');
+  await p3.evaluate(() => closeImportBookmarks());
+  await p3.waitForTimeout(250);
+  check(await p3.locator('#install-banner').isVisible(), 'and it returns when the window closes');
+  await p3.evaluate(() => hideInstallBanner());
+
+  check(!p.errors.length && !p2.errors.length && !p3.errors.length, `no page errors ${[...p.errors, ...p2.errors, ...p3.errors].join(' | ')}`);
   await browser.close();
   finish('notesimport');
 })();

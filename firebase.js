@@ -2044,6 +2044,16 @@ async function _handleUpgradeClick () {
   }
 }
 
+// Back from Stripe, the browser restores this page from its back/forward
+// cache with the upgrade button still frozen on "Opening secure
+// checkout..." - the navigation away never reset it. Whenever the page
+// is shown again, hand the button back so the upgrade can be retried or
+// the window closed.
+window.addEventListener('pageshow', () => {
+  const btn = document.getElementById('upgrade-cta-btn');
+  if (btn && btn.disabled) { btn.disabled = false; btn.textContent = _upgradeLabel(); }
+});
+
 // ─── ACCOUNT PORTAL UI UPDATE ─────────────────────────────────
 function updateAuthUI (user) {
   const el = id => document.getElementById(id);

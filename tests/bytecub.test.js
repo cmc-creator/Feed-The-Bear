@@ -102,6 +102,34 @@ const say = async (p, text) => {
   check(await p.evaluate(() => window.__area) === 'Arcadia, Phoenix, Arizona', `the AI is told your area (${await p.evaluate(() => window.__area)})`);
   await closeAllDialogs(p);
 
+  // "I went to X in <city>": the city is where it is, not part of its
+  // name. The bare name is looked up the way the Add form looks it up,
+  // and the place is found even when the city-laden query finds nothing.
+  const p2 = await newPage(browser, { seed: [] });
+  await p2.route(/overpass|nominatim|open-meteo/, r => r.abort());
+  const cubQueries = [];
+  await p2.route('**/api/place-info?mode=search**', r => {
+    const q = new URL(r.request().url()).searchParams.get('q');
+    cubQueries.push(q);
+    return r.fulfill({ json: { places: /Daily Grind/.test(q) && !/Halifax/.test(q)
+      ? [{ placeId: 'h1', name: 'The Daily Grind', address: '123 Spring Garden Rd, Halifax', lat: 44.64, lng: -63.57, kind: 'Cafe', rating: 4.7, reviews: 210, priceLevel: 1 }]
+      : [] } });
+  });
+  await p2.route('**/api/place-info?name=**', r => r.fulfill({ json: { found: false } }));
+  await p2.goto(`${BASE}/app.html`);
+  await p2.waitForTimeout(1800);
+  await closeAllDialogs(p2);
+  await p2.click('#cub-buddy .cub-btn');
+  await say(p2, 'I went to The Daily Grind in Halifax, had the latte, 4 stars');
+  const askedCity = await p2.waitForFunction(() => /Is it The Daily Grind, 123 Spring Garden Rd, Halifax/.test(document.getElementById('chat-messages').innerText), null, { timeout: 20000 }).then(() => true).catch(() => false);
+  check(askedCity, 'Byte Cub finds the place by its bare name, city stripped');
+  check(cubQueries.some(q => /Daily Grind/.test(q) && !/Halifax/.test(q)), `the lookup ran with the bare name (${cubQueries.join(' | ')})`);
+  await p2.locator('.chat-actions button', { hasText: 'Yes' }).last().click();
+  await p2.waitForTimeout(400);
+  const loggedCity = await p2.evaluate(() => state.restaurants.map(r => ({ n: r.name, s: r.status })));
+  check(loggedCity.some(r => r.n === 'The Daily Grind' && r.s === 'visited') && !loggedCity.some(r => /in Halifax/.test(r.n)), `logged under the clean name (${JSON.stringify(loggedCity)})`);
+  check(!p2.errors.length, `no page errors on the city page ${p2.errors.join(' | ')}`);
+
   check(!p.errors.length, `no page errors ${p.errors.join(' | ')}`);
   await browser.close();
   finish('bytecub');

@@ -4455,6 +4455,8 @@ body.light-mode .import-textarea { background: rgba(0,0,0,.05); border-color: rg
 }
 .import-tag.been { background: rgba(var(--primary-rgb), .16); color: var(--primary); }
 .import-count, .import-empty { font-size: .75rem; color: var(--text-dim); margin-bottom: 6px; }
+.import-list-name { font-size: .8rem; color: var(--text-dim); margin-bottom: 6px; }
+.import-list-name b { color: var(--text); }
 .import-empty { padding: 8px; }
 .import-preview { max-height: 280px; }
 .import-help { font-size: .8rem; color: var(--text-dim); margin: -4px 0 10px; }
