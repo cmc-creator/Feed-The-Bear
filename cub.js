@@ -346,6 +346,14 @@ window.Cub = (() => {
     const switching = !!window._ftbAccountSwitching;
     sheet.querySelector('.qa-save').disabled = !pick || !status || busy || switching;
     sheet.querySelector('.qa-save').textContent = status === 'visited' ? 'Save my visit' : 'Save place';
+    // The glowing top save (ftb-v254): the Dec 8 button lived only in the
+    // full form, but plain Add opens THIS sheet - so the sheet carries the
+    // same bar, pinned at its top, mirroring the footer button exactly.
+    const topSave = sheet.querySelector('.qa-save-top');
+    if (topSave) {
+      topSave.disabled = !pick || !status || busy || switching;
+      topSave.textContent = status === 'visited' ? 'Save my visit' : 'Save place';
+    }
     // A disabled save must say why (it used to just sit greyed out, e.g. for
     // a visited-before entry with no date picked).
     const hint = sheet.querySelector('.qa-save-hint');
@@ -507,12 +515,15 @@ window.Cub = (() => {
     el.setAttribute('aria-labelledby', 'qa-title');
     el.innerHTML = `
       <div class="modal-card qa-card">
-        <div class="qa-head">
-          <img class="qa-avatar" src="${AVATAR}" alt="" />
-          <div class="qa-say" aria-live="polite"></div>
-          <button type="button" class="icon-btn qa-close" aria-label="Close">✕</button>
+        <div class="qa-top">
+          <div class="qa-head">
+            <img class="qa-avatar" src="${AVATAR}" alt="" />
+            <div class="qa-say" aria-live="polite"></div>
+            <button type="button" class="icon-btn qa-close" aria-label="Close">✕</button>
+          </div>
+          <h2 id="qa-title" class="qa-title">Add a spot</h2>
+          <button type="button" class="btn-save-top qa-save-top" disabled>Save place</button>
         </div>
-        <h2 id="qa-title" class="qa-title">Add a spot</h2>
         <div class="qa-step-1">
           <input class="form-input qa-input" type="text" maxlength="120" autocomplete="off" enterkeyhint="search"
             placeholder="Name, or paste a TikTok, Instagram or Maps link" aria-label="Restaurant name, or a TikTok, Instagram or Google Maps link" />
@@ -661,6 +672,7 @@ window.Cub = (() => {
     videoButton.classList.add('qa-video');
     videoButton.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-4v12l-6-4z"/></svg><span>Record video</span>';
     el.querySelector('.qa-save').addEventListener('click', save);
+    el.querySelector('.qa-save-top').addEventListener('click', save);
     el.querySelector('.qa-more').addEventListener('click', moreDetails);
     el.querySelector('.qa-close').addEventListener('click', close);
     // A stray tap on the backdrop while a shared post is being read would lose it.
@@ -686,6 +698,8 @@ window.Cub = (() => {
     sheet.querySelector('.qa-dish').value = '';
     sheet.querySelector('.qa-cuisine').value = '';
     sheet.querySelector('.qa-save').disabled = true;
+    const topSaveReset = sheet.querySelector('.qa-save-top');
+    if (topSaveReset) { topSaveReset.disabled = true; topSaveReset.textContent = 'Save place'; }
     sheet.querySelector('.qa-photo-preview').classList.add('hidden');
     sheet.querySelectorAll('.qa-star').forEach(b => b.classList.remove('on'));
     sheet.querySelectorAll('.qa-status').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });

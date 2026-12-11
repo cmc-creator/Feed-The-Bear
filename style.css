@@ -1303,13 +1303,15 @@ button:focus-visible,
    small pill in the title row and it got lost among the form's other gold
    (owner screenshot, 2026-12-07) - the bar is the fix. */
 @property --save-tracer-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-#modal-overlay .modal-header {
+#modal-overlay .modal-header,
+#just-ate-overlay .modal-header {
   flex-direction: column;
   align-items: stretch;
   gap: 12px;
   padding-bottom: 16px;
 }
-#modal-overlay .modal-header-row {
+#modal-overlay .modal-header-row,
+#just-ate-overlay .modal-header-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1489,6 +1491,19 @@ body[data-ui-motion='reduced'] .btn-save-top::before { animation: none; }
 .detail-address { font-size: .82rem; color: rgba(255,255,255,.7); margin-top: 4px; }
 
 .detail-body { padding: 20px 24px 24px; }
+/* ftb-v254: a place page opened for a spot that is not in the cave yet
+   (openPlacePreview) leads with the same glowing save as the forms.
+   Sections that edit a saved spot do not exist for a preview. */
+#detail-save-top { margin-bottom: 16px; }
+#detail-overlay.detail-preview .your-order,
+#detail-overlay.detail-preview .detail-quick,
+#detail-overlay.detail-preview .detail-tags-wrap,
+#detail-overlay.detail-preview .detail-notes,
+#detail-overlay.detail-preview .detail-links,
+#detail-overlay.detail-preview .detail-visit-log,
+#detail-overlay.detail-preview .detail-reminder-wrap,
+#detail-overlay.detail-preview .detail-actions,
+#detail-overlay.detail-preview .detail-friends { display: none; }
 .detail-ratings-row {
   display: flex;
   gap: 20px;

@@ -1814,6 +1814,7 @@
       </div>
 
       <div class="detail-body">
+        <button id="detail-save-top" class="btn-save-top hidden" type="button">Save to Want to Try</button>
         <div class="detail-ratings-row">
           <div class="detail-rating-block">
             <div class="g-rating-display" id="detail-google-rating"></div>
@@ -3176,8 +3177,11 @@
   <div id="just-ate-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="just-ate-title">
     <div class="modal-card just-ate-card">
       <div class="modal-header">
-        <h2 id="just-ate-title">Just Ate</h2>
-        <button id="just-ate-close-btn" class="icon-btn" aria-label="Close">✕</button>
+        <div class="modal-header-row">
+          <h2 id="just-ate-title">Just Ate</h2>
+          <button id="just-ate-close-btn" class="icon-btn" aria-label="Close">✕</button>
+        </div>
+        <button id="just-ate-save-top" class="btn-save-top" type="button" disabled>Log it</button>
       </div>
       <div class="just-ate-body">
         <p class="ja-intro">Log a place you ate at. It goes on your <strong>Been There</strong> list with your rating, photos and notes.</p>

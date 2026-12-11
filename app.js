@@ -914,7 +914,7 @@ function invalidateFoodMedia () {
 
 function refreshMediaBusy () {
   const busy = foodMediaBusy();
-  document.querySelectorAll('#modal-save-btn, #modal-save-btn-top, #just-ate-save, .your-order-verdicts button').forEach(btn => {
+  document.querySelectorAll('#modal-save-btn, #modal-save-btn-top, #just-ate-save, #just-ate-save-top, .your-order-verdicts button').forEach(btn => {
     btn.disabled = busy;
     btn.setAttribute('aria-busy', String(busy));
   });
@@ -3928,7 +3928,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v253';
+const APP_BUILD = 'ftb-v254';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -4293,6 +4293,10 @@ function openDetailModal (id) {
   const r = state.restaurants.find(x => x.id === id);
   if (!r) return;
   state.detailId = id;
+  // A saved spot's page never carries the preview save bar (ftb-v254).
+  _detailPreview = null;
+  document.getElementById('detail-overlay').classList.remove('detail-preview');
+  document.getElementById('detail-save-top')?.classList.add('hidden');
   // A menu scan belongs to the spot it was taken at.
   const scan = document.getElementById('menu-scan-result');
   if (scan) { scan.classList.add('hidden'); scan.innerHTML = ''; }
@@ -4512,8 +4516,115 @@ function openDetailModal (id) {
 
 function closeDetailModal () {
   flushDetailNotes();
-  document.getElementById('detail-overlay').classList.add('hidden');
+  _detailPreview = null;
+  const overlay = document.getElementById('detail-overlay');
+  overlay.classList.add('hidden');
+  overlay.classList.remove('detail-preview');
+  document.getElementById('detail-save-top')?.classList.add('hidden');
   maybeHideOverlay();
+}
+
+/* ── Place page for a spot that is not in the cave yet (ftb-v254) ──
+   The detail dialog only ever rendered saved spots, so a place page
+   reached before saving had no save action on it at all. A preview
+   fills the same page from a plain place object and leads with the
+   glowing top save; saving lands the spot on Want to Try and reopens
+   the page as the saved spot, save bar gone. */
+let _detailPreview = null;
+
+function openPlacePreview (place) {
+  if (!place || !place.name) return;
+  flushDetailNotes();
+  const lat = Number.isFinite(place.lat) ? place.lat : null;
+  const lng = Number.isFinite(place.lng) ? place.lng : (Number.isFinite(place.lon) ? place.lon : null);
+  _detailPreview = {
+    name: String(place.name || '').slice(0, 80),
+    cuisine: String(place.cuisine || '').slice(0, 40),
+    address: String(place.address || '').slice(0, 200),
+    lat, lng,
+    website: String(place.website || ''),
+    photo: String(place.photo || ''),
+    googleRating: Number(place.googleRating) || Number(place.rating) || 0,
+    googleReviews: Number(place.googleReviews) || Number(place.reviews) || 0,
+    priceRange: Number(place.priceRange) || Number(place.priceLevel) || 0,
+  };
+  const p = _detailPreview;
+  const r = { ...p, id: 'preview', status: 'want-to-try', dateAdded: iso(), dateVisited: null, visits: [], myRating: 0, tags: [], notes: '', placeInfoAt: 1 };
+  state.detailId = null;
+
+  const [c1, c2] = cuisineGrad(r.cuisine);
+  const hero = document.getElementById('detail-hero');
+  const safePhoto = safeUrl(r.photo);
+  hero.style.backgroundImage = safePhoto ? `url('${safePhoto}')` : `linear-gradient(135deg, ${c1}, ${c2})`;
+  if (safePhoto) { hero.style.backgroundSize = 'cover'; hero.style.backgroundPosition = 'center'; }
+  document.getElementById('detail-name').textContent = r.name;
+  document.getElementById('detail-address').textContent = r.address || '';
+  document.getElementById('detail-cuisine-badge').textContent =
+    r.cuisine ? `${cuisineEmoji(r.cuisine)} ${r.cuisine}` : '';
+  document.getElementById('detail-google-rating').innerHTML = r.googleRating
+    ? googleStarsLgHtml(r.googleRating, r.googleReviews)
+    : '<label>Google Rating</label><div style="color:var(--text-dim);font-size:.85rem">Not available</div>';
+  document.getElementById('detail-google-rating').closest('.detail-rating-block')?.classList.toggle('hidden', !r.googleRating);
+  document.getElementById('detail-price').innerHTML =
+    `<label>Price Range</label><div style="font-size:1.2rem;color:var(--gold);font-weight:700">${priceDollars(r.priceRange) || '<span style="color:var(--text-dim);font-size:.85rem">Unknown</span>'}</div>`;
+  document.getElementById('detail-price').closest('.detail-rating-block')?.classList.toggle('hidden', !priceDollars(r.priceRange));
+  document.getElementById('detail-my-rating').innerHTML = visitsTileHtml(r);
+  // The hours/location boxes belong to the saved-spot render; drop any
+  // leftovers so a preview never shows the previous spot's facts.
+  document.getElementById('detail-hours')?.remove();
+  document.getElementById('detail-location')?.remove();
+  const dist = distOf(r);
+  const meta = [];
+  if (dist < Infinity) meta.push(`📍 ${fmtDist(dist)} away`);
+  meta.push(`📅 Added ${fmtDate(r.dateAdded)}`);
+  meta.push(`<span style="padding:3px 8px;border-radius:12px;font-size:.72rem;background:rgba(74,144,217,.15);color:var(--blue-lt);font-weight:600">🔖 Want to Try</span>`);
+  document.getElementById('detail-meta').innerHTML = meta.join('<span style="color:var(--border)">|</span>');
+  const claimLink = document.getElementById('detail-claim-link');
+  if (claimLink) {
+    const cq = new URLSearchParams({ from: 'app', place: r.name || '' });
+    if (r.address) cq.set('addr', r.address);
+    claimLink.href = `/claim.html?${cq.toString()}`;
+  }
+  const aiSumEl = document.getElementById('detail-ai-summary');
+  if (aiSumEl) aiSumEl.classList.add('hidden');
+  const overlay = document.getElementById('detail-overlay');
+  overlay.classList.add('detail-preview');
+  document.getElementById('detail-save-top')?.classList.remove('hidden');
+  overlay.classList.remove('hidden');
+  document.getElementById('ui-overlay').classList.remove('hidden');
+}
+window.openPlacePreview = openPlacePreview;
+
+function savePlacePreview () {
+  const p = _detailPreview;
+  if (!p) return;
+  if (foodMediaBusy()) { showToast('Please wait', 'Finish adding media before saving.', 'info'); return; }
+  if (window._ftbAccountSwitching) { showToast('Please wait', 'Your account is still loading. Give it a second, then save again.', 'info'); return; }
+  const r = {
+    id: uid(), name: p.name, cuisine: p.cuisine, priceRange: p.priceRange,
+    address: p.address, lat: p.lat, lng: p.lng, website: p.website, photo: p.photo,
+    googleRating: p.googleRating, googleReviews: p.googleReviews, myRating: 0, notes: '', tags: [],
+    collectionId: null, priority: '', status: 'want-to-try', dateAdded: iso(), dateVisited: null,
+    updatedAt: Date.now(), visits: [],
+  };
+  if (typeof isPremium === 'function' && !isPremium() && state.restaurants.length >= FREE_RESTAURANT_LIMIT) {
+    if (typeof holdSpotForGrizzly === 'function') holdSpotForGrizzly(r);
+    else showGrizzlyUpsell('limit');
+    closeDetailModal();
+    return;
+  }
+  state.restaurants.unshift(r);
+  if (saveData() === false) {
+    state.restaurants = state.restaurants.filter(x => x.id !== r.id);
+    renderAll();
+    showToast('Could not save', 'Your account is still loading. Give it a second, then save again.', 'error');
+    return;
+  }
+  renderAll();
+  trackProductEvent('place_preview_saved', { restaurantId: r.id });
+  showToast(`${r.name} saved`, 'On your Want to Try list.', 'success');
+  if (typeof celebrateMilestones === 'function') celebrateMilestones();
+  openDetailModal(r.id);
 }
 
 /* ── Detail Quick Capture: set rating / status / price inline ── */
@@ -5401,7 +5512,7 @@ function buildMapMarker (r) {
     ${r.googleRating ? `<div style="font-size:.8rem;margin-bottom:6px">⭐ ${r.googleRating}/5</div>` : ''}
     <div style="display:flex;gap:6px;margin-top:8px">
       ${r._nearbyElement
-        ? `<button onclick="openAddModalPreFilled('${escJsArg(r.name || '')}','${escJsArg(r.cuisine || '')}',{name:'${escJsArg(r.name || '')}',address:'${escJsArg(r.address || '')}',website:'${escJsArg(r.website || '')}',lat:${Number.isFinite(r.lat) ? Number(r.lat) : 'null'},lon:${Number.isFinite(r.lng) ? Number(r.lng) : 'null'}})" style="flex:1;padding:5px 8px;background:#E8B15A;color:#fff;border:none;border-radius:8px;font-size:.75rem;font-weight:600;cursor:pointer">Save</button>`
+        ? `<button onclick="openAddModalPreFilled('${escJsArg(r.name || '')}','${escJsArg(r.cuisine || '')}',{name:'${escJsArg(r.name || '')}',address:'${escJsArg(r.address || '')}',website:'${escJsArg(r.website || '')}',lat:${Number.isFinite(r.lat) ? Number(r.lat) : 'null'},lon:${Number.isFinite(r.lng) ? Number(r.lng) : 'null'}})" style="flex:1;padding:5px 8px;background:#E8B15A;color:#fff;border:none;border-radius:8px;font-size:.75rem;font-weight:600;cursor:pointer">Save</button><button onclick="window.openPlacePreview({name:'${escJsArg(r.name || '')}',cuisine:'${escJsArg(r.cuisine || '')}',address:'${escJsArg(r.address || '')}',website:'${escJsArg(r.website || '')}',lat:${Number.isFinite(r.lat) ? Number(r.lat) : 'null'},lng:${Number.isFinite(r.lng) ? Number(r.lng) : 'null'},googleRating:${Number(r.googleRating) || 0},priceRange:${Number(r.priceRange) || 0}})" style="flex:1;padding:5px 8px;background:#9B7BE0;color:#fff;border:none;border-radius:8px;font-size:.75rem;font-weight:600;cursor:pointer">Details</button>`
         : `<button onclick="window.__ftbOpenDetail('${r.id}')" style="flex:1;padding:5px 8px;background:#E8B15A;color:#fff;border:none;border-radius:8px;font-size:.75rem;font-weight:600;cursor:pointer">Details</button>`}
       ${(r.address || (Number.isFinite(r.lat) && Number.isFinite(r.lng))) ? `<button onclick="window.__ftbDirections('${r.id}')" style="flex:1;padding:5px 8px;background:#9B7BE0;color:#fff;border:none;border-radius:8px;font-size:.75rem;font-weight:600;cursor:pointer">Directions</button>` : ''}
     </div>
@@ -9784,6 +9895,7 @@ function setupEvents () {
 
   // Detail modal close
   document.getElementById('detail-close-btn').addEventListener('click', closeDetailModal);
+  document.getElementById('detail-save-top')?.addEventListener('click', savePlacePreview);
   document.getElementById('detail-overlay').addEventListener('click', e => {
   if (e.target === document.getElementById('detail-overlay')) closeDetailModal();
   });
@@ -10332,6 +10444,7 @@ function setupEvents () {
   if (e.key === 'Enter') { e.preventDefault(); if (!document.getElementById('just-ate-save').disabled) saveJustAte(); }
   });
   document.getElementById('just-ate-save')?.addEventListener('click', saveJustAte);
+  document.getElementById('just-ate-save-top')?.addEventListener('click', saveJustAte);
   const attachJustAteMedia = async (source = 'library') => {
   const room = FOOD_MEDIA_MAX - _justAte.media.length;
   if (room <= 0) { showToast(`Up to ${FOOD_MEDIA_MAX} per meal`, 'Remove one to add another.', 'info'); return; }
@@ -14297,7 +14410,11 @@ function renderJustAtePlaces () {
 function syncJustAteSave () {
   const btn = document.getElementById('just-ate-save');
   const typed = (document.getElementById('just-ate-place')?.value || '').trim();
-  if (btn) btn.disabled = foodMediaBusy() || !!window._ftbAccountSwitching || !(_justAte.placeId || typed);
+  const off = foodMediaBusy() || !!window._ftbAccountSwitching || !(_justAte.placeId || typed);
+  if (btn) btn.disabled = off;
+  // ftb-v254: the glowing top save mirrors the footer Log it button.
+  const topBtn = document.getElementById('just-ate-save-top');
+  if (topBtn) topBtn.disabled = off;
 }
 
 function openJustAte (restaurantId = null) {
