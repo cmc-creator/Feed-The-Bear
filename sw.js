@@ -3,7 +3,7 @@
    Offline-first cache strategy
    ════════════════════════════════════════════════════════════ */
 
-const CACHE = 'ftb-v252';
+const CACHE = 'ftb-v253';
 const ASSETS = [
   './',
   './index.html',
@@ -112,13 +112,19 @@ self.addEventListener('fetch', e => {
     (e.request.mode === 'navigate' || /\.(js|html|css|json|svg)$/.test(path) || path === '/');
 
   if (isAppFile) {
-    const fromCache = () => caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(cached => {
+    // ftb-v253: fallbacks read ONLY this build's cache. A bare caches.match
+    // searches every cache on the device, so after several quick builds a
+    // slow connection could be served a mix of two builds (new app.js with
+    // an old friends.js), and one missing function in the mix broke the
+    // share/save form - the top save button never appeared. One build, one
+    // cache: a client runs a single consistent set of files or the network.
+    const fromCache = () => caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(cached => {
       if (cached) return cached;
       // Only fall back to a page for page navigations — serving HTML
       // where JS/CSS is expected just causes confusing parse errors.
-      if (e.request.mode === 'navigate') return caches.match(url.includes('/app.html') ? './app.html' : './index.html');
+      if (e.request.mode === 'navigate') return c.match(url.includes('/app.html') ? './app.html' : './index.html');
       return new Response('', { status: 503 });
-    });
+    }));
     const network = fetch(e.request).then(resp => {
       if (resp.ok) {
         const clone = resp.clone();
@@ -130,14 +136,14 @@ self.addEventListener('fetch', e => {
     // the saved copy (if there is one); the download still finishes and is
     // saved for next time.
     network.catch(() => {}); // a late failure after the saved copy was used is fine
-    const slow = new Promise(resolve => setTimeout(resolve, 3000)).then(() => caches.match(e.request).then(c => c || network));
+    const slow = new Promise(resolve => setTimeout(resolve, 3000)).then(() => caches.open(CACHE).then(c => c.match(e.request)).then(c => c || network));
     e.respondWith(Promise.race([network, slow]).catch(fromCache));
     return;
   }
 
   // Cache-first for third-party assets (fonts, Leaflet, etc.)
   e.respondWith(
-    caches.match(e.request).then(cached => cached || fetch(e.request).then(resp => {
+    caches.open(CACHE).then(c => c.match(e.request)).then(cached => cached || fetch(e.request).then(resp => {
       if (resp.ok && e.request.method === 'GET') {
         const clone = resp.clone();
         caches.open(CACHE).then(c => c.put(e.request, clone));
