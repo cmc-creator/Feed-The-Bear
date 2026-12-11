@@ -3928,11 +3928,22 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v251';
+const APP_BUILD = 'ftb-v252';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
 { const sb = document.getElementById('settings-build'); if (sb) sb.textContent = APP_BUILD; }
+
+/* Leave a Rating (Settings): store ratings live on the store listing,
+   never inside the app. iOS opens the App Store listing; Android and
+   the web open the Google Play listing. window.open with _blank hands
+   the URL to the OS from the Capacitor shell instead of loading it
+   inside the webview. */
+const APP_STORE_URL = 'https://apps.apple.com/app/feed-the-bear-food-diary/id6833204509';
+function openStoreRating () {
+  window.open(IS_IOS_APP ? APP_STORE_URL : PLAY_URL, '_blank', 'noopener');
+}
+{ const rb = document.getElementById('settings-rate-btn'); if (rb) rb.addEventListener('click', () => { try { trackProductEvent('rate_settings_opened'); } catch { /* analytics only */ } openStoreRating(); }); }
 
 let _updateRetryTimer = null;
 async function checkForNewBuild () {
