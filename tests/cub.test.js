@@ -36,8 +36,8 @@ const NEARBY = [
   await p.locator('.qa-sugg', { hasText: 'Taqueria El Sol' }).click();
   check(await p.inputValue('.qa-cuisine') === 'Mexican', 'the cub guesses Mexican from "Taqueria"');
   check(/12 Main St, Scottsdale/.test(await p.locator('.qa-place-meta').innerText()), 'address comes from the place data');
-  check(await p.locator('.qa-save').isDisabled(), 'save waits for Been there / Want to try');
-  check((await p.locator('.qa-save-hint').innerText()).includes('Pick Want to Try or Visited to save'), 'and the greyed save says what it is waiting for');
+  check(await p.locator('.qa-save').isEnabled(), 'save is live the moment the place is confirmed (ftb-v255)');
+  check(await p.locator('.qa-status[data-status="want-to-try"]').evaluate(b => b.classList.contains('active') && b.getAttribute('aria-pressed') === 'true'), 'Want to Try comes pre-picked, ready to change with one tap');
   await p.click('.qa-status[data-status="want-to-try"]');
   await p.click('.qa-details summary');
   await p.fill('.qa-dish', 'Birria tacos');

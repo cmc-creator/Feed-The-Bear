@@ -3928,7 +3928,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v254';
+const APP_BUILD = 'ftb-v255';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -10408,7 +10408,7 @@ function setupEvents () {
   document.getElementById('just-ate-close-btn')?.addEventListener('click', closeJustAte);
   document.getElementById('just-ate-overlay')?.addEventListener('click', e => { if (e.target.id === 'just-ate-overlay') closeJustAte(); });
   document.getElementById('just-ate-place')?.addEventListener('input', () => {
-  _justAte.placeId = null; _justAte.found = null;
+  _justAte.placeId = null; _justAte.found = null; _justAte.confirmed = false;
   renderJustAtePlaces();
   searchJustAtePlaces();
   });
@@ -10419,6 +10419,9 @@ function setupEvents () {
   const real = btn.dataset.g != null ? _justAte.results[Number(btn.dataset.g)] : null;
   _justAte.placeId = r?.id || null;
   _justAte.found = real || null;
+  // ftb-v255: tapping a result IS the confirmation - this is the moment
+  // the glowing top save arrives on the form, live.
+  _justAte.confirmed = true;
   if (r || real) document.getElementById('just-ate-place').value = (r || real).name;
   // Rated it before? Start from that rating.
   if (r?.myRating && !_justAte.stars) setJustAteStars(r.myRating);
@@ -14316,7 +14319,7 @@ function photoReveal (dataUrl, caption = '') {
 
 /* ── Just Ate: log a meal in about ten seconds ──────────────── */
 // `found`: a real restaurant picked from search (Google), used when it isn't saved yet.
-let _justAte = { placeId: null, verdict: null, media: [], stars: 0, found: null, results: [] };
+let _justAte = { placeId: null, verdict: null, media: [], stars: 0, found: null, results: [], confirmed: false };
 let _justAteSearchTimer = null;
 let _justAteSearchSeq = 0;
 
@@ -14412,9 +14415,15 @@ function syncJustAteSave () {
   const typed = (document.getElementById('just-ate-place')?.value || '').trim();
   const off = foodMediaBusy() || !!window._ftbAccountSwitching || !(_justAte.placeId || typed);
   if (btn) btn.disabled = off;
-  // ftb-v254: the glowing top save mirrors the footer Log it button.
+  // ftb-v255: the glowing top save ARRIVES with confirmation - it is not
+  // on the form at all while she is still searching, and appears, live,
+  // at the top the moment she picks the place she ate at (its disabled
+  // state then mirrors the footer button, e.g. while media uploads).
   const topBtn = document.getElementById('just-ate-save-top');
-  if (topBtn) topBtn.disabled = off;
+  if (topBtn) {
+    topBtn.classList.toggle('hidden', !_justAte.confirmed);
+    topBtn.disabled = off;
+  }
 }
 
 function openJustAte (restaurantId = null) {
@@ -14422,7 +14431,7 @@ function openJustAte (restaurantId = null) {
   const overlay = document.getElementById('just-ate-overlay');
   if (!overlay) return;
   const preset = restaurantId ? state.restaurants.find(r => r.id === restaurantId) : null;
-  _justAte = { placeId: preset?.id || null, verdict: null, media: [], stars: 0, found: null, results: [] };
+  _justAte = { placeId: preset?.id || null, verdict: null, media: [], stars: 0, found: null, results: [], confirmed: !!preset };
   document.getElementById('just-ate-place').value = preset?.name || '';
   const linkInput = document.getElementById('just-ate-link');
   if (linkInput) linkInput.value = '';

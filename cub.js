@@ -299,7 +299,6 @@ window.Cub = (() => {
     sheet.querySelector('.qa-cuisine').value = pick.cuisine || '';
     sheet.querySelector('.qa-place-meta').textContent = [pick.address, Number.isFinite(pick.dist) ? app().fmtDist(pick.dist) + ' away' : ''].filter(Boolean).join(' · ');
     const flavor = pick.cuisine ? `${pick.cuisine}! ` : '';
-    say(`${flavor}Have you been, or is it on your hit list?`);
     // From a food post: you haven't been yet, so default to Want to Try with
     // the dish from the video - then open the full Log It form with everything
     // filled in, so she reviews it and taps Save herself (Connie, 2026-12-05:
@@ -322,7 +321,12 @@ window.Cub = (() => {
       return;
     }
     track('quick_add_place_picked', { source: pick.source, hasCuisine: !!pick.cuisine });
-    syncSave();
+    // ftb-v255: confirming the place opens the form READY to save. Want
+    // to Try is picked for her - visibly selected, one tap to change it
+    // to Here now or Went before - and the glowing top save is live from
+    // this moment, never a greyed ornament gated on more input.
+    setStatus('want-to-try');
+    say(`${flavor}Have you been, or is it on your hit list?`);
   }
 
   function setStatus (s) {
@@ -346,9 +350,11 @@ window.Cub = (() => {
     const switching = !!window._ftbAccountSwitching;
     sheet.querySelector('.qa-save').disabled = !pick || !status || busy || switching;
     sheet.querySelector('.qa-save').textContent = status === 'visited' ? 'Save my visit' : 'Save place';
-    // The glowing top save (ftb-v254): the Dec 8 button lived only in the
-    // full form, but plain Add opens THIS sheet - so the sheet carries the
-    // same bar, pinned at its top, mirroring the footer button exactly.
+    // The glowing top save (ftb-v254, re-specced ftb-v255): the sheet
+    // carries the same bar as the full form, pinned at its top - but it
+    // only exists on the step-2 form (cub.css hides it during search and
+    // selection), and because confirming a place defaults the status, it
+    // is live the moment it appears. It mirrors the footer button.
     const topSave = sheet.querySelector('.qa-save-top');
     if (topSave) {
       topSave.disabled = !pick || !status || busy || switching;

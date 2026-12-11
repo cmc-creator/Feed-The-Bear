@@ -133,9 +133,12 @@ const { BASE, ROOT, check, launch, newPage, closeAllDialogs, finish } = require(
   await p.click('.qa-change');
   await p.fill('.qa-input', 'New Smart Fill Cafe');
   await p.locator('.qa-input').press('Enter');
-  check(await p.locator('.qa-save').isDisabled()
-    && await p.locator('.qa-status[aria-pressed="true"]').count() === 0,
-    'searching again clears stale visit selection and requires a fresh choice');
+  check(await p.evaluate(() => {
+    const pressed = document.querySelectorAll('.qa-status[aria-pressed="true"]');
+    return !document.querySelector('.qa-save').disabled && pressed.length === 1
+      && pressed[0].dataset.status === 'want-to-try'
+      && !document.getElementById('quick-add-overlay').classList.contains('went-before');
+  }), 'searching again clears the stale visit choice: the fresh place starts on the Want to Try default (ftb-v255)');
   await p.evaluate(() => __finishSmartFill({ cuisine: 'Stale cuisine', description: 'Old place note' }));
   await p.waitForTimeout(100);
   check(await p.locator('.qa-cuisine').inputValue() !== 'Stale cuisine',

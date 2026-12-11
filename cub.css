@@ -5,8 +5,11 @@
 /* ── Quick Add ── */
 .qa-card { max-width: 460px; padding: 18px 20px 20px; max-height: calc(100vh - 32px); }
 /* ftb-v254: the head, title and glowing top save ride in one sticky bar,
-   pulled out over the card padding like the form's .modal-header, so the
-   save is pinned at the top of the sheet from the moment it opens. */
+   pulled out over the card padding like the form's .modal-header.
+   ftb-v255: the bar's save button is NOT part of the search step - it
+   arrives with the step-2 entry form, live, the moment a place is
+   confirmed. A disabled gold ornament on the search step is exactly
+   what Connie rejected, so CSS keeps it off step 1 entirely. */
 .qa-top {
   position: sticky; top: 0; z-index: 4;
   margin: -18px -20px 12px; padding: 18px 20px 12px;
@@ -15,7 +18,8 @@
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
 .qa-top .qa-title { margin-bottom: 12px; }
-.qa-save-top { width: 100%; }
+.qa-save-top { width: 100%; display: none; }
+#quick-add-overlay.step-2 .qa-save-top { display: block; }
 .qa-card .btn-save-top { height: 48px; }
 /* Step 2 is the working step: the bar compresses (the Cub's face and
    speech step aside, the close stays) so the whole collapsed flow and
