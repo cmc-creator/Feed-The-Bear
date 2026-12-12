@@ -1910,7 +1910,7 @@ function offerShareMeal (opts) {
     // seconds asks again once the open has settled instead of the
     // offer being dropped for the day.
     if (typeof window.ftbSettled === 'function' && !window.ftbSettled()) {
-      const wait = Math.max(600, 4600 - (Date.now() - (window._ftbOpenAt || Date.now())));
+      const wait = Math.max(150, 4150 - (Date.now() - (window._ftbOpenAt || Date.now())));
       setTimeout(() => offerShareMeal(opts), wait);
     }
     return;
