@@ -22,19 +22,12 @@
 
 const Stripe = require('stripe');
 const admin  = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { rewardInviter } = require('./_referral');
 const play = require('./_play');
 const { vipFor, grantVip } = require('./owner');
 const { sendEmail, emailHtml, esc } = require('./_email');
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 // Signature checks need the exact bytes Stripe sent, so read the raw body.
 function rawBody (req) {

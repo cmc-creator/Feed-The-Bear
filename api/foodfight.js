@@ -14,7 +14,7 @@
    A few throws a day keeps it cute instead of spammy.
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { bump } = require('./_count');
 const { sendMulticast } = require('./_push');
 
@@ -34,14 +34,6 @@ const PER_FRIEND = 3;    // throws a day at the same friend
 const ID_RE = /^[a-z0-9]{8,40}$/;
 const UID_RE = /^[A-Za-z0-9]{6,128}$/;
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 const pairKey = (a, b) => [a, b].sort().join('_');
 const today = () => new Date(Date.now() - 7 * 3600e3).toISOString().slice(0, 10); // US-ish day

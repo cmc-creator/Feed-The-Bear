@@ -20,6 +20,7 @@
    ════════════════════════════════════════════════════════════ */
 
 const admin = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const Stripe = require('stripe');
 
 const OWNERS = ['cmc@conniemichelleconsulting.com'];
@@ -27,14 +28,6 @@ const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
 const CODE_RE = /^[A-Z0-9_-]{3,30}$/;
 const APP = 'https://www.feed-the-bear.com';
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 function owners () {
   const extra = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
@@ -42,8 +35,15 @@ function owners () {
 }
 
 // Everyone who has an account, newest first (Firebase Auth is the record,
-// so sign-ups the app never reported still show).
-async function signupList (fb) {
+// so sign-ups the app never reported still show). Cached briefly so opening
+// or refreshing /owner.html does not re-scan up to 10k Auth records every call.
+let _signupsCache = null; // { data, expires }
+const SIGNUPS_TTL_MS = 60 * 1000;
+
+async function signupList (fb, forceRefresh = false) {
+  if (!forceRefresh && _signupsCache && _signupsCache.expires > Date.now()) {
+    return _signupsCache.data;
+  }
   const users = [];
   let pageToken;
   for (let i = 0; i < 10; i++) {
@@ -60,7 +60,9 @@ async function signupList (fb) {
     via: (u.providerData || []).some(p => p.providerId === 'google.com') ? 'Google' : 'email',
     at: new Date(at(u)).toISOString(), lastAt: u.metadata?.lastSignInTime ? new Date(u.metadata.lastSignInTime).toISOString() : '',
   }));
-  return { recent, today: since(1), week: since(7), month: since(30), total: users.length };
+  const data = { recent, today: since(1), week: since(7), month: since(30), total: users.length };
+  _signupsCache = { data, expires: Date.now() + SIGNUPS_TTL_MS };
+  return data;
 }
 
 const stripeOrNull = () => (process.env.STRIPE_SECRET_KEY ? Stripe(process.env.STRIPE_SECRET_KEY) : null);
@@ -191,26 +193,29 @@ module.exports = async function handler (req, res) {
 
   try {
     if (req.method === 'GET') {
-      const snap = await db.collection('vips').orderBy('at', 'desc').limit(200).get();
+      const { emailReady } = require('./_email');
+      const [snap, codes, fsnap, claims, esnap, signups, alertsSnap, partners] = await Promise.all([
+        db.collection('vips').orderBy('at', 'desc').limit(200).get(),
+        listCodes(stripe).catch(err => ({ codes: [], error: err.message })),
+        db.collection('featured').orderBy('at', 'desc').limit(100).get(),
+        db.collection('businessClaims').orderBy('at', 'desc').limit(100).get()
+          .then(s => s.docs.map(d => {
+            const c = d.data() || {};
+            return { id: d.id, placeName: c.placeName || '', placeId: c.placeId || '', address: c.address || '',
+              source: c.source || '', caveHandle: c.caveHandle || '', claimantName: c.claimantName || '',
+              role: c.role || '', email: c.email || '', phone: c.phone || '', at: c.at || '' };
+          }))
+          .catch(() => []),
+        db.collection('creatorEarnings').limit(200).get(),
+        signupList(fb, req.query?.refresh === '1').catch(err => ({ error: err.message })),
+        db.doc('config/ownerAlerts').get(),
+        partnerCodes(db),
+      ]);
       const vips = snap.docs.map(d => {
         const v = d.data();
         return { email: d.id, note: v.note || '', until: v.until || null, at: v.at || '', live: isLive(v), pending: !v.uid, endedAt: v.endedAt || null };
       });
-      const codes = await listCodes(stripe).catch(err => ({ codes: [], error: err.message }));
-      const fsnap = await db.collection('featured').orderBy('at', 'desc').limit(100).get();
       const featured = fsnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      // Restaurant claims (api/business-claim.js): businesses claiming
-      // a spot members saved. Newest first; a read hiccup shows an
-      // empty list, never a broken portal.
-      const claims = await db.collection('businessClaims').orderBy('at', 'desc').limit(100).get()
-        .then(snap => snap.docs.map(d => {
-          const c = d.data() || {};
-          return { id: d.id, placeName: c.placeName || '', placeId: c.placeId || '', address: c.address || '',
-            source: c.source || '', caveHandle: c.caveHandle || '', claimantName: c.claimantName || '',
-            role: c.role || '', email: c.email || '', phone: c.phone || '', at: c.at || '' };
-        }))
-        .catch(() => []);
-      const esnap = await db.collection('creatorEarnings').limit(200).get();
       const creators = await Promise.all(esnap.docs.map(async d => {
         const e = d.data();
         let email = '';
@@ -219,12 +224,10 @@ module.exports = async function handler (req, res) {
         return { uid: d.id, email, handle, owedCents: e.owedCents || 0, earnedCents: e.earnedCents || 0, paidCents: e.paidCents || 0, payments: e.payments || 0, lastAt: e.lastAt || '' };
       }));
       creators.sort((a, b) => b.owedCents - a.owedCents);
-      const signups = await signupList(fb).catch(err => ({ error: err.message }));
-      const alerts = (await db.doc('config/ownerAlerts').get()).data() || {};
+      const alerts = alertsSnap.data() || {};
       let phone = 0;
       try { phone = ((await db.doc(`pushTokens/${(await fb.auth().getUserByEmail(me)).uid}`).get()).data()?.tokens || []).length; } catch { /* no phone yet */ }
-      const { emailReady } = require('./_email');
-      return res.status(200).json({ vips, codes: codes.codes, codesError: codes.error || null, me, partners: await partnerCodes(db), featured, claims, creators,
+      return res.status(200).json({ vips, codes: codes.codes, codesError: codes.error || null, me, partners, featured, claims, creators,
         signups, alerts: { push: alerts.push !== false, email: alerts.email !== false, phone, emailReady: emailReady() } });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });

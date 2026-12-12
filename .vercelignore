@@ -5,3 +5,12 @@ tests/
 store/
 scripts/
 native/
+build/
+munchling-ios/
+nyx*-ios/
+firestore.rules
+firebase.json
+.firebaserc
+camera-test.html
+LICENSE
+

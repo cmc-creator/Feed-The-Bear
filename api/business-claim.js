@@ -18,7 +18,7 @@
    Environment: FIREBASE_SERVICE_ACCOUNT (same as verify-session.js)
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { overLimit, clientIp } = require('./_limit');
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
@@ -30,14 +30,6 @@ const ROLES = ['owner', 'manager', 'other'];
 // leads are shown back in owner.html), whitespace tidied, capped.
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 module.exports = async function handler (req, res) {
   res.setHeader('Cache-Control', 'no-store');

@@ -9,6 +9,23 @@ on:
   workflow_dispatch:
 
 jobs:
+  server-tests:
+    name: Server & hardening tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run pure-Node API & static tests
+        working-directory: tests
+        run: node run-all.js --server-only
+
   test:
     # Pinned: the browser install (playwright --with-deps) fails on Ubuntu 26,
     # which ubuntu-latest moved to in Oct 2026.

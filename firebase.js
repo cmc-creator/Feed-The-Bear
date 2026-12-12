@@ -643,7 +643,11 @@ async function fbSaveProfileCloud (uid, profile) {
   // Billing fields are server-owned (see firestore.rules) — never send them
   // from the client or the whole write gets rejected. Friends sync on their
   // own (fbSaveFriendsCloud), so a stale copy here can't overwrite them.
-  const { plan, stripeCustomerId, stripeSessionId, upgradedAt, friends, friendsAt, profileShareId, ...safe } = profile;
+  const {
+    plan, stripeCustomerId, stripeSessionId, upgradedAt,
+    compedBy, vipUntil, trialEndsAt, cancelAtPeriodEnd,
+    friends, friendsAt, profileShareId, ...safe
+  } = profile;
   // The public cave page reads the points total from this doc when the
   // live profile's copy is stale, so keep it here too — but only when
   // the total is really above zero: a failed count must never wipe a

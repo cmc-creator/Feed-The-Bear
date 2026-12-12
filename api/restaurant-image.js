@@ -15,6 +15,7 @@
 
 const { guard } = require('./_guard');
 const { overLimit } = require('./_limit');
+const { isPublicHost, resolvesPublic, safeHttpUrl, fetchWithTimeout, readCapped } = require('./_net');
 const WIKI_API = 'https://en.wikipedia.org/w/api.php';
 
 function cors (res) {
@@ -24,42 +25,6 @@ function cors (res) {
 }
 
 // Rate limits live in the database, so they hold across server restarts (_limit.js).
-
-// The website scraper must never reach private or internal addresses.
-function isPublicHost (hostname = '') {
-  const h = String(hostname).toLowerCase().replace(/^\[|\]$/g, '');
-  if (!h || h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal')) return false;
-  if (h.includes(':')) return false; // IPv6 literals
-  const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
-  if (!m) return /[a-z]/.test(h);
-  const [a, b] = [Number(m[1]), Number(m[2])];
-  return !(a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224);
-}
-
-// A public-looking name can still point at a private address (x.127.0.0.1.nip.io),
-// so check where it actually resolves too.
-async function resolvesPublic (hostname = '') {
-  if (!isPublicHost(hostname)) return false;
-  try {
-    const addrs = await require('dns').promises.lookup(hostname, { all: true });
-    return addrs.length > 0 && addrs.every(({ address, family }) => family === 4
-      ? isPublicHost(address)
-      : /^[23][0-9a-f]{3}:/i.test(address)); // IPv6: global unicast only
-  } catch { return false; }
-}
-
-function safeHttpUrl (value = '') {
-  const v = String(value || '').trim();
-  if (!v) return '';
-  try {
-    const u = new URL(v);
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
-    return u.toString();
-  } catch {
-    return '';
-  }
-}
 
 function looksLikeJunkImage (url = '') {
   return /(logo|icon|favicon|avatar|sprite|placeholder|default[_-]?image|og-default|map[_-]?pin|marker|expireddomains|hugedomains|sedo\.|afternic|dan\.com\/|parkingcrew|bodis\.|parked\.com|domainmarket|undeveloped\.com|godaddy\.com\/domain|premium[-_ ]?domain|domain[-_ ]?for[-_ ]?sale|buy[-_ ]?this[-_ ]?domain)/i.test(url);
@@ -89,16 +54,6 @@ async function providerFail (provider, step, resp) {
     providerResting[provider] = Date.now() + 60 * 60 * 1000;
   }
   return '';
-}
-
-async function fetchWithTimeout (url, opts = {}, timeoutMs = 5000) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...opts, signal: ctrl.signal });
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 /* ── 1. Google Places API (New) ─────────────────────────────── */
@@ -256,10 +211,10 @@ async function scrapeWebsiteImage (website = '') {
     if (resp.status < 300 || resp.status >= 400) break;
     url = safeHttpUrl(new URL(resp.headers.get('location') || '', url).toString());
   }
-  if (!resp.ok) return { parked: false, photoUrl: '' };
+  if (!resp || !resp.ok) return { parked: false, photoUrl: '' };
   const type = String(resp.headers.get('content-type') || '').toLowerCase();
   if (!type.includes('text/html') && !type.includes('application/xhtml+xml')) return { parked: false, photoUrl: '' };
-  const html = await resp.text();
+  const html = await readCapped(resp, 256 * 1024).catch(() => '');
   if (looksLikeParkedDomainPage(html)) return { parked: true, photoUrl: '' };
   return { parked: false, photoUrl: extractMetaImage(html, url) };
 }

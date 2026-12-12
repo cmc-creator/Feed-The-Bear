@@ -3,7 +3,7 @@
    Offline-first cache strategy
    ════════════════════════════════════════════════════════════ */
 
-const CACHE = 'ftb-v257';
+const CACHE = 'ftb-v258';
 const ASSETS = [
   './',
   './index.html',
@@ -153,7 +153,7 @@ self.addEventListener('fetch', e => {
   );
 });
 
-/* â”€â”€ Push notification scheduling â”€â”€ */
+/* ── Push notification scheduling ── */
 // A "near a spot" notification carries the spot: show it in an open app
 // window if there is one, otherwise open the app on that spot.
 self.addEventListener('notificationclick', e => {
@@ -171,17 +171,24 @@ self.addEventListener('notificationclick', e => {
   })());
 });
 
+// Best-effort short-delay reminder inside an active SW (long delays are also
+// persisted in state.settings and checked on app open/resume because browsers
+// terminate idle service workers after ~30s).
+const MAX_SW_TIMER_MS = 60 * 60 * 1000;
 self.addEventListener('message', e => {
   if (e.data?.type === 'SCHEDULE_REMINDER') {
-    const { title, body, delay } = e.data;
+    const { title, body, delay, spot, url } = e.data;
+    const ms = Number(delay);
+    if (!Number.isFinite(ms) || ms < 0 || ms > MAX_SW_TIMER_MS) return;
     setTimeout(() => {
       self.registration.showNotification(title, {
         body,
-        icon: 'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 64 64\'><text y=\'52\' font-size=\'52\'>ðŸ»</text></svg>',
-        badge: 'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 64 64\'><text y=\'52\' font-size=\'52\'>ðŸ»</text></svg>',
-        tag: 'ftb-reminder',
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        tag: spot ? `ftb-reminder-${spot}` : 'ftb-reminder',
+        data: { spot: spot || '', url: url || './app.html' },
         requireInteraction: true,
       });
-    }, delay);
+    }, ms);
   }
 });

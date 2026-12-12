@@ -3,7 +3,9 @@
   "private": true,
   "description": "Browser tests. Serve the repo root on :8765 first (python -m http.server 8765).",
   "scripts": {
-    "test": "node run-all.js"
+    "test": "node run-all.js",
+    "test:server": "node run-all.js --server-only",
+    "test:browser": "node run-all.js --browser-only"
   },
   "devDependencies": {
     "playwright-core": "1.56.1"

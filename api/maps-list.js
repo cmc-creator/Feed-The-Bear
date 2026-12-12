@@ -18,32 +18,13 @@
    ════════════════════════════════════════════════════════════ */
 
 const { guard } = require('./_guard');
-const { overLimit } = require('./_limit');
+const { overLimit, clientIp } = require('./_limit');
+const { hostOf, isPublicHost, resolvesPublic, fetchWithTimeout, readCapped } = require('./_net');
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 const MAX_HOPS = 6;
 const MAX_HTML = 1024 * 1024;
 const MAX_NAMES = 250;
-
-function hostOf (u) { try { return new URL(u).hostname.toLowerCase(); } catch { return ''; } }
-
-// Never fetch internal targets: localhost names, .local/.internal
-// suffixes, and private or loopback IP literals. (Same rule as
-// resolve-link.js.)
-function hostBlocked (h) {
-  if (!h) return true;
-  if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal')) return true;
-  const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (m) {
-    const [a, b] = [Number(m[1]), Number(m[2])];
-    if (a === 10 || a === 127 || a === 0) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 169 && b === 254) return true;
-  }
-  if (h === '::1' || h.startsWith('[')) return true;
-  return false;
-}
 
 // Only Maps share links may start the chain.
 function startHostOk (h) {
@@ -52,12 +33,10 @@ function startHostOk (h) {
 }
 
 function timedFetch (url, ms = 8000) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), ms);
-  return fetch(url, {
+  return fetchWithTimeout(url, {
     headers: { 'User-Agent': UA, 'Accept-Language': 'en-US,en;q=0.9' },
-    redirect: 'manual', signal: ctrl.signal,
-  }).finally(() => clearTimeout(timer));
+    redirect: 'manual',
+  }, ms);
 }
 
 const decode = s => String(s || '')
@@ -150,25 +129,10 @@ function extractListPlaces (html) {
   return { title, names: out.slice(0, MAX_NAMES) };
 }
 
-async function readCapped (resp) {
-  if (!resp.body?.getReader) return (await resp.text()).slice(0, MAX_HTML);
-  const reader = resp.body.getReader();
-  const chunks = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    total += value.length;
-    if (total >= MAX_HTML) { try { await reader.cancel(); } catch { /* fine */ } break; }
-  }
-  return Buffer.concat(chunks).toString('utf8');
-}
-
 async function fetchListPage (link) {
   let url = link;
   for (let hop = 0; hop <= MAX_HOPS; hop++) {
-    if (!/^https:\/\//i.test(url) || hostBlocked(hostOf(url))) return { html: '', finalUrl: '' };
+    if (!/^https:\/\//i.test(url) || !(await resolvesPublic(hostOf(url)))) return { html: '', finalUrl: '' };
     let resp;
     try { resp = await timedFetch(url); } catch { return { html: '', finalUrl: '' }; }
     const loc = resp.headers.get('location') || '';
@@ -177,7 +141,7 @@ async function fetchListPage (link) {
       continue;
     }
     if (resp.status < 200 || resp.status >= 300) return { html: '', finalUrl: url };
-    const html = await readCapped(resp).catch(() => '');
+    const html = await readCapped(resp, MAX_HTML).catch(() => '');
     return { html, finalUrl: url };
   }
   return { html: '', finalUrl: url };
@@ -187,10 +151,10 @@ module.exports = async function handler (req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   const link = String(req.query.url || '').trim().slice(0, 600);
   const host = hostOf(link);
-  if (!link || !/^https:\/\//i.test(link) || hostBlocked(host) || !startHostOk(host)) {
+  if (!link || !/^https:\/\//i.test(link) || !isPublicHost(host) || !startHostOk(host)) {
     return res.status(400).json({ error: 'That is not a Maps share link I can follow.' });
   }
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  const ip = clientIp(req);
   if (await overLimit(`mapslist:${ip}`, 20, 600)) return res.status(429).json({ error: 'Slow down a little and try again in a few minutes.' });
   if (!await guard(req, res)) return;
 

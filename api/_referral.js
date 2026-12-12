@@ -71,7 +71,9 @@ async function expireReward ({ db, stripe, uid }) {
   if (!until) return { grizzlyUntil: null, invites: reward.invites || 0 };
   if (until > Date.now()) return { grizzlyUntil: reward.grizzlyUntil, invites: reward.invites || 0 };
   const profile = (await db.doc(`users/${uid}/meta/profile`).get()).data() || {};
-  if (profile.plan === 'grizzly' && !(await hasLiveSubscription(stripe, profile.stripeCustomerId))) {
+  const activeOwnerVip = profile.compedBy === 'owner'
+    && (!profile.vipUntil || Date.parse(profile.vipUntil) > Date.now());
+  if (profile.plan === 'grizzly' && !activeOwnerVip && !(await hasLiveSubscription(stripe, profile.stripeCustomerId))) {
     await db.doc(`users/${uid}/meta/profile`).set({ plan: 'free' }, { merge: true });
   }
   await db.doc(`rewards/${uid}`).set({ grizzlyUntil: null }, { merge: true });

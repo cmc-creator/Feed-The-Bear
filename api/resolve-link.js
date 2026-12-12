@@ -15,36 +15,15 @@
    ════════════════════════════════════════════════════════════ */
 
 const { guard } = require('./_guard');
-const { overLimit } = require('./_limit');
+const { overLimit, clientIp } = require('./_limit');
+const { hostOf, isPublicHost, resolvesPublic, fetchWithTimeout, readCapped } = require('./_net');
 
 const UA = 'Mozilla/5.0 (compatible; FeedTheBear/1.0; +https://www.feed-the-bear.com)';
 const MAX_HOPS = 5;
 const MAX_HTML = 256 * 1024;
 
-function hostOf (u) { try { return new URL(u).hostname.toLowerCase(); } catch { return ''; } }
-
-// Never fetch internal targets: localhost names, .local/.internal
-// suffixes, and private or loopback IP literals.
-function hostBlocked (h) {
-  if (!h) return true;
-  if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal')) return true;
-  const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (m) {
-    const [a, b] = [Number(m[1]), Number(m[2])];
-    if (a === 10 || a === 127 || a === 0) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 169 && b === 254) return true;
-  }
-  if (h === '::1' || h.startsWith('[')) return true;
-  return false;
-}
-
 function timedFetch (url, ms = 6000) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), ms);
-  return fetch(url, { headers: { 'User-Agent': UA }, redirect: 'manual', signal: ctrl.signal })
-    .finally(() => clearTimeout(timer));
+  return fetchWithTimeout(url, { headers: { 'User-Agent': UA }, redirect: 'manual' }, ms);
 }
 
 const decode = s => String(s || '')
@@ -134,26 +113,10 @@ async function nameFromPlacesByDomain (finalUrl) {
   return { name: '', address: '' };
 }
 
-// Read at most MAX_HTML bytes of a response body.
-async function readCapped (resp) {
-  if (!resp.body?.getReader) return (await resp.text()).slice(0, MAX_HTML);
-  const reader = resp.body.getReader();
-  const chunks = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    total += value.length;
-    if (total >= MAX_HTML) { try { await reader.cancel(); } catch { /* fine */ } break; }
-  }
-  return Buffer.concat(chunks).toString('utf8');
-}
-
 async function resolveLink (link) {
   let url = link;
   for (let hop = 0; hop <= MAX_HOPS; hop++) {
-    if (!/^https:\/\//i.test(url) || hostBlocked(hostOf(url))) return { name: '', finalUrl: '' };
+    if (!/^https:\/\//i.test(url) || !(await resolvesPublic(hostOf(url)))) return { name: '', finalUrl: '' };
     let resp;
     try { resp = await timedFetch(url); } catch { return { name: '', finalUrl: '' }; }
     const loc = resp.headers.get('location') || '';
@@ -177,7 +140,7 @@ async function resolveLink (link) {
       const fb = await nameFromPlacesByDomain(url);
       return { name: fb.name, address: fb.address, finalUrl: url };
     }
-    const html = await readCapped(resp).catch(() => '');
+    const html = await readCapped(resp, MAX_HTML).catch(() => '');
     const site = metaTag(html, 'og:site_name');
     if (site && !isChallengeTitle(site)) return { name: site, finalUrl: url };
     const title = (html.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1] || '';
@@ -193,10 +156,10 @@ async function resolveLink (link) {
 module.exports = async function handler (req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   const link = String(req.query.url || '').trim().slice(0, 600);
-  if (!link || !/^https:\/\//i.test(link) || hostBlocked(hostOf(link))) {
+  if (!link || !/^https:\/\//i.test(link) || !isPublicHost(hostOf(link))) {
     return res.status(400).json({ error: 'That is not a link I can follow.' });
   }
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  const ip = clientIp(req);
   if (await overLimit(`resolvelink:${ip}`, 30, 600)) return res.status(429).json({ error: 'Slow down a little and try again in a few minutes.' });
   if (!await guard(req, res)) return;
   const { name, address, finalUrl } = await resolveLink(link);

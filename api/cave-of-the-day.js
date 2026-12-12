@@ -26,8 +26,7 @@
    Environment: FIREBASE_SERVICE_ACCOUNT (same as verify-session.js)
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
-
+const { getAdmin } = require('./_firebase');
 const CONNIE_HANDLE = 'feedthebear32';
 const CONNIE_NAME = 'Connie';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -55,14 +54,6 @@ const CAVE_THEME_LABELS = {
   halloween: 'Halloween Cave', christmas: 'Christmas Cave',
 };
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 // The theme from a cave value ({theme} or the short link form {t}).
 // Unknown themes fall back to cozy.

@@ -12,7 +12,7 @@
    Needs FIREBASE_SERVICE_ACCOUNT, like the other functions.
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { overLimit } = require('./_limit');
 
 const ID_RE = /^[a-z0-9]{8,32}$/;
@@ -20,14 +20,6 @@ const KEEP = 30;          // chats kept per person
 const MAX_MESSAGES = 80;  // per chat (the newest)
 const MAX_TEXT = 1500;    // characters per message
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 function cleanMessages (list) {
   return (Array.isArray(list) ? list : []).slice(-MAX_MESSAGES)

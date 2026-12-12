@@ -15,20 +15,11 @@
 
 const crypto = require('crypto');
 const { overLimit } = require('./_limit');
-const admin = require('firebase-admin');
-
+const { getAdmin } = require('./_firebase');
 const NAME_RE = /^[a-z][a-z0-9_]{2,47}$/;
 const MAX_NAMES = 40;
 const MAX_COUNT = 50;
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 // navigator.sendBeacon posts text/plain, so the body may arrive as a string.
 function readCounts (body) {

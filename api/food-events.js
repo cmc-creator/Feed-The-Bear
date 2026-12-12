@@ -15,6 +15,7 @@
    ════════════════════════════════════════════════════════════ */
 
 const admin = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { createHash } = require('crypto');
 const { overLimit, clientIp } = require('./_limit');
 
@@ -25,14 +26,6 @@ const RETRY_MS = 10 * 60 * 1000; // after a failed search, wait before trying ag
 const KINDS = new Set(['contest', 'challenge', 'festival']);
 const STATES = new Set('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' '));
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 const str = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
 const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;

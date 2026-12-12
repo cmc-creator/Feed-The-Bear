@@ -19,18 +19,9 @@
    ════════════════════════════════════════════════════════════ */
 
 const crypto = require('crypto');
-const admin = require('firebase-admin');
-
+const { getAdmin } = require('./_firebase');
 const APP_URL = 'https://www.feed-the-bear.com';
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

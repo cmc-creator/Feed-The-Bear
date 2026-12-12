@@ -7,20 +7,12 @@
    a public review. Needs FIREBASE_SERVICE_ACCOUNT; the email needs Brevo.
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { overLimit } = require('./_limit');
 const { sendEmail, emailHtml, esc } = require('./_email');
 
 // Rate limits live in the database, so they hold across server restarts (_limit.js).
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 module.exports = async function handler (req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });

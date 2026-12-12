@@ -27,6 +27,7 @@
    ════════════════════════════════════════════════════════════ */
 
 const admin = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { overLimit } = require('./_limit');
 
 const HANDLE_RE = /^[a-z0-9_]{3,20}$/;
@@ -37,14 +38,6 @@ const RESERVED = new Set(['admin', 'support', 'help', 'feedthebear', 'feed_the_b
 
 // Rate limits live in the database, so they hold across server restarts (_limit.js).
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 const cleanHandle = v => String(v || '').trim().replace(/^@/, '').toLowerCase();
 

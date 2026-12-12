@@ -18,7 +18,7 @@
    FIREBASE_SERVICE_ACCOUNT as the other functions.
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { sendEmail, emailHtml, emailReady, esc } = require('./_email');
 const { bump } = require('./_count');
 const { sendMulticast } = require('./_push');
@@ -28,14 +28,6 @@ const MAX_FOLLOWS = 50;
 const QUIET_MS = 20 * 60 * 1000; // one ping per friend per 20 minutes at most
 const ID_RE = /^[a-z0-9]{8,40}$/;
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 const activityKey = x => [x?.k, x?.n, x?.d, x?.at].join('|');
 

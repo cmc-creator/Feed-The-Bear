@@ -21,7 +21,7 @@ let flushTimer = null;
  * @param {string} eventName - Event identifier (e.g., 'decision_session_started')
  * @param {object} properties - Event properties
  */
-function trackEvent(eventName, properties = {}) {
+function trackEvent(eventName, properties = {}, opts = {}) {
   const event = {
     name: eventName,
     timestamp: Date.now(),
@@ -44,18 +44,13 @@ function trackEvent(eventName, properties = {}) {
   // Store locally
   storeEvent(event);
 
-  // Also call existing app.js trackProductEvent if it exists
-  if (typeof trackProductEvent === 'function') {
-    trackProductEvent(eventName, properties);
+  // Also call existing app.js trackProductEvent unless mirrored from it
+  if (!opts.fromProduct && typeof trackProductEvent === 'function') {
+    trackProductEvent(eventName, properties, { fromAnalytics: true });
   }
 
   // Flush to analytics platforms
   scheduleFlush();
-
-  // Console logging in development
-  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-    console.log(`[Analytics] ${eventName}`, properties);
-  }
 
   return event;
 }

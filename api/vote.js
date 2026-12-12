@@ -12,7 +12,7 @@
    Environment: FIREBASE_SERVICE_ACCOUNT (same as verify-session.js)
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { overLimit } = require('./_limit');
 const { member } = require('./_guard');
 
@@ -21,14 +21,6 @@ const MAX_OPTIONS = 6;
 const MAX_VOTERS = 30;
 const CODE_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 // Rate limits live in the database, so they hold across server restarts (_limit.js).
 

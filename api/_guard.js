@@ -5,35 +5,9 @@
    never reaches the function (or Google) at all.
    Needs FIREBASE_SERVICE_ACCOUNT, like the other functions. */
 
-const admin = require('firebase-admin');
+const { getAdmin, isEmailVerifiedOrGrandfathered } = require('./_firebase');
 
 const DAILY_LOOKUPS = 400;
-
-// Email verification (2026-11-10): accounts created after this must confirm
-// their inbox before paid lookups. Same date as firebase.js EMAIL_VERIFY_CUTOFF;
-// accounts created before it never had verification, so they keep working.
-const EMAIL_VERIFY_CUTOFF = Date.parse('2026-11-10T21:00:00Z');
-
-// True when the account was created before email verification was added.
-async function _createdBeforeCutoff (uid) {
-  try {
-    const rec = await getAdmin().auth().getUser(uid);
-    const created = Date.parse(rec.metadata.creationTime || '') || 0;
-    return created < EMAIL_VERIFY_CUTOFF;
-  } catch {
-    // Can't tell: don't break the app for a signed-in member.
-    return true;
-  }
-}
-
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 // The member's uid, or null after answering 401/403/429 for them.
 async function guard (req, res) {
@@ -50,7 +24,7 @@ async function guard (req, res) {
   // Unverified email accounts created after verification was added can't use
   // paid lookups. Google accounts and confirmed emails carry email_verified;
   // older accounts are grandfathered by creation date.
-  if (decoded.email_verified === false && !(await _createdBeforeCutoff(uid))) {
+  if (!(await isEmailVerifiedOrGrandfathered(decoded))) {
     res.status(403).json({ error: 'Verify your email to look places up. Check your inbox for the link.' });
     return null;
   }

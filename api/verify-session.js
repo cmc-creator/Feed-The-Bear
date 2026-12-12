@@ -12,23 +12,13 @@
    ════════════════════════════════════════════════════════════ */
 
 const Stripe  = require('stripe');
-const admin   = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { expireReward } = require('./_referral');
 const { applyPendingVip } = require('./owner');
 
 const LIVE = ['active', 'trialing', 'past_due'];
 
 // Initialize Firebase Admin once (Vercel may reuse the runtime)
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({
-      credential: admin.credential.cert(JSON.parse(raw)),
-    });
-  }
-  return admin;
-}
 
 // POST (Authorization: Bearer <ID token>), signed-in account actions:
 //   { action: 'rewards' } → { grizzlyUntil, invites }; an ended free invite month goes back to free

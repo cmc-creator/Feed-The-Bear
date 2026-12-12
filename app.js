@@ -399,11 +399,15 @@ function renderNearbyVisualCard ({
   const dishesHtml = dishes.length
     ? `<div class="nearby-home-card-dishes">Favorite dishes: ${escHtml(dishes.join(' • '))}</div>`
     : '';
-  const photo = hasReliableNearbyCardPhoto({ photoUrl }) ? safeUrl(photoUrl) : '';
+  const tl = window.TrustLayer;
+  const rawPhoto = hasReliableNearbyCardPhoto({ photoUrl }) ? safeUrl(photoUrl) : '';
+  const photoCheck = rawPhoto && tl?.validatePhotoSource ? tl.validatePhotoSource(rawPhoto) : { isValid: true, score: 60 };
+  const photo = rawPhoto && photoCheck.isValid ? rawPhoto : '';
   const safeName = escHtml(name);
   const safeNameForClick = escJsArg(name || '');
   const safeCuisine = escJsArg(cuisine || '');
-  const websiteUrl = isSaved ? cleanVenueWebsite(savedRestaurant?.website || website || '') : '';
+  const rawWebsite = isSaved ? cleanVenueWebsite(savedRestaurant?.website || website || '') : '';
+  const websiteUrl = rawWebsite && !(tl?.isParkedDomain?.(rawWebsite)) ? rawWebsite : '';
   const safeAddressForClick = escJsArg(savedRestaurant?.address || address || '');
   const safeWebsiteForClick = escJsArg(websiteUrl || '');
   const prefillLat = Number.isFinite(savedRestaurant?.lat) ? Number(savedRestaurant.lat) : (Number.isFinite(lat) ? Number(lat) : null);
@@ -416,6 +420,16 @@ function renderNearbyVisualCard ({
   };
   const directionsUrl = buildGoogleDirectionsUrl(placeRef);
   const menuUrl = buildMenuSearchUrl(placeRef);
+  const trustScore = tl?.calculateTrustScore ? tl.calculateTrustScore({
+    photoQualityScore: photo ? photoCheck.score : 0,
+    menuUrl,
+    website: websiteUrl,
+    rating: Number(savedRestaurant?.myRating || savedRestaurant?.googleRating) || 0,
+    address: placeRef.address,
+    lat: placeRef.lat,
+    lng: placeRef.lng,
+    notes: savedRestaurant?.notes || '',
+  }) : 0;
   _nearbyPreviewData.set(String(key || `${name}-${distText}`), {
     name,
     cuisine: cuisine || '',
@@ -429,6 +443,7 @@ function renderNearbyVisualCard ({
     googleReviews: Number(savedRestaurant?.googleReviews) || 0,
     isSaved: !!isSaved,
     restaurantId: restaurantId || '',
+    trustScore,
   });
   const popularityScore = effectivePopularity
     ? Math.max(30, Math.min(98,
@@ -441,7 +456,7 @@ function renderNearbyVisualCard ({
     ? `<div class="nearby-home-card-pop-meter"><span style="width:${popularityScore}%"></span></div>`
     : '';
 
-  return `<article class="nearby-home-card${isSaved ? ' saved' : ''}" data-nearby-key="${escHtml(key || `${name}-${distText}`)}" data-nearby-price="${effectivePrice}" data-nearby-popularity="${escHtml(effectivePopularity)}" role="link" tabindex="0" title="Open ${safeName}">
+  return `<article class="nearby-home-card${isSaved ? ' saved' : ''}" data-nearby-key="${escHtml(key || `${name}-${distText}`)}" data-nearby-price="${effectivePrice}" data-nearby-popularity="${escHtml(effectivePopularity)}"${trustScore ? ` data-trust-score="${trustScore}"` : ''} role="link" tabindex="0" title="Open ${safeName}">
     <div class="nearby-home-card-media">
       <div class="nearby-home-card-photo-empty"${photo ? ' style="display:none"' : ''}><span class="nhc-empty-emoji" aria-hidden="true">${cuisineEmoji(cuisine)}</span><span class="nhc-empty-text">${escHtml(cuisineLabel)}</span></div>
       ${photo ? `<img class="nearby-home-card-photo" src="${escHtml(photo)}" alt="Photo of ${safeName}" loading="lazy" onerror="this.previousElementSibling.style.display='grid';this.remove()" />` : ''}
@@ -1627,7 +1642,7 @@ function loadProductEvents () {
   }
 }
 
-function trackProductEvent (eventName, payload = {}) {
+function trackProductEvent (eventName, payload = {}, opts = {}) {
   const name = String(eventName || '').trim();
   if (!name) return;
   const store = loadProductEvents();
@@ -1644,6 +1659,9 @@ function trackProductEvent (eventName, payload = {}) {
     // Best-effort analytics.
   }
   queueUsageCount(name);
+  if (!opts?.fromAnalytics && typeof window.Analytics?.track === 'function') {
+    try { window.Analytics.track(name, payload, { fromProduct: true }); } catch { /* best effort */ }
+  }
 }
 
 // Event counts (names only, no payloads) go to /api/track so usage is
@@ -3969,7 +3987,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v257';
+const APP_BUILD = 'ftb-v258';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -5418,17 +5436,21 @@ async function scheduleReminder (r) {
   }
 
   const swReg = await navigator.serviceWorker?.ready.catch(() => null);
-  if (swReg) {
+  const spotUrl = `./app.html?spot=${encodeURIComponent(r.id)}`;
+  const bodyText = `${r.cuisine ? cuisineEmoji(r.cuisine)+' '+r.cuisine+' · ' : ''}${r.address || ''}`;
+  if (swReg?.active && delay <= 60 * 60 * 1000) {
     swReg.active.postMessage({
       type: 'SCHEDULE_REMINDER',
       title: `Time to visit ${r.name}!`,
-      body: `${r.cuisine ? cuisineEmoji(r.cuisine)+' '+r.cuisine+' · ' : ''}${r.address || ''}`,
+      body: bodyText,
+      spot: r.id,
+      url: spotUrl,
       delay,
     });
-  } else {
+  } else if (delay <= 2147483647) {
     setTimeout(() => {
-      if (Notification.permission === 'granted') {
-        new Notification(`Time to visit ${r.name}!`, { body: r.address || r.cuisine || '' });
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(`Time to visit ${r.name}!`, { body: r.address || r.cuisine || '', icon: './icon-192.png' });
       }
     }, delay);
   }
@@ -5438,6 +5460,44 @@ async function scheduleReminder (r) {
   document.getElementById('detail-reminder-status').textContent = ` Reminder set for ${when.toLocaleString()}`;
   showToast('Reminder Set!', `We'll remind you on ${when.toLocaleDateString()} at ${when.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`, 'success');
 }
+
+// Fire any persisted spot reminders whose scheduled time has arrived (since
+// mobile browsers suspend idle service workers before long timers expire).
+function checkDueReminders () {
+  if (!state?.settings || !Array.isArray(state?.restaurants)) return;
+  const now = Date.now();
+  let changed = false;
+  for (const [k, v] of Object.entries(state.settings)) {
+    if (!k.startsWith('reminder_') || typeof v !== 'string') continue;
+    const dueAt = Date.parse(v);
+    if (!Number.isFinite(dueAt) || dueAt > now) continue;
+    const id = k.slice('reminder_'.length);
+    const spot = state.restaurants.find(x => x.id === id);
+    delete state.settings[k];
+    changed = true;
+    // Ignore reminders stale by more than 7 days so old dates don't surprise the user.
+    if (!spot || now - dueAt > 7 * 86400000) continue;
+    showToast(`Time to visit ${spot.name}!`, spot.address || spot.cuisine || 'Your saved reminder is due.', 'info');
+    if ('Notification' in window && Notification.permission === 'granted') {
+      navigator.serviceWorker?.getRegistration?.().then(reg => {
+        if (reg?.showNotification) {
+          reg.showNotification(`Time to visit ${spot.name}!`, {
+            body: spot.address || spot.cuisine || '',
+            icon: './icon-192.png',
+            badge: './icon-192.png',
+            tag: `ftb-reminder-${spot.id}`,
+            data: { spot: spot.id, url: `./app.html?spot=${encodeURIComponent(spot.id)}` },
+          });
+        }
+      }).catch(() => {});
+    }
+  }
+  if (changed) {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); } catch { /* ignore */ }
+  }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDueReminders(); });
+setTimeout(checkDueReminders, 4500);
 
 /* ── Share via SMS ─────────────────────────────────────── */
 function shareViaSMS (r) {

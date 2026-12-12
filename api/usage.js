@@ -12,18 +12,9 @@
      ADMIN_EMAILS             - Comma-separated emails allowed to view usage
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
-
+const { getAdmin } = require('./_firebase');
 const MAX_DAYS = 90;
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 function adminEmails () {
   return (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);

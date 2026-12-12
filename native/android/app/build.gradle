@@ -25,11 +25,11 @@ android {
         // signed with this same key, so each new build installs over the last
         // one. It's only for sideloaded builds, never for Google Play.
         sideload {
-            storeFile file("sideload.p12")
+            storeFile file(System.getenv("FTB_SIDELOAD_KEYSTORE_PATH") ?: "sideload.p12")
             storeType "pkcs12"
-            storePassword "ftb-sideload"
-            keyAlias "sideload"
-            keyPassword "ftb-sideload"
+            storePassword System.getenv("FTB_SIDELOAD_KEYSTORE_PASSWORD") ?: "ftb-sideload"
+            keyAlias System.getenv("FTB_SIDELOAD_KEY_ALIAS") ?: "sideload"
+            keyPassword System.getenv("FTB_SIDELOAD_KEY_PASSWORD") ?: "ftb-sideload"
         }
         release {
             def ks = System.getenv("FTB_KEYSTORE_PATH")

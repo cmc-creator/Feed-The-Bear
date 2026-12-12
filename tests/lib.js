@@ -4,7 +4,6 @@
 //   PW_NO_SHARE=1      hide the browser's share sheet (as on CI's Linux Chromium)
 //   TEST_BASE=...      point at another server (e.g. a preview deployment)
 const path = require('path');
-const { chromium } = require('playwright-core');
 
 const BASE = process.env.TEST_BASE || 'http://127.0.0.1:8765';
 const ROOT = path.resolve(__dirname, '..');
@@ -21,6 +20,7 @@ function check (ok, msg) {
 }
 
 function launch () {
+  const { chromium } = require('playwright-core');
   return chromium.launch({ channel: process.env.PW_CHANNEL || undefined, headless: true });
 }
 

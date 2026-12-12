@@ -32,10 +32,16 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" media="print" onload="this.media='all'" />
   <script src="errors.js"></script>
   <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="bear-swipe.css" />
-  <link rel="stylesheet" href="cub.css" />
-  <link rel="stylesheet" href="micro-interactions.css" />
-  <link rel="stylesheet" href="photo-gallery.css" />
+  <link rel="stylesheet" href="bear-swipe.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="cub.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="micro-interactions.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="photo-gallery.css" media="print" onload="this.media='all'" />
+  <noscript>
+    <link rel="stylesheet" href="bear-swipe.css" />
+    <link rel="stylesheet" href="cub.css" />
+    <link rel="stylesheet" href="micro-interactions.css" />
+    <link rel="stylesheet" href="photo-gallery.css" />
+  </noscript>
 </head>
 <body data-theme-accent="midnight">
 
@@ -3277,11 +3283,11 @@
   </div>
 
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="analytics.js"></script>
-  <script src="trust-layer.js"></script>
-  <script src="micro-interactions.js"></script>
-  <script src="photo-gallery.js"></script>
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script defer src="analytics.js"></script>
+  <script defer src="trust-layer.js"></script>
+  <script defer src="micro-interactions.js"></script>
+  <script defer src="photo-gallery.js"></script>
   <!-- In-app confirmation (native confirm() is swallowed in some webviews,
        which silently blocked spot deletion) -->
   <div id="confirm-overlay" class="modal-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
@@ -3295,24 +3301,24 @@
     </div>
   </div>
 
-  <script src="ai.js"></script>
-  <script src="app.js"></script>
-  <script src="grizzly.js"></script>
-  <script src="friends.js"></script>
-<script src="makes.js"></script>
-  <script src="insights.js"></script>
-  <script src="play.js"></script>
-  <script src="games.js"></script>
-  <script src="bear-swipe.js"></script>
-  <script src="cub.js"></script>
-  <script src="story-card.js"></script>
-  <script src="imports2.js"></script>
-  <script src="year.js"></script>
+  <script defer src="ai.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="grizzly.js"></script>
+  <script defer src="friends.js"></script>
+  <script defer src="makes.js"></script>
+  <script defer src="insights.js"></script>
+  <script defer src="play.js"></script>
+  <script defer src="games.js"></script>
+  <script defer src="bear-swipe.js"></script>
+  <script defer src="cub.js"></script>
+  <script defer src="story-card.js"></script>
+  <script defer src="imports2.js"></script>
+  <script defer src="year.js"></script>
   <!-- Firebase SDK (compat layer - no build step required) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="firebase.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script defer src="firebase.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })

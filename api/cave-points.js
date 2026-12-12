@@ -15,7 +15,7 @@
    Environment: FIREBASE_SERVICE_ACCOUNT (same as verify-session.js)
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { overLimit } = require('./_limit');
 
 const ID_RE = /^[a-z0-9]{8,40}$/;
@@ -23,14 +23,6 @@ const VOTER_RE = /^[A-Za-z0-9_-]{8,40}$/;
 const UID_RE = /^[A-Za-z0-9]{10,64}$/;
 const AWARDS = { vote: 2, giftGiven: 5 };
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 module.exports = async function handler (req, res) {
   res.setHeader('Cache-Control', 'no-store');

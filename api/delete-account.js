@@ -15,17 +15,7 @@
      FIREBASE_SERVICE_ACCOUNT, STRIPE_SECRET_KEY (optional here)
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
-
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
-
+const { getAdmin } = require('./_firebase');
 async function cancelStripe (customerId) {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key || !customerId) return;

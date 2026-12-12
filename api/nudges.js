@@ -26,7 +26,7 @@
    GET ?dry=1 (with the cron's Authorization) says what it would send, sends nothing.
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { bump } = require('./_count');
 const { sendMulticast } = require('./_push');
 const { nationalList } = require('./food-events');
@@ -36,14 +36,6 @@ const { sendEmail, emailHtml, emailReady } = require('./_email');
 
 const DAY = 86400000;
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 function miles (aLat, aLng, bLat, bLng) {
   const r = Math.PI / 180;

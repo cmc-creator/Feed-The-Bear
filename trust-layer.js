@@ -155,23 +155,32 @@ function validatePhotoSource(photoUrl, metadata = {}) {
  */
 function getFallbackPhotoForCuisine(cuisine) {
   const fallbacks = {
-    mexican: '/assets/cuisine-fallbacks/mexican.jpg',
-    italian: '/assets/cuisine-fallbacks/italian.jpg',
-    japanese: '/assets/cuisine-fallbacks/japanese.jpg',
-    chinese: '/assets/cuisine-fallbacks/chinese.jpg',
-    indian: '/assets/cuisine-fallbacks/indian.jpg',
-    thai: '/assets/cuisine-fallbacks/thai.jpg',
-    american: '/assets/cuisine-fallbacks/american.jpg',
-    cafe: '/assets/cuisine-fallbacks/cafe.jpg',
-    pizza: '/assets/cuisine-fallbacks/pizza.jpg',
-    burgers: '/assets/cuisine-fallbacks/burgers.jpg',
-    sushi: '/assets/cuisine-fallbacks/sushi.jpg',
-    bbq: '/assets/cuisine-fallbacks/bbq.jpg',
-    seafood: '/assets/cuisine-fallbacks/seafood.jpg',
+    mexican: './assets/food/tacos.jpg',
+    italian: './assets/food/italian_pasta.jpg',
+    japanese: './assets/food/ramen.jpg',
+    chinese: './assets/food/dumplings.jpg',
+    indian: './assets/food/indian_curry.jpg',
+    thai: './assets/food/pad_thai.jpg',
+    american: './assets/food/burger.jpg',
+    cafe: './assets/food/pancakes.jpg',
+    breakfast: './assets/food/eggs_benedict.jpg',
+    pizza: './assets/food/pizza.jpg',
+    burgers: './assets/food/burger.jpg',
+    sushi: './assets/food/sushi.jpg',
+    bbq: './assets/food/steak.jpg',
+    seafood: './assets/food/seafood.jpg',
+    korean: './assets/food/korean_bbq.jpg',
+    vietnamese: './assets/food/pho.jpg',
+    mediterranean: './assets/food/shawarma.jpg',
   };
 
   const cuisineKey = String(cuisine).toLowerCase().trim();
-  return fallbacks[cuisineKey] || '/assets/cuisine-fallbacks/default.jpg';
+  return fallbacks[cuisineKey] || './assets/food/burger.jpg';
+}
+
+function matchesBlockedDomain(hostname) {
+  const h = String(hostname || '').toLowerCase();
+  return BLOCKED_DOMAINS.some(d => h === d || h.endsWith(`.${d}`));
 }
 
 /**
@@ -183,8 +192,8 @@ function enrichMenuUrl(website, restaurantName) {
   try {
     const url = new URL(website);
 
-    // Check for blocked domains
-    if (BLOCKED_DOMAINS.some(d => url.hostname.includes(d))) {
+    // Check for blocked domains (exact or subdomain match, never substring)
+    if (matchesBlockedDomain(url.hostname)) {
       return null;
     }
 
@@ -214,8 +223,8 @@ function isParkedDomain(url) {
     const urlObj = new URL(url);
     const hostname = urlObj.hostname.toLowerCase();
 
-    // Check blocked domains
-    if (BLOCKED_DOMAINS.some(d => hostname.includes(d))) {
+    // Check blocked domains (exact or subdomain match so e.g. jordan.com != dan.com)
+    if (matchesBlockedDomain(hostname)) {
       return true;
     }
 
@@ -296,7 +305,7 @@ function selectBestPhoto(restaurant) {
 
   // Default placeholder
   return {
-    url: '/assets/placeholder-restaurant.jpg',
+    url: './assets/food/burger.jpg',
     source: 'placeholder',
     score: 0,
   };
@@ -401,5 +410,3 @@ window.TrustLayer = {
   calculateTrustScore,
   getTrustBadge,
 };
-
-console.log('[Trust Layer] Data quality validation initialized');

@@ -19,7 +19,7 @@
    ════════════════════════════════════════════════════════════ */
 
 const Stripe = require('stripe');
-const admin  = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { validInviter } = require('./_referral');
 
 // Only the Grizzly prices may be bought. STRIPE_PRICE_IDS (comma-separated) overrides.
@@ -29,14 +29,6 @@ const ALLOWED_PRICES = (process.env.STRIPE_PRICE_IDS || 'price_1UW2DmLzFIsRCvKRf
 const TRIAL_DAYS = 14;
 const INVITED_TRIAL_DAYS = 14; // came from a friend's invite link (see _referral.js); matches TRIAL_DAYS
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 // One free trial per person: not if this account ever finished a checkout
 // (trials/{uid}, written by verify-session and the webhook), already has a

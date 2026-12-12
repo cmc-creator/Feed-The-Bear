@@ -16,7 +16,7 @@
    first, live. Not Google Places: its terms don't allow keeping its data.
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const { getAdmin } = require('./_firebase');
 const { overLimit } = require('./_limit');
 
 const SITE = 'https://www.feed-the-bear.com';
@@ -58,14 +58,6 @@ const FOODS = [
   ['thai', 'Thai food', '🍛', 'thai', 'Thai'],
 ].map(([slug, label, emoji, cuisine, name]) => ({ slug, label, emoji, cuisine, name }));
 
-function getAdmin () {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT env var is not set');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
