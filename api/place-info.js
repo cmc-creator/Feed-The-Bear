@@ -49,12 +49,16 @@ function safeHttpUrl (value) {
 }
 
 /* GET /api/place-info?mode=search&q=&lat=&lng=
-   Type-ahead for Add a spot: up to 10 real places matching what's typed,
-   nearest first when we know where the user is (Google ranks by text
-   relevance, so a place right in front of you could be cut off behind
-   far-away exact matches — we fetch more and sort by distance). Cached
-   at the CDN per query and rounded location, so repeated searches don't
-   hit Google again. */
+   Type-ahead for Add a spot and the home search's "Nearby matches":
+   up to 20 real places matching what's typed. We ask Google for the
+   full 20 (its per-request max) with a 25 km location bias, because
+   at 10 a place literally named for the search word was crowded out
+   by category matches and never reached the app (Connie searched
+   "cheesecake" in Surprise, AZ and The Cheesecake Factory, ~12 km
+   away, never came back). Ranking is ours: strong name matches first
+   (a place named for the query is what the user typed for), nearest
+   first inside each name tier. Cached at the CDN per query and
+   rounded location, so repeated searches don't hit Google again. */
 const SEARCH_FIELDS = [
   'places.id', 'places.displayName', 'places.formattedAddress', 'places.shortFormattedAddress',
   'places.location', 'places.primaryTypeDisplayName', 'places.rating', 'places.userRatingCount', 'places.priceLevel',
@@ -66,7 +70,7 @@ async function searchPlaces (req, res, key) {
   const lat = parseFloat(req.query.lat);
   const lng = parseFloat(req.query.lng);
   if (q.length < 3) return res.status(400).json({ places: [], error: 'Type at least 3 letters' });
-  const body = { textQuery: q, maxResultCount: 10 };
+  const body = { textQuery: q, maxResultCount: 20 };
   if (Number.isFinite(lat) && Number.isFinite(lng)) {
     body.locationBias = { circle: { center: { latitude: lat, longitude: lng }, radius: 25000 } };
   }
@@ -94,13 +98,16 @@ async function searchPlaces (req, res, key) {
       priceLevel: PRICE[p.priceLevel] || 0,
       businessStatus: String(p.businessStatus || ''),
     })).filter(p => p.name && p.businessStatus !== 'CLOSED_PERMANENTLY');
-    // Nearest first when we know where the user is: Google's text ranking
-    // can bury a place that's right in front of you. Stable sort, so ties
-    // and places without coordinates keep Google's order. Same shape out.
-    if (Number.isFinite(lat) && Number.isFinite(lng)) {
-      const dist = p => (Number.isFinite(p.lat) && Number.isFinite(p.lng) ? metersBetween(lat, lng, p.lat, p.lng) : Infinity);
-      places.sort((a, b) => dist(a) - dist(b));
-    }
+    // Name matches first, then nearest (ftb-v257): a place whose name
+    // matches the query is what the user is looking for, so it must
+    // never sit behind nearer places that merely match the category.
+    // nameScore is the share of query tokens found in the place name
+    // (1 = every word of the query is in the name). Stable sort, so
+    // equal scores keep Google's order, and inside a tier the nearest
+    // wins when we know where the user is. Same shape out.
+    const dist = p => (Number.isFinite(lat) && Number.isFinite(lng) && Number.isFinite(p.lat) && Number.isFinite(p.lng)
+      ? metersBetween(lat, lng, p.lat, p.lng) : Infinity);
+    places.sort((a, b) => (nameScore(q, b.name) - nameScore(q, a.name)) || (dist(a) - dist(b)));
     res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
     return res.status(200).json({ places });
   } catch (err) {

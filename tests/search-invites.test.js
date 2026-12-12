@@ -40,7 +40,13 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
     await closeAllDialogs(p);
     await p.evaluate(() => { window.open = url => { window.__opened = url; }; });
     await p.click('#search-nearby-results .nearby-home-card-name');
-    check(await p.evaluate(() => /google\.com\/maps/.test(window.__opened || '')), 'nearby search card opens its real directions link');
+    // ftb-v257: a card-body tap stays inside the app - it opens the place
+    // preview and never ejects to Google Maps (that was Connie's bug).
+    check(await p.evaluate(() => !window.__opened), 'nearby search card body tap does not open Google Maps');
+    check(await p.locator('#detail-overlay').isVisible()
+      && await p.evaluate(() => document.getElementById('detail-overlay').classList.contains('detail-preview'))
+      && (await p.locator('#detail-name').innerText()) === 'Tacos Chiwas', 'nearby search card body tap opens the in-app place preview');
+    await closeAllDialogs(p);
     await p.evaluate(() => parseVoiceInput('find Tacos Chiwas near me'));
     check(await p.locator('#search-nearby-results .nearby-home-card').count() === 1, 'spoken find and near-me wording finds the same restaurant');
     await p.fill('#search-input', 'ramen');

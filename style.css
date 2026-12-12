@@ -1162,6 +1162,14 @@ button:focus-visible,
 @media (hover: hover) {
 .card-action-btn.website:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
 }
+.card-action-btn.share {
+  background: linear-gradient(145deg, rgba(231,180,74,.22), rgba(231,180,74,.1));
+  color: #f3d489;
+  border: 1px solid rgba(231,180,74,.42);
+}
+@media (hover: hover) {
+.card-action-btn.share:hover { background: #e7b44a; color: #241610; border-color: #e7b44a; }
+}
 .card-action-btn.edit-card {
   background: rgba(255,255,255,.09);
   color: #e6ecf8;
@@ -1495,6 +1503,8 @@ body[data-ui-motion='reduced'] .btn-save-top::before { animation: none; }
    (openPlacePreview) leads with the same glowing save as the forms.
    Sections that edit a saved spot do not exist for a preview. */
 #detail-save-top { margin-bottom: 16px; }
+.detail-preview-actions { display: flex; gap: 8px; margin-bottom: 16px; }
+.detail-preview-actions .btn-secondary { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 #detail-overlay.detail-preview .your-order,
 #detail-overlay.detail-preview .detail-quick,
 #detail-overlay.detail-preview .detail-tags-wrap,

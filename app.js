@@ -367,6 +367,12 @@ function localNearbyFoodPhoto (cuisine = '', amenity = '', seed = '') {
   return safeUrl(pool[idx] || 'assets/food/pizza.jpg');
 }
 
+/* Place payloads for nearby cards, keyed by the card's data-nearby-key:
+   a body tap opens the place INSIDE the app (ftb-v257) - the detail
+   modal for a saved spot, the place preview for an unsaved one - so
+   wireNearbyCardLinks needs the place behind each rendered card. */
+const _nearbyPreviewData = new Map();
+
 function renderNearbyVisualCard ({
   name = 'Unknown',
   cuisine = '',
@@ -409,9 +415,21 @@ function renderNearbyVisualCard ({
     lng: Number.isFinite(savedRestaurant?.lng) ? Number(savedRestaurant.lng) : (Number.isFinite(lon) ? Number(lon) : null),
   };
   const directionsUrl = buildGoogleDirectionsUrl(placeRef);
-  const mapsUrl = buildGooglePlaceSearchUrl(placeRef);
   const menuUrl = buildMenuSearchUrl(placeRef);
-  const cardLink = mapsUrl || directionsUrl;
+  _nearbyPreviewData.set(String(key || `${name}-${distText}`), {
+    name,
+    cuisine: cuisine || '',
+    address: savedRestaurant?.address || address || '',
+    website: websiteUrl || website || '',
+    lat: prefillLat,
+    lng: prefillLon,
+    photo: photo || '',
+    priceLevel: effectivePrice,
+    googleRating: Number(savedRestaurant?.googleRating) || 0,
+    googleReviews: Number(savedRestaurant?.googleReviews) || 0,
+    isSaved: !!isSaved,
+    restaurantId: restaurantId || '',
+  });
   const popularityScore = effectivePopularity
     ? Math.max(30, Math.min(98,
       Math.round((effectivePopularity === 'Very Popular' ? 92 : 84))))
@@ -423,7 +441,7 @@ function renderNearbyVisualCard ({
     ? `<div class="nearby-home-card-pop-meter"><span style="width:${popularityScore}%"></span></div>`
     : '';
 
-  return `<article class="nearby-home-card${isSaved ? ' saved' : ''}" data-nearby-key="${escHtml(key || `${name}-${distText}`)}" data-nearby-price="${effectivePrice}" data-nearby-popularity="${escHtml(effectivePopularity)}" data-card-link="${escHtml(cardLink || '')}" role="link" tabindex="0" title="Open ${safeName}">
+  return `<article class="nearby-home-card${isSaved ? ' saved' : ''}" data-nearby-key="${escHtml(key || `${name}-${distText}`)}" data-nearby-price="${effectivePrice}" data-nearby-popularity="${escHtml(effectivePopularity)}" role="link" tabindex="0" title="Open ${safeName}">
     <div class="nearby-home-card-media">
       <div class="nearby-home-card-photo-empty"${photo ? ' style="display:none"' : ''}><span class="nhc-empty-emoji" aria-hidden="true">${cuisineEmoji(cuisine)}</span><span class="nhc-empty-text">${escHtml(cuisineLabel)}</span></div>
       ${photo ? `<img class="nearby-home-card-photo" src="${escHtml(photo)}" alt="Photo of ${safeName}" loading="lazy" onerror="this.previousElementSibling.style.display='grid';this.remove()" />` : ''}
@@ -3473,6 +3491,10 @@ function buildCard (r) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
             Directions
           </button>` : ''}
+        <button class="card-action-btn share" data-action="share" aria-label="Share ${escHtml(r.name)}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          Share
+        </button>
         ${r.website ? `<button class="card-action-btn website" data-action="website" aria-label="Open website for ${escHtml(r.name)}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
             Website
@@ -3526,6 +3548,7 @@ function buildCard (r) {
     }
     if (action === 'open-link')    { e.stopPropagation(); return; } // the <a> opens it
     if (action === 'directions')   { e.stopPropagation(); openDirections(r);      return; }
+    if (action === 'share')        { e.stopPropagation(); sharePlace(r);          return; }
     if (action === 'website')       { e.stopPropagation(); openWebsite(r);         return; }
     if (action === 'edit')          { e.stopPropagation(); openEditModal(r.id);    return; }
     if (action === 'delete')        { e.stopPropagation(); deleteSavedRestaurant(r.id); return; }
@@ -3946,7 +3969,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v256';
+const APP_BUILD = 'ftb-v257';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -4324,6 +4347,7 @@ function openDetailModal (id) {
   _detailPreview = null;
   document.getElementById('detail-overlay').classList.remove('detail-preview');
   document.getElementById('detail-save-top')?.classList.add('hidden');
+  document.getElementById('detail-preview-actions')?.classList.add('hidden');
   // A menu scan belongs to the spot it was taken at.
   const scan = document.getElementById('menu-scan-result');
   if (scan) { scan.classList.add('hidden'); scan.innerHTML = ''; }
@@ -4553,6 +4577,7 @@ function closeDetailModal () {
   overlay.classList.add('hidden');
   overlay.classList.remove('detail-preview');
   document.getElementById('detail-save-top')?.classList.add('hidden');
+  document.getElementById('detail-preview-actions')?.classList.add('hidden');
   maybeHideOverlay();
 }
 
@@ -4622,6 +4647,11 @@ function openPlacePreview (place) {
   const overlay = document.getElementById('detail-overlay');
   overlay.classList.add('detail-preview');
   document.getElementById('detail-save-top')?.classList.remove('hidden');
+  // The preview carries its own Directions / Find menu row (ftb-v257):
+  // the saved-spot .detail-actions stay hidden in preview mode, and
+  // these two are explicit controls, so opening Google from them is
+  // the user's clear choice - never a card-body tap.
+  document.getElementById('detail-preview-actions')?.classList.remove('hidden');
   overlay.classList.remove('hidden');
   document.getElementById('ui-overlay').classList.remove('hidden');
 }
@@ -10046,6 +10076,18 @@ function setupEvents () {
   // Detail modal close
   document.getElementById('detail-close-btn').addEventListener('click', closeDetailModal);
   document.getElementById('detail-save-top')?.addEventListener('click', savePlacePreview);
+  // Preview Directions / Find menu (ftb-v257): explicit controls on the
+  // unsaved-place preview; they act on the place being previewed.
+  document.getElementById('detail-preview-directions')?.addEventListener('click', () => {
+    if (!_detailPreview) return;
+    const url = buildGoogleDirectionsUrl(_detailPreview);
+    if (url) window.open(url, '_blank', 'noopener');
+  });
+  document.getElementById('detail-preview-menu')?.addEventListener('click', () => {
+    if (!_detailPreview) return;
+    const url = buildMenuSearchUrl(_detailPreview);
+    if (url) window.open(url, '_blank', 'noopener');
+  });
   document.getElementById('detail-overlay').addEventListener('click', e => {
   if (e.target === document.getElementById('detail-overlay')) closeDetailModal();
   });
@@ -13986,6 +14028,11 @@ window.addEventListener('hashchange', () => {
 function setView (view) {
   // "lists" opens My Lists on the tab you used last (Want to Try at first).
   if (view === 'lists') view = LIST_VIEWS.includes(state.settings.lastList) ? state.settings.lastList : 'want-to-try';
+  // Choosing a list leaves any home search behind (ftb-v257): the search
+  // summary and Nearby matches used to stay rendered over the list, so
+  // tapping Been There looked like it reopened the last search. Reuse
+  // clearSearch so the box, summary and nearby section all clear first.
+  if (LIST_VIEWS.includes(view) && state.filter.search) clearSearch();
   // A soft rise-in when switching between List, Map and Stats (CSS, instant state).
   const changed = view !== state.currentView;
   if (changed) {
@@ -15276,17 +15323,30 @@ function renderNearbyCardsFromState () {
 }
 
 function wireNearbyCardLinks (root) {
-  root.querySelectorAll('.nearby-home-card[data-card-link]').forEach(cardEl => {
-  const link = cardEl.dataset.cardLink || '';
-  if (!link) return;
+  root.querySelectorAll('.nearby-home-card').forEach(cardEl => {
   cardEl.style.cursor = 'pointer';
+  // Body tap stays inside the app (ftb-v257): a saved spot opens its
+  // detail modal, an unsaved place opens the place preview (Save /
+  // Directions / Find menu). Google Maps opens only from the card's
+  // explicit Directions link, never from the card body.
+  const open = () => {
+    const data = _nearbyPreviewData.get(String(cardEl.dataset.nearbyKey || ''));
+    if (!data) return;
+    if (data.isSaved && data.restaurantId) { openDetailModal(data.restaurantId); return; }
+    openPlacePreview({
+      name: data.name, cuisine: data.cuisine, address: data.address,
+      website: data.website, lat: data.lat, lng: data.lng, photo: data.photo,
+      priceLevel: data.priceLevel, googleRating: data.googleRating, googleReviews: data.googleReviews,
+    });
+  };
   cardEl.addEventListener('click', e => {
     if (e.target.closest('a, button')) return;
-    window.open(link, '_blank', 'noopener');
+    open();
   });
   cardEl.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.target.closest('a, button')) return;
-    window.open(link, '_blank', 'noopener');
+    e.preventDefault();
+    open();
   });
   });
 }

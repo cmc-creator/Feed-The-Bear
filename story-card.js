@@ -102,10 +102,14 @@ window.StoryCard = (() => {
      with a pinstripe, a small composed scene in each corner, a
      motif row riding the top band, and quiet dots down the sides.
      Everything is flat vector shapes in the app's warm palette -
-     no images, so cards still compose offline. Art stays inside
-     the outer 64px rim and the top band, so it never covers card
-     text: content starts at PAD (84) and footers sit inside the
-     pinstripe. The picker lives on the compose sheet only; the
+     no images, so cards still compose offline. Corner scenes are
+     drawn in a 128px corner-local box mirrored to all four corners.
+     Card text starts at PAD (84) and the measured glyph boxes reach
+     into that box (footer rows, the dark card's avatar and brand
+     link), so corner ink follows one rule (ftb-v257): in corner-
+     local coords, ink at x >= 82 keeps y <= 66 - the strip beside
+     the text stays clear, so no ornament ever touches card text.
+     The picker lives on the compose sheet only; the
      choice persists per user, and with no saved choice the frame
      defaults to the current season (northern hemisphere). */
   const FRAME_KEY = 'ftb_share_frame_v1';
@@ -263,7 +267,7 @@ window.StoryCard = (() => {
       frameBase(ctx, '#c07f1f', CREAM_F);
       frameCorners(ctx, c => {
         fSun(c, 56, 50, 22, GOLD_F);
-        fWave(c, 66, 108, 17, '#7fb3c8', 6); fWave(c, 112, 108, 17, '#7fb3c8', 6);
+        fWave(c, 52, 110, 13, '#7fb3c8', 6); fWave(c, 106, 60, 13, '#7fb3c8', 6);
         fCircle(c, 116, 36, 5, '#e2725b'); fCircle(c, 30, 116, 5, GOLD_F);
       });
       frameTopRow(ctx, (c, x, i) => { if (i % 2) fCircle(c, x, 15, 5, '#e2725b'); else fSun(c, x, 15, 8, GOLD_F); });
@@ -273,7 +277,7 @@ window.StoryCard = (() => {
       frameCorners(ctx, c => {
         fLeaf(c, 48, 44, 46, 24, .5, '#c26d3d'); fLeaf(c, 82, 62, 40, 21, 1.5, '#b3392e');
         fLeaf(c, 44, 88, 38, 19, 2.6, GOLD_F); fLeaf(c, 96, 28, 30, 15, .1, '#d98a2b');
-        fCircle(c, 108, 66, 5, '#79542d');
+        fCircle(c, 106, 58, 5, '#79542d');
       });
       frameTopRow(ctx, (c, x, i) => fLeaf(c, x, 16, 19, 10, (i % 3) * .9 - .6, ['#c26d3d', GOLD_F, '#b3392e'][i % 3]));
     } },
@@ -283,7 +287,7 @@ window.StoryCard = (() => {
         fPumpkin(c, 58, 58, 30, '#e07b2a', '#5d7d4a');
         fCircle(c, 112, 34, 13, '#f2e3c6');
         fCircle(c, 104, 30, 11, '#3d2b4f');
-        fStar4(c, 34, 106, 10, '#f2e3c6'); fStar4(c, 104, 88, 7, '#e07b2a');
+        fStar4(c, 34, 106, 10, '#f2e3c6'); fStar4(c, 102, 52, 6, '#e07b2a');
       });
       frameTopRow(ctx, (c, x, i) => {
         if (i % 2) fStar4(c, x, 15, 8, '#f2e3c6');
@@ -294,8 +298,8 @@ window.StoryCard = (() => {
       frameBase(ctx, '#6e4520', '#d9a45b');
       frameCorners(ctx, c => {
         fPumpkin(c, 54, 62, 27, '#b45f33', '#6e4520');
-        fLine(c, 96, 96, 104, 30, '#d9a45b', 5);
-        [[100, 38], [108, 52], [98, 56], [110, 70], [100, 74]].forEach(([x, y], i) => fEllipse(c, x, y, 6, 10, '#e7c87e', i % 2 ? .5 : -.5));
+        fLine(c, 78, 92, 86, 26, '#d9a45b', 5);
+        [[80, 30], [88, 42], [78, 46], [84, 54], [74, 58]].forEach(([x, y], i) => fEllipse(c, x, y, 6, 10, '#e7c87e', i % 2 ? .5 : -.5));
         fLeaf(c, 34, 100, 30, 13, 2.2, '#9a4f24');
       });
       frameTopRow(ctx, (c, x, i) => { if (i % 2) fLeaf(c, x, 16, 17, 8, .6, '#c26d3d'); else fCircle(c, x, 15, 6, '#e7c87e'); });
@@ -307,8 +311,8 @@ window.StoryCard = (() => {
         fEllipse(c, 46, 38, 8, 11, 'rgba(255, 246, 230, .5)');
         fPoly(c, [[50, 76], [62, 76], [56, 86]], '#79542d');
         c.strokeStyle = '#79542d'; c.lineWidth = 3; c.beginPath(); c.moveTo(56, 86); c.quadraticCurveTo(44, 102, 58, 116); c.stroke();
-        fStar4(c, 104, 40, 12, GOLD_F); fStar4(c, 92, 92, 8, '#3f7d74');
-        [[30, 96, '#3f7d74'], [116, 70, '#6b4a7a']].forEach(([x, y, col]) => { c.save(); c.translate(x, y); c.rotate(.6); c.fillStyle = col; c.fillRect(-9, -3, 18, 6); c.restore(); });
+        fStar4(c, 104, 40, 12, GOLD_F); fStar4(c, 36, 118, 8, '#3f7d74');
+        [[30, 96, '#3f7d74'], [118, 44, '#6b4a7a']].forEach(([x, y, col]) => { c.save(); c.translate(x, y); c.rotate(.6); c.fillStyle = col; c.fillRect(-9, -3, 18, 6); c.restore(); });
       });
       frameTopRow(ctx, (c, x, i) => {
         const cols = ['#b3392e', GOLD_F, '#3f7d74', '#6b4a7a'];
@@ -320,18 +324,18 @@ window.StoryCard = (() => {
       frameBase(ctx, '#5a3d22', '#d9a45b');
       frameCorners(ctx, c => {
         fPaw(c, 58, 58, 44, -.3, '#d9a45b');
-        fPaw(c, 104, 96, 22, .5, 'rgba(217, 164, 91, .55)');
+        fPaw(c, 48, 118, 20, .5, 'rgba(217, 164, 91, .55)');
       });
       frameTopRow(ctx, (c, x, i) => fPaw(c, x, 16, 15, i % 2 ? .35 : -.35, i % 2 ? 'rgba(217, 164, 91, .6)' : '#d9a45b'));
     } },
     { id: 'honey', name: 'Honey Pot', group: 'bears', draw (ctx) {
       frameBase(ctx, '#a86e14', CREAM_F);
       frameCorners(ctx, c => {
-        fPoly(c, [[30, 44], [90, 44], [84, 104], [36, 104]], '#79542d');
+        fPoly(c, [[32, 44], [82, 44], [78, 100], [38, 100]], '#79542d');
         c.fillStyle = '#5a3d22'; c.beginPath(); c.roundRect(24, 32, 72, 16, 8); c.fill();
         fEllipse(c, 60, 52, 30, 9, GOLD_F);
         fPoly(c, [[48, 54], [58, 54], [56, 74], [53, 78], [50, 74]], GOLD_F);
-        fHex(c, 112, 40, 11, GOLD_F, 4); fCircle(c, 108, 92, 5, CREAM_F);
+        fHex(c, 112, 40, 11, GOLD_F, 4); fCircle(c, 40, 118, 5, CREAM_F);
       });
       frameTopRow(ctx, (c, x, i) => { if (i % 2) fCircle(c, x, 15, 5, GOLD_F); else fHex(c, x, 15, 9, CREAM_F, 3.5); });
     } },
@@ -340,6 +344,10 @@ window.StoryCard = (() => {
       frameCorners(ctx, c => {
         // A rock mound hugging the corner, a dark cave opening, and a
         // warm lantern glow inside it - reads on light and dark cards.
+        // Drawn at 0.7 scale (ftb-v257): the full-size mound reached
+        // into the footer text box; at this size every point of the
+        // scene stays left of the text strip.
+        c.save(); c.scale(.7, .7);
         c.fillStyle = '#6b5d4c';
         c.beginPath();
         c.moveTo(0, 84); c.lineTo(0, 50);
@@ -359,14 +367,15 @@ window.StoryCard = (() => {
         fCircle(c, 62, 68, 5, '#ffd98a');
         fEllipse(c, 18, 90, 9, 4.5, '#8a8378'); fEllipse(c, 108, 92, 7, 3.5, '#57493a');
         fStar4(c, 26, 22, 6, '#f2e3c6');
+        c.restore();
       });
       frameTopRow(ctx, (c, x, i) => { if (i % 2) fCircle(c, x, 15, 4, '#a89e8d'); else fPoly(c, [[x - 10, 24], [x, 6], [x + 10, 24]], '#8a8378'); });
     } },
     { id: 'bear', name: 'Bear', group: 'bears', draw (ctx) {
       frameBase(ctx, '#33523f', GOLD_F);
       frameCorners(ctx, c => {
-        fBearHead(c, 58, 56, 34, '#79542d', '#a97c50');
-        fCircle(c, 104, 92, 5, GOLD_F); fCircle(c, 30, 100, 5, GOLD_F);
+        fBearHead(c, 50, 50, 28, '#79542d', '#a97c50');
+        fCircle(c, 102, 44, 5, GOLD_F); fCircle(c, 30, 100, 5, GOLD_F);
       });
       frameTopRow(ctx, (c, x, i) => { if (i % 2) fCircle(c, x, 15, 5, GOLD_F); else fPine(c, x, 25, 19, '#4a7d5c'); });
     } },
@@ -374,8 +383,9 @@ window.StoryCard = (() => {
       frameBase(ctx, '#3d5a80', '#a8c6e0');
       frameCorners(ctx, c => {
         fFish(c, 56, 52, 62, '#a8c6e0');
-        [[88, 76], [102, 86], [78, 90], [96, 66]].forEach(([x, y]) => fCircle(c, x, y, 9, '#7a2e4a'));
-        fLeaf(c, 92, 58, 20, 9, .6, '#4a7d5c');
+        [[72, 74], [60, 92], [72, 92]].forEach(([x, y]) => fCircle(c, x, y, 9, '#7a2e4a'));
+        fCircle(c, 82, 57, 8, '#7a2e4a');
+        fLeaf(c, 88, 50, 18, 9, .6, '#4a7d5c');
         fWave(c, 40, 116, 13, '#7fb3c8', 5);
       });
       frameTopRow(ctx, (c, x, i) => { if (i % 2) fCircle(c, x, 15, 6, '#7a2e4a'); else fFish(c, x, 15, 26, '#a8c6e0'); });
@@ -383,7 +393,7 @@ window.StoryCard = (() => {
     { id: 'pines', name: 'Forest Pines', group: 'nature', draw (ctx) {
       frameBase(ctx, '#2e4a38', '#8fae7c');
       frameCorners(ctx, c => {
-        fPine(c, 46, 110, 96, '#3f6b4f'); fPine(c, 88, 110, 64, '#4a7d5c'); fPine(c, 116, 110, 40, '#3f6b4f');
+        fPine(c, 40, 110, 92, '#3f6b4f'); fPine(c, 64, 110, 48, '#4a7d5c');
         fCircle(c, 26, 30, 4, '#e7c87e'); fCircle(c, 104, 22, 3, '#e7c87e');
       });
       frameTopRow(ctx, (c, x, i) => fPine(c, x, 26, i % 2 ? 15 : 20, i % 2 ? '#4a7d5c' : '#5d8a68'));
@@ -404,7 +414,7 @@ window.StoryCard = (() => {
     { id: 'mountains', name: 'Mountains', group: 'nature', draw (ctx) {
       frameBase(ctx, '#44586e', CREAM_F);
       frameCorners(ctx, c => {
-        fPeak(c, 66, 108, 66, 64, '#5d7186', true);
+        fPeak(c, 54, 108, 52, 56, '#5d7186', true);
         fPeak(c, 30, 108, 56, 50, '#74879c', true);
       });
       frameTopRow(ctx, (c, x, i) => fPeak(c, x, 24, 26, 15, i % 2 ? '#5d7186' : '#74879c', true));
@@ -424,7 +434,7 @@ window.StoryCard = (() => {
       frameBase(ctx, '#2f5d6e', '#a8d8dc');
       frameCorners(ctx, c => {
         fWave(c, 52, 52, 20, '#a8d8dc', 7); fWave(c, 92, 52, 20, '#7fb3c8', 7);
-        fWave(c, 52, 84, 20, '#7fb3c8', 7); fWave(c, 92, 84, 20, '#a8d8dc', 7);
+        fWave(c, 44, 86, 18, '#7fb3c8', 7); fWave(c, 44, 116, 14, '#a8d8dc', 7);
         fCircle(c, 104, 26, 8, '#f2e3c6');
       });
       frameTopRow(ctx, (c, x) => fWave(c, x, 18, 13, '#a8d8dc', 5));
