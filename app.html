@@ -39,6 +39,14 @@
 </head>
 <body data-theme-accent="midnight">
 
+  <!-- Boot veil (ftb-v256): the first frame the app shows is this calm
+       branded screen. The first full render lifts it, so Home never
+       paints half-built and then jumps when the profile name, the
+       stats bar and the discovery sections land. The CSS animation
+       below is the safety net: if anything fails to load, the veil
+       lifts itself after a few seconds instead of trapping the app. -->
+  <div id="boot-veil" aria-hidden="true"><div class="boot-veil-mark">🐻</div><div class="boot-veil-name">Feed The Bear</div></div>
+
   <!-- ── Signup / Create Account (first-run full-screen page) ── -->
   <div id="profile-setup-overlay" class="signup-fullscreen hidden" role="dialog" aria-modal="true" aria-label="Create your account">
     <div class="signup-inner">
@@ -1286,6 +1294,14 @@
         <button type="button" role="tab" class="list-tab" data-list="visited"><span class="list-tab-name">Been There</span><b class="list-tab-count" id="list-count-visited">0</b></button>
         <button type="button" role="tab" class="list-tab" data-list="never-again"><span class="list-tab-name">Never Again</span><b class="list-tab-count" id="list-count-never">0</b></button>
       </div>
+      <!-- Search inside this list (ftb-v256): filters only the list
+           being looked at. The global "Search spots or dishes" in
+           the filter bar keeps its own all-lists behavior. -->
+      <div class="list-search-row">
+        <input id="list-search-input" class="form-input list-search-input" type="search" placeholder="Search this list" aria-label="Search this list" autocomplete="off" />
+        <button type="button" id="list-search-clear" class="btn-ghost btn-sm hidden">Clear</button>
+      </div>
+      <div id="list-search-count" class="list-search-count hidden" role="status"></div>
     </div>
 
     <!-- Restaurant grid -->
@@ -1953,6 +1969,10 @@
           <button id="detail-directions-btn" class="btn-primary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
             Directions
+          </button>
+          <button id="detail-share-place-btn" class="btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            Share
           </button>
           <button id="detail-together-btn" class="btn-secondary">👯 Go with a friend</button>
           <button id="detail-book-btn" class="btn-secondary">🍽️ Book a table</button>
@@ -3184,6 +3204,17 @@
         <button id="just-ate-save-top" class="btn-save-top hidden" type="button" disabled>Log it</button>
       </div>
       <div class="just-ate-body">
+        <!-- You are here (ftb-v256): the place the app found where you
+             are standing, already picked, so Log it is one tap. -->
+        <div id="just-ate-here" class="ja-here hidden">
+          <div class="ja-here-pin" aria-hidden="true">📍</div>
+          <div class="ja-here-copy">
+            <div class="ja-here-label">You are here</div>
+            <div class="ja-here-name" id="just-ate-here-name"></div>
+            <div class="ja-here-sub">We found the place you are at and picked it for you. One tap on Log it logs it.</div>
+          </div>
+          <button type="button" id="just-ate-here-change" class="btn-ghost btn-sm">Change</button>
+        </div>
         <p class="ja-intro">Log a place you ate at. It goes on your <strong>Been There</strong> list with your rating, photos and notes.</p>
         <label class="ja-label" for="just-ate-place">Where did you eat?</label>
         <input id="just-ate-place" class="form-input" type="text" maxlength="80"

@@ -1897,13 +1897,24 @@ function openFoodiePlan (restaurantId = '', friendKey = '') {
 }
 
 /* ── Share moments: right after you log a meal ── */
-function offerShareMeal ({ r, dish = '', verdict = '', photo = '', video = '', note = '', media, rememberedVisit = false }) {
+function offerShareMeal (opts) {
+  let { r, dish = '', verdict = '', photo = '', video = '', note = '', media, rememberedVisit = false } = opts || {};
   if (!r || !window.StoryCard) return;
   // Not after every meal: at most once a day, and only when nothing else
   // unbidden has used this session's slot (Connie, 2026-12-07: the card
   // after every single log was part of the popup pile-up).
   try { if (localStorage.getItem('ftb_share_offer_day_v1') === new Date().toDateString()) return; } catch { /* private mode */ }
-  if (typeof window !== 'undefined' && window.claimCalmSlot && !window.claimCalmSlot()) return;
+  if (typeof window !== 'undefined' && window.claimCalmSlot && !window.claimCalmSlot()) {
+    // The calm slot also refuses while the open is still settling, and
+    // that refusal stamps nothing - so a meal logged in the first
+    // seconds asks again once the open has settled instead of the
+    // offer being dropped for the day.
+    if (typeof window.ftbSettled === 'function' && !window.ftbSettled()) {
+      const wait = Math.max(600, 4600 - (Date.now() - (window._ftbOpenAt || Date.now())));
+      setTimeout(() => offerShareMeal(opts), wait);
+    }
+    return;
+  }
   try { localStorage.setItem('ftb_share_offer_day_v1', new Date().toDateString()); } catch { /* storage full */ }
   const momentMedia = media ?? mediaOf(r.visits?.at(-1) || r);
   const momentPhotos = StoryCard.photosFor({ media: momentMedia }, photo);

@@ -619,6 +619,7 @@ let state = {
   notifiedAt: {},          // id → timestamp
   currentView: 'all',
   filter: { search:'', cuisine:'', price:'', sort:'date-desc', tag:'', collection:'' },
+  listSearch: '',          // per-list search (ftb-v256): only the open list, never the global search
   settings: {},
   editingId: null,
   formRating: 0,
@@ -2920,6 +2921,9 @@ const ANDROID_APP_URL = 'https://play.google.com/store/apps/details?id=com.feedt
 const ANDROID_APP_NEEDS = ['PushNotifications'];
 
 function checkAndroidAppVersion () {
+  // Calm open (ftb-v256): the Play update bar waits until the home
+  // screen has settled instead of landing in the opening seconds.
+  if (typeof window.ftbSettled === 'function' && !window.ftbSettled()) { setTimeout(checkAndroidAppVersion, 3000); return; }
   const cap = window.Capacitor;
   if (!IS_ANDROID_APP) return;
   const has = name => (typeof cap.isPluginAvailable === 'function' ? cap.isPluginAvailable(name) : !!cap.Plugins?.[name]);
@@ -3090,6 +3094,13 @@ function getFiltered () {
   if (state.currentView === 'visited' || state.currentView === 'want-to-try') {
     list = list.filter(r => r.status === state.currentView);
   }
+  // Per-list search (ftb-v256): narrows ONLY the list on screen, on
+  // top of its view filter. Deliberately separate from the global
+  // filter.search below - that one searches every list at once and
+  // rearranges Home, and it keeps doing exactly that.
+  if (state.listSearch && (state.currentView === 'visited' || state.currentView === 'want-to-try')) {
+    list = list.filter(r => matchesRestaurantSearch(r, state.listSearch));
+  }
   // Search
   if (state.filter.search) {
     list = list.filter(r => matchesRestaurantSearch(r, state.filter.search));
@@ -3257,7 +3268,13 @@ function renderNeverAgainList (grid, empty, noRes) {
   });
   entries.sort((a, b) => String(b.d.date || '').localeCompare(String(a.d.date || '')) || a.d.name.localeCompare(b.d.name));
   if (!entries.length) { grid.innerHTML = listEmptyHtml('never-again'); return; }
-  grid.innerHTML = `<div class="never-again-list">${entries.map(({ r, d }) => `
+  // Per-list search (ftb-v256): the same box filters this list too -
+  // it matches the place and the dish, which is what this list shows.
+  const q = (state.listSearch || '').trim();
+  const visible = q ? entries.filter(({ r }) => matchesRestaurantSearch(r, q)) : entries;
+  renderListSearch(visible.length);
+  if (!visible.length) { grid.innerHTML = ''; noRes.classList.remove('hidden'); return; }
+  grid.innerHTML = `<div class="never-again-list">${visible.map(({ r, d }) => `
     <div class="dish-item">
       <div class="dish-item-top">
         <div class="dish-item-name">${escHtml(d.name)} <span class="dish-badge dish-badge-skip">Never again</span></div>
@@ -3286,6 +3303,7 @@ function renderCards () {
   const noRes  = document.getElementById('no-results');
   if (state.currentView === 'never-again') { renderNeverAgainList(grid, empty, noRes); return; }
   const list   = getFiltered();
+  renderListSearch(list.length);
   // Home shows your saved cards only while you search or filter (Lists has them all).
   const f = state.filter || {};
   document.body.dataset.view = state.currentView;
@@ -3310,7 +3328,7 @@ function renderCards () {
     return;
   }
   if (list.length === 0) {
-    const filtering = state.filter.search || state.filter.cuisine || state.filter.price || state.filter.collection;
+    const filtering = state.filter.search || state.filter.cuisine || state.filter.price || state.filter.collection || state.listSearch;
     if (isListView(state.currentView) && !filtering) { grid.innerHTML = listEmptyHtml(state.currentView); return; }
     noRes.classList.remove('hidden');
     return;
@@ -3928,7 +3946,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v255';
+const APP_BUILD = 'ftb-v256';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -3971,6 +3989,15 @@ async function checkForNewBuild () {
     } catch { /* private mode */ }
     const busy = shareInFlight || document.body.classList.contains('overlay-open') || document.querySelector('[role="dialog"]:not(.hidden), .fft-overlay, input:focus, textarea:focus');
     if (busy) return false;
+    // Calm open (ftb-v256): a reload in the opening stretch is the
+    // single most "glitchy" thing the app did - the screen the user
+    // just opened tore itself down and rebuilt about four seconds
+    // in, after every update. During the first 12 seconds of a
+    // session the check simply stays busy; the retry loop below
+    // keeps the chance alive and lands the update on its next tick
+    // (about 19s in), and a backgrounded app picks the new build up
+    // on its next open as usual.
+    if (Date.now() - (window._ftbOpenAt || 0) < 12000) return false;
     try {
       if (sessionStorage.getItem('ftb_reloaded_for') === live) return true; // already reloaded for this one
       sessionStorage.setItem('ftb_reloaded_for', live);
@@ -4448,6 +4475,11 @@ function openDetailModal (id) {
   document.getElementById('detail-set-reminder-btn').onclick = () => scheduleReminder(r);
 
   document.getElementById('detail-share-btn').onclick = () => shareCard(r);
+  // Plain Share (ftb-v256): the system share sheet, next to Directions -
+  // Connie asked for it by name on this screen. Share Card stays below
+  // for the designed story card.
+  const detailSharePlaceBtn = document.getElementById('detail-share-place-btn');
+  if (detailSharePlaceBtn) detailSharePlaceBtn.onclick = () => sharePlace(r);
   document.getElementById('detail-takethem-btn').onclick = () => shareTakeThemHere(r);
   document.getElementById('detail-directions-btn').onclick = () => openDirections(r);
   document.getElementById('detail-sms-btn').onclick = () => shareViaSMS(r);
@@ -5124,7 +5156,7 @@ function handleFormSubmit (e) {
     entry.visits = orig?.visits || [];
     // Keep everything the form doesn't edit (dishes, favorite, photos, ...).
     state.restaurants = state.restaurants.map(r => r.id === state.editingId ? { ...orig, ...entry } : r);
-    showToast('Updated', `"${name}" was refreshed in your list.`, 'success');
+    showToast('Updated', `"${name}" was refreshed in your list.`, 'success', { label: 'Share', run: () => { const rec = state.restaurants.find(x => x.id === entry.id); if (rec) sharePlace(rec); } });
   } else {
     entry.visits = [];
     if (status === 'visited' && _formMedia.length) {
@@ -5133,7 +5165,7 @@ function handleFormSubmit (e) {
       entry.visits.push(visit);
     }
     state.restaurants.unshift(entry);
-    showToast('Saved', `"${name}" is now on your list.`, 'success');
+    showToast('Saved', `"${name}" is now on your list.`, 'success', { label: 'Share', run: () => { const rec = state.restaurants.find(x => x.id === entry.id); if (rec) sharePlace(rec); } });
   }
 
   // The Dish field is the visible source of truth in this form; the Quick
@@ -5815,12 +5847,35 @@ function _cubSayTimeUp () {
   if (el?._held) { el._held = false; _cubSay.shownAt = Date.now(); _cubSay.timer = setTimeout(_dismissCubSay, 3500); return; }
   _dismissCubSay();
 }
+// Boot veil (ftb-v256): lifted once the first full render is on
+// screen. Idempotent - the CSS expiry in style.css is the backstop
+// if this never runs.
+function liftBootVeil () {
+  const veil = document.getElementById('boot-veil');
+  if (!veil || veil.classList.contains('gone')) return;
+  veil.classList.add('gone');
+  setTimeout(() => veil.remove(), 450);
+}
+
+// Open-settle rule (ftb-v256, Connie 2026-12-12: "pretty glitchy when
+// it first opens and too much pop up things still"): the first seconds
+// after launch belong to the home screen painting once and settling.
+// Until the settle window ends, no unbidden surface may appear at all;
+// after it, the calm slot below still allows only one at a time.
+window._ftbOpenAt = Date.now();
+const OPEN_SETTLE_MS = 4000;
+window.ftbSettled = function () { return Date.now() - window._ftbOpenAt > OPEN_SETTLE_MS; };
+
 // Calm rule (Connie, 2026-12-07: "way too many pop ups, intrusive"):
 // the app gets ONE unbidden surface at a time - a rate ask, a reward
 // toast, a share offer. First come wins; the rest wait hours instead
 // of lining up behind each other. Anything the user asked for (their
 // own taps, saves, errors) is never gated by this.
 window.claimCalmSlot = function () {
+  // Settle gate first: a claim made during the opening seconds is
+  // refused WITHOUT stamping the slot, so the surface can still win
+  // it a moment later instead of being silently swallowed.
+  if (!window.ftbSettled()) return false;
   try {
     const at = Number(localStorage.getItem('ftb_calm_slot_v1') || 0);
     if (at && Date.now() - at < 4 * 60 * 60 * 1000) return false;
@@ -7266,7 +7321,18 @@ function initDialogFocus () {
    leaves the app as usual. One step at most, so Back can never overshoot
    out of the app however many panels close at once. */
 const BackNav = (() => {
-  const OVERLAYS = '.modal-overlay, #chat-panel';
+  // Every surface that can sit over Home and must take Android's Back
+  // before the app itself does. Through ftb-v255 this watched only
+  // '.modal-overlay, #chat-panel', so Back on the profile setup, the
+  // nearby sheet, onboarding, the voice sheet, the mobile hub, the
+  // lists panel and the sheets the app builds on the fly (add-choice,
+  // the friend share sheet) had no history step to spend and left
+  // the app (Connie, 2026-12-12: "Hitting back on FTB in Android
+  // still exits the app"). The list mirrors the window registry the
+  // install banner keeps, minus #ui-overlay: that is only the shared
+  // scrim behind these surfaces, and tracking it would make every
+  // open cost two Back presses.
+  const OVERLAYS = '.modal-overlay, #chat-panel, #profile-setup-overlay, #mobile-hub-overlay, #nearby-overlay, #onboarding-overlay, #voice-overlay, #guest-profile-overlay, #collections-panel, #cub-welcome, #video-viewer, #add-choice, .fft-overlay';
   const stack = []; // { kind: 'overlay', el } | { kind: 'view' } | { kind: 'search' }
   let armed = false;       // our history step is in place
   let backPending = false; // we asked to remove it ourselves
@@ -7295,7 +7361,17 @@ const BackNav = (() => {
   const btn = [...el.querySelectorAll('[id$="close-btn"], [id$="-close"], .qa-close, .modal-close, [aria-label="Close"]')]
     .find(b => b.offsetParent !== null && b.closest(OVERLAYS) === el);
   if (btn) btn.click();
-  if (!el.classList.contains('hidden')) { el.classList.add('hidden'); maybeHideOverlay(); }
+  if (!el.isConnected) return; // its own close took it off the page
+  // Sheets the app builds to be removed, not hidden (add-choice, the
+  // friend share sheet): hiding one would leave a husk behind that
+  // the next open mistakes for the real sheet.
+  if (el.id === 'add-choice' || el.classList.contains('fft-overlay')) { el.remove(); maybeHideOverlay(); return; }
+  if (!el.classList.contains('hidden')) {
+    // The lists panel opens on .open, not by unhiding: clear both so
+    // a fallback close can never strand it half-open.
+    if (el.id === 'collections-panel') el.classList.remove('open');
+    el.classList.add('hidden'); maybeHideOverlay();
+  }
   }
 
   function onPop () {
@@ -7311,9 +7387,18 @@ const BackNav = (() => {
   }
 
   function watchOverlays () {
-  const isOpen = el => !el.classList.contains('hidden');
+  // Open means "not .hidden" for every watched surface except the
+  // lists panel, which slides in on .open and never carries .hidden.
+  const isOpen = el => {
+    if (el.classList.contains('hidden')) return false;
+    if (el.id === 'collections-panel') return el.classList.contains('open');
+    return true;
+  };
   const seen = new Map();
   document.querySelectorAll(OVERLAYS).forEach(el => seen.set(el, isOpen(el)));
+  // A surface already open when BackNav starts (first-run profile
+  // setup, a sheet restored over Home) still needs its history step.
+  seen.forEach((open, el) => { if (open) push({ kind: 'overlay', el }); });
   new MutationObserver(records => {
     records.forEach(r => {
       const el = r.target;
@@ -7325,10 +7410,27 @@ const BackNav = (() => {
       else if (!now && was) drop(e => e.kind === 'overlay' && e.el === el);
     });
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
-  // Panels the app adds later (the Cub's quick add sheet, etc.)
-  new MutationObserver(records => records.forEach(r => r.addedNodes.forEach(n => {
-    if (n.nodeType === 1 && n.matches(OVERLAYS)) seen.set(n, !n.classList.contains('hidden'));
-  }))).observe(document.body, { childList: true });
+  // Panels the app adds later (the Cub's quick add sheet, etc.) -
+  // and takes away again: a sheet that is removed from the page
+  // (add-choice, the friend share sheet) must hand its history step
+  // back, or the next Back press is spent closing a panel that no
+  // longer exists.
+  new MutationObserver(records => records.forEach(r => {
+    r.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      const found = [];
+      if (n.matches?.(OVERLAYS)) found.push(n);
+      n.querySelectorAll?.(OVERLAYS).forEach(el => found.push(el));
+      found.forEach(el => { const open = isOpen(el); const was = seen.get(el) || false; seen.set(el, open); if (open && !was) push({ kind: 'overlay', el }); });
+    });
+    r.removedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      const gone = [];
+      if (n.matches?.(OVERLAYS)) gone.push(n);
+      n.querySelectorAll?.(OVERLAYS).forEach(el => gone.push(el));
+      gone.forEach(el => { if (seen.get(el)) drop(e => e.kind === 'overlay' && e.el === el); seen.delete(el); });
+    });
+  })).observe(document.body, { childList: true, subtree: true });
   }
 
   return {
@@ -7946,6 +8048,42 @@ function spotMapsLink (r) {
   return '';
 }
 window.spotMapsLink = spotMapsLink;
+
+/* ── Share a place OUTSIDE the app (ftb-v256) ──────────────────
+   Connie's standing rule: Share means outside the app, through the
+   system share sheet (in the Android app the bridge at the top of
+   this file hands navigator.share to the native ShareSheet plugin).
+   Voice rule, also hers: a Want to Try place is a want, never a
+   recommendation - only a Been There place rated 4+ shares as one. */
+function sharePlaceText (r) {
+  const stars = r.myRating ? ' ' + '★'.repeat(Math.round(r.myRating)) : '';
+  const cuisine = r.cuisine ? ` (${r.cuisine})` : '';
+  let head;
+  if (r.status === 'visited' && Number(r.myRating) >= 4) head = `I recommend ${r.name}${cuisine}${stars}`;
+  else if (r.status === 'visited') head = `I went to ${r.name}${cuisine}${stars}`;
+  else head = `I want to try ${r.name}${cuisine}`;
+  const lines = [head];
+  if (r.notes) lines.push(String(r.notes).trim());
+  let cave = '';
+  try { cave = typeof myPageUrl === 'function' ? myPageUrl() : ''; } catch { /* friends.js not ready */ }
+  if (!cave || cave.endsWith('/@')) cave = `${location.origin}/`;
+  lines.push('', `My Feed The Bear cave: ${cave}`);
+  return lines.join('\n');
+}
+
+async function sharePlace (r) {
+  if (!r) return;
+  const text = sharePlaceText(r);
+  try { trackProductEvent('place_shared', { status: r.status || '' }); } catch { /* analytics only */ }
+  if (navigator.share) {
+    try { await navigator.share({ title: r.name, text }); return; }
+    catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  if (typeof shareWithMenu === 'function') { shareWithMenu({ title: r.name, text }); return; }
+  try { await navigator.clipboard.writeText(text); showToast('Copied', 'Share text copied - paste it anywhere.', 'success'); }
+  catch { showToast('Share', text, 'info'); }
+}
+window.sharePlace = sharePlace;
 
 async function shareCard (r) {
   const goTo = goToDishOf(r) || dishesOf(r).find(d => d.verdict === 'want');
@@ -9874,6 +10012,18 @@ function setupEvents () {
   const tab = e.target.closest('.list-tab[data-list]');
   if (tab) { hapticTap('light'); setView(tab.dataset.list); }
   });
+  // Per-list search (ftb-v256): typing filters the open list live;
+  // renderCards never rebuilds this header, so the field keeps focus.
+  document.getElementById('list-search-input')?.addEventListener('input', e => {
+  state.listSearch = e.target.value;
+  renderCards();
+  });
+  document.getElementById('list-search-clear')?.addEventListener('click', () => {
+  state.listSearch = '';
+  const li = document.getElementById('list-search-input');
+  if (li) { li.value = ''; li.focus(); }
+  renderCards();
+  });
   document.getElementById('restaurant-grid')?.addEventListener('click', e => {
   const b = e.target.closest('[data-list-empty]');
   if (!b) return;
@@ -10409,8 +10559,19 @@ function setupEvents () {
   document.getElementById('just-ate-overlay')?.addEventListener('click', e => { if (e.target.id === 'just-ate-overlay') closeJustAte(); });
   document.getElementById('just-ate-place')?.addEventListener('input', () => {
   _justAte.placeId = null; _justAte.found = null; _justAte.confirmed = false;
+  document.getElementById('just-ate-here')?.classList.add('hidden');
   renderJustAtePlaces();
   searchJustAtePlaces();
+  });
+  // "Change" on the You are here strip: hand the pick back and let
+  // her type or tap a different place (ftb-v256).
+  document.getElementById('just-ate-here-change')?.addEventListener('click', () => {
+  _justAte.placeId = null; _justAte.found = null; _justAte.confirmed = false;
+  document.getElementById('just-ate-here')?.classList.add('hidden');
+  const input = document.getElementById('just-ate-place');
+  if (input) input.value = '';
+  renderJustAtePlaces();
+  input?.focus();
   });
   document.getElementById('just-ate-places')?.addEventListener('click', e => {
   const btn = e.target.closest('.ja-place');
@@ -10422,6 +10583,7 @@ function setupEvents () {
   // ftb-v255: tapping a result IS the confirmation - this is the moment
   // the glowing top save arrives on the form, live.
   _justAte.confirmed = true;
+  document.getElementById('just-ate-here')?.classList.add('hidden');
   if (r || real) document.getElementById('just-ate-place').value = (r || real).name;
   // Rated it before? Start from that rating.
   if (r?.myRating && !_justAte.stars) setJustAteStars(r.myRating);
@@ -11141,6 +11303,8 @@ document.addEventListener('DOMContentLoaded', () => {
   updateTagSuggestions();
   updateAppBadge();
   renderAll();
+  // Boot veil (ftb-v256): Home has now painted once, whole. Lift it.
+  liftBootVeil();
   showOnboarding();
   // One "open" per browser session, so the usage dashboard has a baseline.
   try {
@@ -13827,6 +13991,13 @@ function setView (view) {
   if (changed) {
   const main = document.getElementById('main-content');
   main?.classList.remove('view-enter'); void main?.offsetWidth; main?.classList.add('view-enter');
+  // A per-list search belongs to the list it was typed in (ftb-v256):
+  // switching lists starts the new one unfiltered, never mysteriously empty.
+  if (state.listSearch) {
+    state.listSearch = '';
+    const li = document.getElementById('list-search-input');
+    if (li) li.value = '';
+  }
   }
   document.querySelectorAll('.nav-btn, .mobile-nav-btn[data-view]').forEach(b => b.classList.remove('active'));
   document.querySelector(`.nav-btn[data-view="${view}"]`)?.classList.add('active');
@@ -13866,6 +14037,24 @@ function renderListHeader () {
   t.classList.toggle('active', active);
   t.setAttribute('aria-selected', String(active));
   });
+}
+
+// The per-list search line (ftb-v256): while a list search is typed,
+// it says exactly how many of the list's spots match - the number on
+// screen always agrees with the cards under it. The tab counts stay
+// the honest list totals; this line is the filtered count.
+function renderListSearch (shown) {
+  const countEl = document.getElementById('list-search-count');
+  const clearBtn = document.getElementById('list-search-clear');
+  if (!countEl) return;
+  const q = (state.listSearch || '').trim();
+  clearBtn?.classList.toggle('hidden', !q);
+  if (!q || !isListView(state.currentView)) { countEl.classList.add('hidden'); return; }
+  const total = state.currentView === 'never-again'
+    ? (state.restaurants || []).reduce((n, r) => n + dishesOf(r).filter(d => d.verdict === 'skip').length, 0)
+    : state.restaurants.filter(r => r.status === state.currentView).length;
+  countEl.textContent = `${shown} of ${total} ${total === 1 ? 'spot' : 'spots'} match "${q}"`;
+  countEl.classList.remove('hidden');
 }
 
 // An empty list says what goes there and how to fill it.
@@ -14426,6 +14615,61 @@ function syncJustAteSave () {
   }
 }
 
+// The place you are standing in (ftb-v256): users could not figure
+// out how to log a place they were currently at. When Just Ate opens
+// with location on, the nearest found place is named at the top of
+// the card and picked, so the Log it bar is live on arrival - the
+// same confirm-then-form shape as quick add. Only a genuinely close
+// find (about a block) is auto-picked; anything farther stays a
+// normal suggestion chip below, and typing or tapping Change takes
+// the pick back at any time.
+function suggestJustAteHere () {
+  const strip = document.getElementById('just-ate-here');
+  if (!strip) return;
+  strip.classList.add('hidden');
+  if (!state.locationEnabled || !Number.isFinite(state.userLat)) return;
+  const HERE_MAX_M = 300;
+  let best = null;
+  (state.restaurants || []).forEach(r => {
+    const d = distOf(r);
+    if (d <= HERE_MAX_M && (!best || d < best.d)) best = { d, saved: r };
+  });
+  const els = Array.isArray(_homeDiscCache?.elements) ? _homeDiscCache.elements : [];
+  els.forEach(el => {
+    const t = el.tags || {};
+    if (!t.name || !Number.isFinite(el._dist) || el._dist > HERE_MAX_M) return;
+    if (best && el._dist >= best.d) return;
+    const street = [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' ');
+    best = { d: el._dist, found: {
+      name: t.name, kind: String(t.cuisine || t.amenity || '').split(';')[0],
+      address: [street, t['addr:city'] || ''].filter(Boolean).join(', '),
+      lat: Number.isFinite(el.lat) ? el.lat : (el.center?.lat ?? null),
+      lng: Number.isFinite(el.lon) ? el.lon : (el.center?.lon ?? null),
+      rating: 0, reviews: 0, priceLevel: 0, placeId: '',
+    } };
+  });
+  if (!best) return;
+  const input = document.getElementById('just-ate-place');
+  if (best.saved) {
+    _justAte.placeId = best.saved.id;
+    _justAte.found = null;
+    if (best.saved.myRating && !_justAte.stars) setJustAteStars(best.saved.myRating);
+  } else {
+    _justAte.placeId = null;
+    _justAte.found = best.found;
+  }
+  _justAte.confirmed = true;
+  document.getElementById('just-ate-here-name').textContent =
+    `${best.saved ? best.saved.name : best.found.name} · ${fmtDist(best.d)} away`;
+  strip.classList.remove('hidden');
+  // Render the chip list BEFORE filling the input: the list filters by
+  // the input text, so filling it first would narrow the chips to just
+  // this place and hide every other saved spot she might pick instead.
+  renderJustAtePlaces();
+  if (input) input.value = best.saved ? best.saved.name : best.found.name;
+  syncJustAteSave();
+}
+
 function openJustAte (restaurantId = null) {
   invalidateFoodMedia();
   const overlay = document.getElementById('just-ate-overlay');
@@ -14444,10 +14688,11 @@ function openJustAte (restaurantId = null) {
   b.classList.remove('active'); b.setAttribute('aria-checked', 'false');
   });
   renderJustAtePlaces();
+  if (!preset) suggestJustAteHere();
   overlay.classList.remove('hidden');
   document.body.classList.add('overlay-open');
   trackProductEvent('just_ate_opened', { hasPreset: !!preset });
-  setTimeout(() => document.getElementById(preset ? 'just-ate-dish' : 'just-ate-place')?.focus(), 60);
+  setTimeout(() => document.getElementById(preset || _justAte.confirmed ? 'just-ate-dish' : 'just-ate-place')?.focus(), 60);
 }
 
 function setJustAteMedia (list = []) {
@@ -14538,7 +14783,7 @@ function saveJustAte () {
   trackProductEvent('just_ate_logged', { restaurantId: r.id, isNew, hasDish: !!dishName, hasPhoto: !!photo, mediaCount: media.length, hasNote: !!note, verdict: dishName ? verdict : null });
   showToast(`${r.name} is on your Been There list`,
   [stars ? '★'.repeat(stars) : '', dishName ? `${DISH_VERDICT_LABEL[verdict]}: ${dishName}` : ''].filter(Boolean).join(' · ') || 'Find it any time under Lists.',
-  'success');
+  'success', { label: 'Share', run: () => sharePlace(r) });
   if (typeof celebrateMilestones === 'function') celebrateMilestones();
   offerShareMeal({ r, dish: dishName, verdict: dishName ? verdict : '', photo, video: media[0]?.video || '', media, note });
 }
@@ -18981,6 +19226,12 @@ function syncInstallBanner () {
   }
 }
 function showInstallBanner () {
+  // Calm open (ftb-v256): the install banner never joins the opening
+  // seconds. Ask again once the home screen has settled.
+  if (typeof window.ftbSettled === 'function' && !window.ftbSettled()) {
+    setTimeout(showInstallBanner, 1500);
+    return;
+  }
   _installBannerWanted = true;
   syncInstallBanner();
 }

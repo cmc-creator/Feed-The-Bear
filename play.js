@@ -73,8 +73,35 @@ function awardXp (amount, reason, { quiet = false } = {}) {
   toast.textContent = '+' + amount + ' XP · ' + reason;
   document.body.appendChild(toast);
   setTimeout(() => toast.remove(), 2400);
-  if (leveled) showCelebrationMoment('Level Up!', `You are now: ${leveled}`, { durationMs: 2300, glow: true, confetti: true, confettiMs: 2400, haptic: 'medium' });
+  if (leveled) queueCelebration('Level Up!', `You are now: ${leveled}`, { durationMs: 2300, glow: true, confetti: true, confettiMs: 2400, haptic: 'medium' });
   return leveled;
+}
+
+/* ── Celebrations are unbidden surfaces (ftb-v256) ──────────────
+   A badge or level-up celebration never fires during the opening
+   settle, and it takes the calm slot like every other unbidden
+   surface. If either gate refuses, the payload waits here and a
+   retry flushes it later - the badges and XP themselves are saved
+   immediately either way, so nothing is ever lost or doubled. */
+let _pendingCelebration = null;
+let _celebrationRetryTimer = null;
+function queueCelebration (title, body, opts = {}) {
+  if (!_pendingCelebration) _pendingCelebration = { title, body, opts };
+  flushPendingCelebration();
+}
+function flushPendingCelebration () {
+  if (!_pendingCelebration) return;
+  const settled = typeof window.ftbSettled !== 'function' || window.ftbSettled();
+  const calm = settled && (typeof window.claimCalmSlot !== 'function' || window.claimCalmSlot());
+  if (!calm) {
+    if (!_celebrationRetryTimer) {
+      _celebrationRetryTimer = setTimeout(() => { _celebrationRetryTimer = null; flushPendingCelebration(); }, settled ? 45000 : 4500);
+    }
+    return;
+  }
+  const { title, body, opts } = _pendingCelebration;
+  _pendingCelebration = null;
+  showCelebrationMoment(title, body, opts);
 }
 
 function checkAchievements () {
@@ -99,7 +126,7 @@ function checkAchievements () {
     const title = newUnlocks.length === 1 ? 'Badge unlocked!' : `${newUnlocks.length} badges unlocked!`;
     const body = (names.length > 3 ? names.slice(0, 3).join(', ') + ` +${names.length - 3} more` : names.join(', '))
       + (leveled ? ` · You are now: ${leveled}` : '');
-    showCelebrationMoment(title, body, { durationMs: 2600, glow: true, confetti: true, confettiMs: 2200, haptic: 'light' });
+    queueCelebration(title, body, { durationMs: 2600, glow: true, confetti: true, confettiMs: 2200, haptic: 'light' });
   }
 }
 

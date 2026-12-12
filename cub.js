@@ -452,7 +452,7 @@ window.Cub = (() => {
     close();
     saving = false;
     if (photo) a.photoReveal(photo, dish || r.name);
-    a.showToast(status === 'visited' ? `${r.name} logged` : `${r.name} saved`, status === 'visited' ? 'Your visit is saved. Sharing is up to you.' : 'On your Want to Try list.', 'success');
+    a.showToast(status === 'visited' ? `${r.name} logged` : `${r.name} saved`, status === 'visited' ? 'Your visit is saved. Sharing is up to you.' : 'On your Want to Try list.', 'success', { label: 'Share', run: () => a.sharePlace(r) });
     if (typeof a.celebrateMilestones === 'function') a.celebrateMilestones();
     a.offerShareMeal({ r, dish, verdict: status === 'visited' ? verdict || 'ok' : '', photo, video, media: attachments, note: r.notes, rememberedVisit: visitChoice === 'visited-before' });
     if (welcomeActive) { resumeWelcome(true); return; }

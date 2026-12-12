@@ -97,6 +97,410 @@ window.StoryCard = (() => {
 
   function stars (n) { return n ? '★'.repeat(n) + '☆'.repeat(5 - n) : ''; }
 
+  /* ── Share card frames (ftb-v256) ────────────────────────────
+     A frame is drawn INTO the card image: a two-tone border band
+     with a pinstripe, a small composed scene in each corner, a
+     motif row riding the top band, and quiet dots down the sides.
+     Everything is flat vector shapes in the app's warm palette -
+     no images, so cards still compose offline. Art stays inside
+     the outer 64px rim and the top band, so it never covers card
+     text: content starts at PAD (84) and footers sit inside the
+     pinstripe. The picker lives on the compose sheet only; the
+     choice persists per user, and with no saved choice the frame
+     defaults to the current season (northern hemisphere). */
+  const FRAME_KEY = 'ftb_share_frame_v1';
+  const CREAM_F = '#fff6e6', GOLD_F = '#e7b44a';
+
+  function fCircle (ctx, x, y, r, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  function fEllipse (ctx, x, y, rx, ry, fill, rot = 0) { ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); ctx.fill(); }
+  function fPoly (ctx, pts, fill) { ctx.fillStyle = fill; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); }
+  function fLine (ctx, x1, y1, x2, y2, color, w) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+
+  // A leaf: two arcs meeting at the tips, drawn pointing up, then rotated.
+  function fLeaf (ctx, x, y, len, wid, angle, fill) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+    ctx.fillStyle = fill; ctx.beginPath();
+    ctx.moveTo(0, -len / 2);
+    ctx.quadraticCurveTo(wid / 2, 0, 0, len / 2);
+    ctx.quadraticCurveTo(-wid / 2, 0, 0, -len / 2);
+    ctx.fill(); ctx.restore();
+  }
+  function fPine (ctx, x, yBase, h, fill) {
+    const w = h * .62;
+    fPoly(ctx, [[x - 6, yBase], [x + 6, yBase], [x + 5, yBase - h * .12], [x - 5, yBase - h * .12]], '#5a3d22');
+    [.52, .78, 1].forEach((t, i) => {
+      const yTop = yBase - h * t, yBot = yBase - h * (t - .34), hw = (w / 2) * (1.06 - i * .3);
+      fPoly(ctx, [[x, yTop], [x + hw, yBot], [x - hw, yBot]], fill);
+    });
+  }
+  function fPaw (ctx, x, y, s, angle, fill) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+    fEllipse(ctx, 0, s * .18, s * .52, s * .4, fill);
+    [[-.52, -.28], [-.18, -.48], [.18, -.48], [.52, -.28]].forEach(([dx, dy]) => fEllipse(ctx, dx * s, dy * s, s * .17, s * .23, fill));
+    ctx.restore();
+  }
+  function fFlake (ctx, x, y, r, color) {
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI / 3;
+      fLine(ctx, x - Math.cos(a) * r, y - Math.sin(a) * r, x + Math.cos(a) * r, y + Math.sin(a) * r, color, 4);
+    }
+    fCircle(ctx, x, y, 3.4, color);
+  }
+  function fFlower (ctx, x, y, r, petal, center) {
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      fCircle(ctx, x + Math.cos(a) * r * .62, y + Math.sin(a) * r * .62, r * .52, petal);
+    }
+    fCircle(ctx, x, y, r * .42, center);
+  }
+  function fSun (ctx, x, y, r, fill) {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      fLine(ctx, x + Math.cos(a) * r * 1.25, y + Math.sin(a) * r * 1.25, x + Math.cos(a) * r * 1.62, y + Math.sin(a) * r * 1.62, fill, 5);
+    }
+    fCircle(ctx, x, y, r, fill);
+  }
+  function fHex (ctx, x, y, r, color, w) {
+    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath();
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.closePath(); ctx.stroke();
+  }
+  function fFish (ctx, x, y, len, fill) {
+    fEllipse(ctx, x, y, len / 2, len * .16, fill);
+    fPoly(ctx, [[x + len * .38, y], [x + len * .72, y - len * .26], [x + len * .72, y + len * .26]], fill);
+    fCircle(ctx, x - len * .26, y - len * .04, len * .055, '#1c120b');
+  }
+  function fPeak (ctx, x, yBase, w, h, fill, snow) {
+    fPoly(ctx, [[x - w / 2, yBase], [x, yBase - h], [x + w / 2, yBase]], fill);
+    if (snow) fPoly(ctx, [[x - w * .13, yBase - h * .74], [x, yBase - h], [x + w * .13, yBase - h * .74], [x + w * .04, yBase - h * .84], [x, yBase - h * .76], [x - w * .05, yBase - h * .85]], '#fff6e6');
+  }
+  function fWave (ctx, x, y, r, color, w) {
+    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x - r, y, r, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + r, y, r, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+  }
+  function fStar4 (ctx, x, y, r, fill) {
+    ctx.fillStyle = fill; ctx.beginPath();
+    ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r);
+    ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill();
+  }
+  function fPumpkin (ctx, x, y, r, fill, stem) {
+    fEllipse(ctx, x, y, r, r * .82, fill);
+    fEllipse(ctx, x - r * .45, y, r * .55, r * .78, fill);
+    fEllipse(ctx, x + r * .45, y, r * .55, r * .78, fill);
+    ctx.strokeStyle = 'rgba(28, 18, 11, .25)'; ctx.lineWidth = 3;
+    [-.45, 0, .45].forEach(dx => { ctx.beginPath(); ctx.ellipse(x + dx * r, y, r * .5, r * .76, 0, -1.1, 1.1); ctx.stroke(); });
+    fPoly(ctx, [[x - 5, y - r * .78], [x + 7, y - r * .78], [x + 4, y - r * 1.05], [x - 2, y - r * 1.02]], stem);
+  }
+  function fBearHead (ctx, x, y, r, fill, muzzle) {
+    fCircle(ctx, x - r * .68, y - r * .62, r * .34, fill);
+    fCircle(ctx, x + r * .68, y - r * .62, r * .34, fill);
+    fCircle(ctx, x - r * .68, y - r * .62, r * .17, muzzle);
+    fCircle(ctx, x + r * .68, y - r * .62, r * .17, muzzle);
+    fCircle(ctx, x, y, r, fill);
+    fEllipse(ctx, x, y + r * .34, r * .46, r * .32, muzzle);
+    fEllipse(ctx, x, y + r * .18, r * .16, r * .1, '#241610');
+  }
+
+  // The shared skeleton: band + pinstripe + side dots. Corner scenes
+  // and the top motif row are per frame.
+  function frameBase (ctx, band, pin, segColors) {
+    ctx.save();
+    if (segColors) {
+      const per = [[15, 15, W - 15, 15], [W - 15, 15, W - 15, H - 15], [W - 15, H - 15, 15, H - 15], [15, H - 15, 15, 15]];
+      per.forEach(([x1, y1, x2, y2], side) => {
+        const steps = side % 2 ? 12 : 7;
+        for (let i = 0; i < steps; i++) {
+          ctx.strokeStyle = segColors[(i + side * 3) % segColors.length]; ctx.lineWidth = 30;
+          ctx.beginPath();
+          ctx.moveTo(x1 + (x2 - x1) * (i / steps), y1 + (y2 - y1) * (i / steps));
+          ctx.lineTo(x1 + (x2 - x1) * ((i + 1) / steps), y1 + (y2 - y1) * ((i + 1) / steps));
+          ctx.stroke();
+        }
+      });
+    } else {
+      ctx.strokeStyle = band; ctx.lineWidth = 30;
+      ctx.strokeRect(15, 15, W - 30, H - 30);
+    }
+    ctx.strokeStyle = pin; ctx.lineWidth = 5;
+    ctx.strokeRect(43, 43, W - 86, H - 86);
+    ctx.globalAlpha = .75; ctx.fillStyle = pin;
+    for (let y = 300; y <= H - 300; y += 170) { fCircle(ctx, 15, y, 5, pin); fCircle(ctx, W - 15, y, 5, pin); }
+    ctx.restore();
+  }
+  function frameCorners (ctx, drawLocal) {
+    [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]].forEach(([x, y, sx, sy]) => {
+      ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy); drawLocal(ctx); ctx.restore();
+    });
+  }
+  function frameTopRow (ctx, motif) {
+    for (let i = 0; i < 7; i++) motif(ctx, 196 + i * 114, i);
+  }
+
+  const FRAMES = [
+    { id: 'none', name: 'No frame', group: 'seasonal', draw: null },
+    { id: 'winter', name: 'Winter', group: 'seasonal', draw (ctx) {
+      frameBase(ctx, '#7a2e2a', GOLD_F);
+      frameCorners(ctx, c => {
+        fLine(c, 8, 58, 74, 26, '#3f6b4f', 9); fLine(c, 22, 66, 82, 52, '#3f6b4f', 8);
+        [[30, 40], [52, 30], [44, 52]].forEach(([x, y]) => fLeaf(c, x, y, 30, 13, .8, '#4a7d5c'));
+        [[64, 40], [80, 56], [52, 62]].forEach(([x, y]) => fCircle(c, x, y, 9, '#c0453a'));
+        fCircle(c, 70, 30, 4, CREAM_F); fFlake(c, 108, 34, 11, CREAM_F); fCircle(c, 34, 96, 4, CREAM_F);
+      });
+      frameTopRow(ctx, (c, x, i) => { if (i % 2) fCircle(c, x, 15, 5, GOLD_F); else fFlake(c, x, 15, 10, CREAM_F); });
+    } },
+    { id: 'spring', name: 'Spring', group: 'seasonal', draw (ctx) {
+      frameBase(ctx, '#5d7d4a', '#f0b7c8');
+      frameCorners(ctx, c => {
+        fFlower(c, 52, 46, 21, '#e8a0b4', GOLD_F);
+        fFlower(c, 92, 30, 15, CREAM_F, '#e8a0b4');
+        fFlower(c, 30, 88, 14, '#eec3d2', GOLD_F);
+        fLeaf(c, 84, 66, 30, 13, .7, '#6f9455'); fLeaf(c, 58, 96, 26, 11, 2.4, '#7fa468');
+      });
+      frameTopRow(ctx, (c, x, i) => { if (i % 2) fLeaf(c, x, 15, 17, 8, .5, '#a8c68f'); else fFlower(c, x, 15, 10, '#e8a0b4', GOLD_F); });
+    } },
+    { id: 'summer', name: 'Summer', group: 'seasonal', draw (ctx) {
+      frameBase(ctx, '#c07f1f', CREAM_F);
+      frameCorners(ctx, c => {
+        fSun(c, 56, 50, 22, GOLD_F);
+        fWave(c, 66, 108, 17, '#7fb3c8', 6); fWave(c, 112, 108, 17, '#7fb3c8', 6);
+        fCircle(c, 116, 36, 5, '#e2725b'); fCircle(c, 30, 116, 5, GOLD_F);
+      });
+      frameTopRow(ctx, (c, x, i) => { if (i % 2) fCircle(c, x, 15, 5, '#e2725b'); else fSun(c, x, 15, 8, GOLD_F); });
+    } },
+    { id: 'fall', name: 'Fall', group: 'seasonal', draw (ctx) {
+      frameBase(ctx, '#9a4f24', GOLD_F);
+      frameCorners(ctx, c => {
+        fLeaf(c, 48, 44, 46, 24, .5, '#c26d3d'); fLeaf(c, 82, 62, 40, 21, 1.5, '#b3392e');
+        fLeaf(c, 44, 88, 38, 19, 2.6, GOLD_F); fLeaf(c, 96, 28, 30, 15, .1, '#d98a2b');
+        fCircle(c, 108, 66, 5, '#79542d');
+      });
+      frameTopRow(ctx, (c, x, i) => fLeaf(c, x, 16, 19, 10, (i % 3) * .9 - .6, ['#c26d3d', GOLD_F, '#b3392e'][i % 3]));
+    } },
+    { id: 'halloween', name: 'Halloween', group: 'seasonal', draw (ctx) {
+      frameBase(ctx, '#3d2b4f', '#e07b2a');
+      frameCorners(ctx, c => {
+        fPumpkin(c, 58, 58, 30, '#e07b2a', '#5d7d4a');
+        fCircle(c, 112, 34, 13, '#f2e3c6');
+        fCircle(c, 104, 30, 11, '#3d2b4f');
+        fStar4(c, 34, 106, 10, '#f2e3c6'); fStar4(c, 104, 88, 7, '#e07b2a');
+      });
+      frameTopRow(ctx, (c, x, i) => {
+        if (i % 2) fStar4(c, x, 15, 8, '#f2e3c6');
+        else { c.strokeStyle = '#f2e3c6'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.arc(x - 8, 18, 8, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); c.beginPath(); c.arc(x + 8, 18, 8, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); }
+      });
+    } },
+    { id: 'thanksgiving', name: 'Harvest', group: 'seasonal', draw (ctx) {
+      frameBase(ctx, '#6e4520', '#d9a45b');
+      frameCorners(ctx, c => {
+        fPumpkin(c, 54, 62, 27, '#b45f33', '#6e4520');
+        fLine(c, 96, 96, 104, 30, '#d9a45b', 5);
+        [[100, 38], [108, 52], [98, 56], [110, 70], [100, 74]].forEach(([x, y], i) => fEllipse(c, x, y, 6, 10, '#e7c87e', i % 2 ? .5 : -.5));
+        fLeaf(c, 34, 100, 30, 13, 2.2, '#9a4f24');
+      });
+      frameTopRow(ctx, (c, x, i) => { if (i % 2) fLeaf(c, x, 16, 17, 8, .6, '#c26d3d'); else fCircle(c, x, 15, 6, '#e7c87e'); });
+    } },
+    { id: 'party', name: 'Celebration', group: 'seasonal', draw (ctx) {
+      frameBase(ctx, null, CREAM_F, ['#b3392e', GOLD_F, '#3f7d74', '#6b4a7a']);
+      frameCorners(ctx, c => {
+        fEllipse(c, 56, 48, 24, 30, '#b3392e');
+        fEllipse(c, 46, 38, 8, 11, 'rgba(255, 246, 230, .5)');
+        fPoly(c, [[50, 76], [62, 76], [56, 86]], '#79542d');
+        c.strokeStyle = '#79542d'; c.lineWidth = 3; c.beginPath(); c.moveTo(56, 86); c.quadraticCurveTo(44, 102, 58, 116); c.stroke();
+        fStar4(c, 104, 40, 12, GOLD_F); fStar4(c, 92, 92, 8, '#3f7d74');
+        [[30, 96, '#3f7d74'], [116, 70, '#6b4a7a']].forEach(([x, y, col]) => { c.save(); c.translate(x, y); c.rotate(.6); c.fillStyle = col; c.fillRect(-9, -3, 18, 6); c.restore(); });
+      });
+      frameTopRow(ctx, (c, x, i) => {
+        const cols = ['#b3392e', GOLD_F, '#3f7d74', '#6b4a7a'];
+        if (i % 2) fCircle(c, x, 15, 5, cols[i % 4]);
+        else { c.save(); c.translate(x, 15); c.rotate(i * .5); c.fillStyle = cols[(i + 1) % 4]; c.fillRect(-10, -3.5, 20, 7); c.restore(); }
+      });
+    } },
+    { id: 'paws', name: 'Paw Prints', group: 'bears', draw (ctx) {
+      frameBase(ctx, '#5a3d22', '#d9a45b');
+      frameCorners(ctx, c => {
+        fPaw(c, 58, 58, 44, -.3, '#d9a45b');
+        fPaw(c, 104, 96, 22, .5, 'rgba(217, 164, 91, .55)');
+      });
+      frameTopRow(ctx, (c, x, i) => fPaw(c, x, 16, 15, i % 2 ? .35 : -.35, i % 2 ? 'rgba(217, 164, 91, .6)' : '#d9a45b'));
+    } },
+    { id: 'honey', name: 'Honey Pot', group: 'bears', draw (ctx) {
+      frameBase(ctx, '#a86e14', CREAM_F);
+      frameCorners(ctx, c => {
+        fPoly(c, [[30, 44], [90, 44], [84, 104], [36, 104]], '#79542d');
+        c.fillStyle = '#5a3d22'; c.beginPath(); c.roundRect(24, 32, 72, 16, 8); c.fill();
+        fEllipse(c, 60, 52, 30, 9, GOLD_F);
+        fPoly(c, [[48, 54], [58, 54], [56, 74], [53, 78], [50, 74]], GOLD_F);
+        fHex(c, 112, 40, 11, GOLD_F, 4); fCircle(c, 108, 92, 5, CREAM_F);
+      });
+      frameTopRow(ctx, (c, x, i) => { if (i % 2) fCircle(c, x, 15, 5, GOLD_F); else fHex(c, x, 15, 9, CREAM_F, 3.5); });
+    } },
+    { id: 'den', name: 'The Den', group: 'bears', draw (ctx) {
+      frameBase(ctx, '#4a423a', '#a89e8d');
+      frameCorners(ctx, c => {
+        // A rock mound hugging the corner, a dark cave opening, and a
+        // warm lantern glow inside it - reads on light and dark cards.
+        c.fillStyle = '#6b5d4c';
+        c.beginPath();
+        c.moveTo(0, 84); c.lineTo(0, 50);
+        c.quadraticCurveTo(2, 12, 48, 10);
+        c.quadraticCurveTo(102, 6, 116, 34);
+        c.quadraticCurveTo(126, 54, 122, 84);
+        c.closePath(); c.fill();
+        c.fillStyle = '#171008';
+        c.beginPath();
+        c.moveTo(36, 84); c.lineTo(36, 62);
+        c.quadraticCurveTo(36, 36, 62, 34);
+        c.quadraticCurveTo(88, 36, 88, 62);
+        c.lineTo(88, 84); c.closePath(); c.fill();
+        const glow = c.createRadialGradient(62, 68, 2, 62, 68, 15);
+        glow.addColorStop(0, 'rgba(231, 180, 74, .95)'); glow.addColorStop(.45, 'rgba(231, 180, 74, .4)'); glow.addColorStop(1, 'rgba(231, 180, 74, 0)');
+        c.fillStyle = glow; c.beginPath(); c.arc(62, 68, 15, 0, Math.PI * 2); c.fill();
+        fCircle(c, 62, 68, 5, '#ffd98a');
+        fEllipse(c, 18, 90, 9, 4.5, '#8a8378'); fEllipse(c, 108, 92, 7, 3.5, '#57493a');
+        fStar4(c, 26, 22, 6, '#f2e3c6');
+      });
+      frameTopRow(ctx, (c, x, i) => { if (i % 2) fCircle(c, x, 15, 4, '#a89e8d'); else fPoly(c, [[x - 10, 24], [x, 6], [x + 10, 24]], '#8a8378'); });
+    } },
+    { id: 'bear', name: 'Bear', group: 'bears', draw (ctx) {
+      frameBase(ctx, '#33523f', GOLD_F);
+      frameCorners(ctx, c => {
+        fBearHead(c, 58, 56, 34, '#79542d', '#a97c50');
+        fCircle(c, 104, 92, 5, GOLD_F); fCircle(c, 30, 100, 5, GOLD_F);
+      });
+      frameTopRow(ctx, (c, x, i) => { if (i % 2) fCircle(c, x, 15, 5, GOLD_F); else fPine(c, x, 25, 19, '#4a7d5c'); });
+    } },
+    { id: 'berries', name: 'Berries & Fish', group: 'bears', draw (ctx) {
+      frameBase(ctx, '#3d5a80', '#a8c6e0');
+      frameCorners(ctx, c => {
+        fFish(c, 56, 52, 62, '#a8c6e0');
+        [[88, 76], [102, 86], [78, 90], [96, 66]].forEach(([x, y]) => fCircle(c, x, y, 9, '#7a2e4a'));
+        fLeaf(c, 92, 58, 20, 9, .6, '#4a7d5c');
+        fWave(c, 40, 116, 13, '#7fb3c8', 5);
+      });
+      frameTopRow(ctx, (c, x, i) => { if (i % 2) fCircle(c, x, 15, 6, '#7a2e4a'); else fFish(c, x, 15, 26, '#a8c6e0'); });
+    } },
+    { id: 'pines', name: 'Forest Pines', group: 'nature', draw (ctx) {
+      frameBase(ctx, '#2e4a38', '#8fae7c');
+      frameCorners(ctx, c => {
+        fPine(c, 46, 110, 96, '#3f6b4f'); fPine(c, 88, 110, 64, '#4a7d5c'); fPine(c, 116, 110, 40, '#3f6b4f');
+        fCircle(c, 26, 30, 4, '#e7c87e'); fCircle(c, 104, 22, 3, '#e7c87e');
+      });
+      frameTopRow(ctx, (c, x, i) => fPine(c, x, 26, i % 2 ? 15 : 20, i % 2 ? '#4a7d5c' : '#5d8a68'));
+    } },
+    { id: 'desert', name: 'Desert', group: 'nature', draw (ctx) {
+      frameBase(ctx, '#b45f33', '#f0c475');
+      frameCorners(ctx, c => {
+        fCircle(c, 92, 36, 17, GOLD_F);
+        c.fillStyle = '#4a7d5c';
+        c.beginPath(); c.roundRect(34, 34, 17, 74, 8); c.fill();
+        c.beginPath(); c.roundRect(16, 52, 13, 30, 6); c.fill();
+        c.beginPath(); c.roundRect(47, 44, 13, 26, 6); c.fill();
+        c.fillRect(24, 76, 9, 6); c.fillRect(43, 64, 9, 6);
+        fEllipse(c, 36, 109, 34, 9, '#d98a2b');
+      });
+      frameTopRow(ctx, (c, x, i) => { if (i % 2) fPoly(c, [[x - 12, 23], [x - 7, 13], [x + 7, 13], [x + 12, 23]], '#d98a2b'); else fSun(c, x, 15, 7, GOLD_F); });
+    } },
+    { id: 'mountains', name: 'Mountains', group: 'nature', draw (ctx) {
+      frameBase(ctx, '#44586e', CREAM_F);
+      frameCorners(ctx, c => {
+        fPeak(c, 66, 108, 66, 64, '#5d7186', true);
+        fPeak(c, 30, 108, 56, 50, '#74879c', true);
+      });
+      frameTopRow(ctx, (c, x, i) => fPeak(c, x, 24, 26, 15, i % 2 ? '#5d7186' : '#74879c', true));
+    } },
+    { id: 'leaves', name: 'Leaves', group: 'nature', draw (ctx) {
+      frameBase(ctx, '#66713a', '#d9c26a');
+      frameCorners(ctx, c => {
+        c.strokeStyle = '#4c5626'; c.lineWidth = 5; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(18, 108); c.quadraticCurveTo(40, 58, 92, 26); c.stroke();
+        fLeaf(c, 34, 84, 34, 15, 2.5, '#7d8c46'); fLeaf(c, 52, 60, 36, 16, 1.9, '#8fa653');
+        fLeaf(c, 74, 42, 34, 15, 1.2, '#a8b465'); fLeaf(c, 96, 30, 28, 13, .6, '#d9c26a');
+        fLeaf(c, 30, 44, 26, 12, 3.4, '#6b7a38');
+      });
+      frameTopRow(ctx, (c, x, i) => fLeaf(c, x, 16, 19, 10, (i % 2 ? .8 : -.4), ['#8fa653', '#a8b465', '#d9c26a'][i % 3]));
+    } },
+    { id: 'river', name: 'River', group: 'nature', draw (ctx) {
+      frameBase(ctx, '#2f5d6e', '#a8d8dc');
+      frameCorners(ctx, c => {
+        fWave(c, 52, 52, 20, '#a8d8dc', 7); fWave(c, 92, 52, 20, '#7fb3c8', 7);
+        fWave(c, 52, 84, 20, '#7fb3c8', 7); fWave(c, 92, 84, 20, '#a8d8dc', 7);
+        fCircle(c, 104, 26, 8, '#f2e3c6');
+      });
+      frameTopRow(ctx, (c, x) => fWave(c, x, 18, 13, '#a8d8dc', 5));
+    } },
+  ];
+  const FRAME_BY_ID = Object.fromEntries(FRAMES.map(f => [f.id, f]));
+
+  function seasonalFrameId (d = new Date()) {
+    return ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'fall', 'halloween', 'thanksgiving', 'winter'][d.getMonth()];
+  }
+  let _frameId = null;
+  function frameId () {
+    if (_frameId) return _frameId;
+    try { const s = localStorage.getItem(FRAME_KEY); if (s && FRAME_BY_ID[s]) return (_frameId = s); } catch { /* private mode */ }
+    return (_frameId = seasonalFrameId());
+  }
+  let lastCompose = null; // { redraw, text, title, fileBase, originals, collectionError }
+  async function setFrame (id) {
+    if (!FRAME_BY_ID[id]) return;
+    _frameId = id;
+    try { localStorage.setItem(FRAME_KEY, id); } catch { /* private mode */ }
+    refreshFramePicker();
+    if (overlay && !overlay.classList.contains('hidden') && lastCompose && current) {
+      const keepText = current.text;
+      try {
+        const blob = await lastCompose.redraw();
+        if (blob && current) showCard(blob, keepText, lastCompose.title, lastCompose.fileBase, lastCompose.originals, lastCompose.collectionError);
+      } catch (err) { console.warn('[FTB] Frame redraw failed:', err); }
+    }
+  }
+  function drawFrame (ctx) {
+    const f = FRAME_BY_ID[frameId()];
+    if (f?.draw) { ctx.save(); f.draw(ctx); ctx.restore(); }
+  }
+  function refreshFramePicker () {
+    if (!overlay) return;
+    overlay.querySelectorAll('.story-frame-chip').forEach(chip => {
+      const on = chip.dataset.frame === frameId();
+      chip.classList.toggle('active', on);
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function buildFramePicker () {
+    const wrapEl = document.createElement('div');
+    wrapEl.className = 'story-frames';
+    const groups = [['seasonal', 'Seasonal'], ['bears', 'Bears'], ['nature', 'Nature']];
+    groups.forEach(([g, label]) => {
+      const gl = document.createElement('div');
+      gl.className = 'story-frame-group-label';
+      gl.textContent = label;
+      const row = document.createElement('div');
+      row.className = 'story-frame-row';
+      row.dataset.group = g;
+      FRAMES.filter(f => f.group === g).forEach(f => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'story-frame-chip';
+        chip.dataset.frame = f.id;
+        const cv = document.createElement('canvas');
+        cv.width = 63; cv.height = 112; cv.className = 'story-frame-swatch';
+        const c2 = cv.getContext('2d');
+        c2.fillStyle = '#241610'; c2.fillRect(0, 0, 63, 112);
+        if (f.draw) { c2.save(); c2.scale(63 / W, 112 / H); f.draw(c2); c2.restore(); }
+        else { c2.strokeStyle = 'rgba(255, 246, 230, .5)'; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(12, 88); c2.lineTo(51, 24); c2.stroke(); }
+        const nm = document.createElement('span');
+        nm.className = 'story-frame-name';
+        nm.textContent = f.name;
+        chip.append(cv, nm);
+        chip.addEventListener('click', () => setFrame(f.id));
+        row.appendChild(chip);
+      });
+      wrapEl.append(gl, row);
+    });
+    return wrapEl;
+  }
+
   // Your link (feed-the-bear.com/@you when your page is public), never more than 2s to find.
   function shareLink () {
     const site = 'feed-the-bear.com';
@@ -223,6 +627,7 @@ window.StoryCard = (() => {
     section('NEXT TIME', picks.want, 'rgba(255, 246, 230, .16)', CREAM, `700 50px ${FONT}`);
     section('SKIP', picks.skip, 'rgba(207, 109, 99, .3)', '#ffd9d3', `600 46px ${FONT}`);
 
+    drawFrame(ctx);
     // Footer
     ctx.fillStyle = 'rgba(255, 246, 230, .14)'; ctx.fillRect(PAD, H - 196, W - PAD * 2, 2);
     ctx.fillStyle = DIM; ctx.font = `700 34px ${FONT}`;
@@ -265,6 +670,7 @@ window.StoryCard = (() => {
         </details>
       </div>`;
     document.body.appendChild(el);
+    el.querySelector('.story-sheet').insertBefore(buildFramePicker(), el.querySelector('.story-actions'));
     el.addEventListener('click', e => { if (e.target === el) close(); });
     el.querySelector('.story-x').addEventListener('click', close);
     el.querySelector('.story-share').addEventListener('click', shareNow);
@@ -449,6 +855,7 @@ window.StoryCard = (() => {
       });
     });
 
+    drawFrame(ctx);
     // Footer, same floor as every card.
     ctx.fillStyle = 'rgba(255, 246, 230, .14)'; ctx.fillRect(PAD, H - 196, W - PAD * 2, 2);
     ctx.fillStyle = DIM; ctx.font = `700 34px ${FONT}`;
@@ -540,6 +947,7 @@ window.StoryCard = (() => {
       });
     });
 
+    drawFrame(ctx);
     ctx.fillStyle = 'rgba(255, 246, 230, .14)'; ctx.fillRect(PAD, H - 196, W - PAD * 2, 2);
     ctx.fillStyle = DIM; ctx.font = `700 34px ${FONT}`;
     ctx.fillText(spec.footer || 'Remember every great bite', PAD, H - 140);
@@ -596,6 +1004,7 @@ window.StoryCard = (() => {
         wrap(ctx, item, W - PAD * 2, 2).forEach(line => { if (y <= 1740) { ctx.fillText(line, PAD, y); y += 46; } });
       }
     }
+    drawFrame(ctx);
     ctx.fillStyle = '#d7c2a1'; ctx.fillRect(PAD, 1800, W - PAD * 2, 2);
     ctx.fillStyle = '#79542d'; ctx.font = `700 26px ${FONT}`;
     ctx.fillText('FEED THE BEAR', PAD, 1850);
@@ -636,6 +1045,7 @@ window.StoryCard = (() => {
     }
     overlay.classList.remove('hidden');
     document.body.classList.add('overlay-open');
+    refreshFramePicker();
   }
 
   // Draws the card for restaurant `r` and opens the preview.
@@ -643,6 +1053,7 @@ window.StoryCard = (() => {
     const generation = _dataGeneration;
     const blob = await draw(r);
     if (generation !== _dataGeneration) return;
+    lastCompose = { redraw: () => draw(r), text, title: `What to order at ${r.name}`, fileBase: `${r.name}-what-to-order`, originals: [], collectionError: '' };
     showCard(blob, text, `What to order at ${r.name}`, `${r.name}-what-to-order`);
     track('story_card_opened', { kind: 'order' });
   }
@@ -673,9 +1084,11 @@ window.StoryCard = (() => {
       if (generation !== _dataGeneration) return;
     }
     if (generation !== _dataGeneration) return;
+    lastCompose = { redraw: () => drawStory(spec), text, title: spec.title || 'Feed The Bear', fileBase: fileBase || spec.title, originals, collectionError };
     showCard(blob, text, spec.title || 'Feed The Bear', fileBase || spec.title, originals, collectionError);
     track('story_card_opened', { kind: spec.kind || 'story' });
   }
 
-  return { open, openStory, draw, drawStory, close, pickDishes, photosFor, brand, shareLink };
+  return { open, openStory, draw, drawStory, close, pickDishes, photosFor, brand, shareLink,
+    frames: FRAMES.map(({ id, name, group }) => ({ id, name, group })), frameId, setFrame, seasonalFrameId };
 })();
