@@ -19,7 +19,8 @@
    ════════════════════════════════════════════════════════════ */
 
 const crypto = require('crypto');
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const APP_URL = 'https://www.feed-the-bear.com';
 
 

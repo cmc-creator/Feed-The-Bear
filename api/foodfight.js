@@ -14,7 +14,8 @@
    A few throws a day keeps it cute instead of spammy.
    ════════════════════════════════════════════════════════════ */
 
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const { bump } = require('./_count');
 const { sendMulticast } = require('./_push');
 

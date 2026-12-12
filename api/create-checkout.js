@@ -19,7 +19,8 @@
    ════════════════════════════════════════════════════════════ */
 
 const Stripe = require('stripe');
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const { validInviter } = require('./_referral');
 
 // Only the Grizzly prices may be bought. STRIPE_PRICE_IDS (comma-separated) overrides.

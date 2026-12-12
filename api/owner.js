@@ -20,7 +20,8 @@
    ════════════════════════════════════════════════════════════ */
 
 const admin = require('firebase-admin');
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(admin);
 const Stripe = require('stripe');
 
 const OWNERS = ['cmc@conniemichelleconsulting.com'];

@@ -7,7 +7,8 @@
    a public review. Needs FIREBASE_SERVICE_ACCOUNT; the email needs Brevo.
    ════════════════════════════════════════════════════════════ */
 
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const { overLimit } = require('./_limit');
 const { sendEmail, emailHtml, esc } = require('./_email');
 

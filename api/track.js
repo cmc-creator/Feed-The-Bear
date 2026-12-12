@@ -15,7 +15,8 @@
 
 const crypto = require('crypto');
 const { overLimit } = require('./_limit');
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const NAME_RE = /^[a-z][a-z0-9_]{2,47}$/;
 const MAX_NAMES = 40;
 const MAX_COUNT = 50;

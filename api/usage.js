@@ -12,7 +12,8 @@
      ADMIN_EMAILS             - Comma-separated emails allowed to view usage
    ════════════════════════════════════════════════════════════ */
 
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const MAX_DAYS = 90;
 
 

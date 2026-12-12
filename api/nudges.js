@@ -26,7 +26,8 @@
    GET ?dry=1 (with the cron's Authorization) says what it would send, sends nothing.
    ════════════════════════════════════════════════════════════ */
 
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const { bump } = require('./_count');
 const { sendMulticast } = require('./_push');
 const { nationalList } = require('./food-events');

@@ -12,7 +12,8 @@
    Off, or no such username: a plain "not found" page (never says which).
    ════════════════════════════════════════════════════════════ */
 
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const { overLimit } = require('./_limit');
 
 const HANDLE_RE = /^[a-z0-9_]{3,20}$/;

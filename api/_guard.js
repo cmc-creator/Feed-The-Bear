@@ -5,7 +5,8 @@
    never reaches the function (or Google) at all.
    Needs FIREBASE_SERVICE_ACCOUNT, like the other functions. */
 
-const { getAdmin, isEmailVerifiedOrGrandfathered } = require('./_firebase');
+const { createAdminGetter, isEmailVerifiedOrGrandfathered  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 
 const DAILY_LOOKUPS = 400;
 
@@ -24,7 +25,7 @@ async function guard (req, res) {
   // Unverified email accounts created after verification was added can't use
   // paid lookups. Google accounts and confirmed emails carry email_verified;
   // older accounts are grandfathered by creation date.
-  if (!(await isEmailVerifiedOrGrandfathered(decoded))) {
+  if (!(await isEmailVerifiedOrGrandfathered(decoded, getAdmin()))) {
     res.status(403).json({ error: 'Verify your email to look places up. Check your inbox for the link.' });
     return null;
   }

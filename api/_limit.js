@@ -7,7 +7,8 @@
    allowed: a hiccup shouldn't break the app for everyone. */
 
 const crypto = require('crypto');
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 
 const local = new Map();
 

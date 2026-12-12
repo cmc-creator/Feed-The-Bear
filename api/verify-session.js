@@ -12,7 +12,8 @@
    ════════════════════════════════════════════════════════════ */
 
 const Stripe  = require('stripe');
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const { expireReward } = require('./_referral');
 const { applyPendingVip } = require('./owner');
 

@@ -22,7 +22,8 @@
 
 const Stripe = require('stripe');
 const admin  = require('firebase-admin');
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(admin);
 const { rewardInviter } = require('./_referral');
 const play = require('./_play');
 const { vipFor, grantVip } = require('./owner');

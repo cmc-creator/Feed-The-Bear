@@ -11,7 +11,8 @@
    Needs FIREBASE_SERVICE_ACCOUNT, like the other functions.
    ════════════════════════════════════════════════════════════ */
 
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const { overLimit } = require('./_limit');
 
 

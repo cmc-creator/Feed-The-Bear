@@ -18,7 +18,8 @@
    FIREBASE_SERVICE_ACCOUNT as the other functions.
    ════════════════════════════════════════════════════════════ */
 
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const { sendEmail, emailHtml, emailReady, esc } = require('./_email');
 const { bump } = require('./_count');
 const { sendMulticast } = require('./_push');

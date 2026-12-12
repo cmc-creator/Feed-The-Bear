@@ -16,7 +16,8 @@
    first, live. Not Google Places: its terms don't allow keeping its data.
    ════════════════════════════════════════════════════════════ */
 
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const { overLimit } = require('./_limit');
 
 const SITE = 'https://www.feed-the-bear.com';

@@ -29,7 +29,8 @@
      FIREBASE_SERVICE_ACCOUNT - Stringified JSON service account key
    ════════════════════════════════════════════════════════════ */
 
-const { getAdmin, isEmailVerifiedOrGrandfathered } = require('./_firebase');
+const { createAdminGetter, isEmailVerifiedOrGrandfathered  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const { overLimit } = require('./_limit');
 
 const FREE_SPOT_LIMIT = 25;
@@ -56,7 +57,7 @@ module.exports = async function handler (req, res) {
   }
   // Unverified email accounts created after verification was added can't sync
   // spots to the cloud.
-  if (!(await isEmailVerifiedOrGrandfathered(decoded))) {
+  if (!(await isEmailVerifiedOrGrandfathered(decoded, getAdmin()))) {
     return res.status(403).json({ error: 'Verify your email to back up your spots. Check your inbox for the link.' });
   }
   if (await overLimit(`savespots:${uid}`, 120, 600)) {

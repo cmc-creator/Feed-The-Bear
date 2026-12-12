@@ -15,7 +15,8 @@
    ════════════════════════════════════════════════════════════ */
 
 const admin = require('firebase-admin');
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(admin);
 const { createHash } = require('crypto');
 const { overLimit, clientIp } = require('./_limit');
 

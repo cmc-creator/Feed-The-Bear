@@ -12,7 +12,8 @@
    Environment: FIREBASE_SERVICE_ACCOUNT (same as verify-session.js)
    ════════════════════════════════════════════════════════════ */
 
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const { overLimit } = require('./_limit');
 const { member } = require('./_guard');
 

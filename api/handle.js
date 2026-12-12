@@ -27,7 +27,8 @@
    ════════════════════════════════════════════════════════════ */
 
 const admin = require('firebase-admin');
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(admin);
 const { overLimit } = require('./_limit');
 
 const HANDLE_RE = /^[a-z0-9_]{3,20}$/;

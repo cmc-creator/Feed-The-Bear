@@ -26,7 +26,8 @@
    Environment: FIREBASE_SERVICE_ACCOUNT (same as verify-session.js)
    ════════════════════════════════════════════════════════════ */
 
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 const CONNIE_HANDLE = 'feedthebear32';
 const CONNIE_NAME = 'Connie';
 const DAY_MS = 24 * 60 * 60 * 1000;

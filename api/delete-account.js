@@ -15,7 +15,8 @@
      FIREBASE_SERVICE_ACCOUNT, STRIPE_SECRET_KEY (optional here)
    ════════════════════════════════════════════════════════════ */
 
-const { getAdmin } = require('./_firebase');
+const { createAdminGetter  } = require('./_firebase');
+const getAdmin = createAdminGetter(require('firebase-admin'));
 async function cancelStripe (customerId) {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key || !customerId) return;
