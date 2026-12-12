@@ -40,9 +40,15 @@ async function legacyDishMigration (browser) {
   // Live Google ratings would reorder the seeded spots on production.
   await p.route(/\/api\/place-info/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"found":false}' }));
   await p.goto(`${BASE}/app.html`);
-  await p.waitForTimeout(3500);
-
-  // Craving alert
+  await p.waitForTimeout(4500);
+  // Craving alert (ftb-v256 open-settle gate holds unbidden surfaces for 4s;
+  // ensure a fresh calm slot and trigger proximity after settle).
+  await p.evaluate(() => {
+    window._ftbOpenAt = Date.now() - 10000;
+    localStorage.removeItem('ftb_calm_slot_v1');
+    checkProximity();
+  });
+  await p.waitForTimeout(300);
   const alert = (await p.locator('#proximity-alert').innerText().catch(() => '')).replace(/\s+/g, ' ');
   check(await p.locator('#proximity-alert').isVisible() && /Birria quesatacos is \d+ ft away/.test(alert), `craving alert shows the nearby dish ("${alert}")`);
   await p.click('#proximity-close').catch(() => {});

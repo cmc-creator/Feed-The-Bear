@@ -2781,6 +2781,13 @@ function checkProximity () {
   // One unbidden surface at a time: if the calm slot is taken (the cub's
   // tip, a rate ask, an earlier alert), this check stays quiet and makes
   // none of its marks, so the alert can still fire on a later check.
+  if (typeof window.ftbSettled === 'function' && !window.ftbSettled()) {
+    if (!checkProximity._settleTimer) {
+      const wait = Math.max(200, (window._ftbOpenAt + 4800) - Date.now());
+      checkProximity._settleTimer = setTimeout(() => { checkProximity._settleTimer = null; checkProximity(); }, wait);
+    }
+    return;
+  }
   if (window.claimCalmSlot && !window.claimCalmSlot()) return;
   if (pick.crave) {
     const log = getCraveAlertLog();
