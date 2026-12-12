@@ -45,7 +45,7 @@ const spot = (id, name) => ({ id, name, cuisine: 'Mexican', status: 'visited', t
   check(await p.locator('#app-update-banner').count() === 0, 'even when asked directly');
 
   // Rating: Apple's own card, never Google Play.
-  await p.evaluate(() => { state.restaurants[0].visits.push({ date: '2026-11-01', rating: 5 }); renderAll(); });
+  await p.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_calm_slot_v1'); state.restaurants[0].visits.push({ date: '2026-11-01', rating: 5 }); renderAll(); });
   await p.waitForTimeout(1600);
   if (await p.locator('#rate-prompt .rate-love').count()) {
     await p.click('#rate-prompt .rate-love');

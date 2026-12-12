@@ -40,7 +40,7 @@ const spot = (id, name) => ({ id, name, cuisine: 'Mexican', status: 'visited', t
   await p.waitForTimeout(1500);
   await closeAllDialogs(p);
 
-  const fiveStar = () => p.evaluate(() => { state.restaurants[0].visits.push({ date: '2026-11-0' + (state.restaurants[0].visits.length + 1), rating: 5 }); renderAll(); });
+  const fiveStar = () => p.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_calm_slot_v1'); state.restaurants[0].visits.push({ date: '2026-11-0' + (state.restaurants[0].visits.length + 1), rating: 5 }); renderAll(); });
   await p.evaluate(() => { state.restaurants[1].visits.push({ date: '2026-11-01', rating: 3 }); renderAll(); });
   await p.waitForTimeout(1500);
   check(await p.locator('#rate-prompt').count() === 0, 'not after an ordinary visit');
@@ -74,7 +74,7 @@ const spot = (id, name) => ({ id, name, cuisine: 'Mexican', status: 'visited', t
   await q.goto(`${BASE}/app.html`);
   await q.waitForTimeout(1500);
   await closeAllDialogs(q);
-  check(await q.evaluate(() => noteGoodMoment()), 'a good moment (like a Bear Swipe round) asks');
+  check(await q.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_calm_slot_v1'); return noteGoodMoment(); }), 'a good moment (like a Bear Swipe round) asks');
   await q.waitForTimeout(1500);
   await q.click('#rate-prompt .rate-love');
   check(await q.locator('#rate-prompt .rate-play').isVisible(), '"Love it" in the app offers Rate on Google Play');

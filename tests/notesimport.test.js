@@ -158,7 +158,7 @@ const KEEP_PASTE = [
   // The install banner never sits on top of an open window (it covered
   // the import's Import button): opening a window hides it, closing the
   // window brings it back.
-  await p3.evaluate(() => { localStorage.removeItem('ftb_install_dismissed'); showInstallBanner(); });
+  await p3.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_install_dismissed'); showInstallBanner(); });
   check(await p3.locator('#install-banner').isVisible(), 'the install banner can show');
   await p3.evaluate(() => showImportBookmarks());
   await p3.waitForTimeout(250);
