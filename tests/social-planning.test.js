@@ -96,7 +96,7 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
   // offerShareMeal is once-a-day plus the shared 4h calm slot (ftb-v206);
   // each offer above used up today's. Roll forward the way a return visit
   // on a later day would, so the next direct offer earns one too.
-  await p.evaluate(() => { localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
+  await p.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
   await p.evaluate(() => {
     offerShareMeal({ r: state.restaurants[0], note: 'A note I choose to share' });
   });
@@ -116,7 +116,7 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
   check(await p.evaluate(() => window.__bucketStory.kind === 'spot'
     && window.__bucketStory.photos.join('|') === 'https://example.com/my-photo.jpg|https://example.com/my-second-photo.jpg'
     && window.__bucketStory.place === 'Tacos & Friends'), 'detail sharing uses the same personal-photo place card and excludes listing imagery');
-  await p.evaluate(() => { localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
+  await p.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
   await p.evaluate(() => {
     const r = state.restaurants[0];
     r.visits = [{ photo: 'https://example.com/old-meal.jpg', video: 'old-clip' }];
@@ -126,7 +126,7 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
   await p.click('.sn-go');
   check(await p.evaluate(() => __bucketStory.photos.length === 0 && __bucketStory.media.length === 0),
     'a new meal without attachments never borrows pictures from restaurant history');
-  await p.evaluate(() => { localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
+  await p.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
   await p.evaluate(() => {
     offerShareMeal({ r: state.restaurants[0], photo: 'https://example.com/current-meal.jpg',
       media: [{ photo: 'https://example.com/current-meal.jpg' }] });

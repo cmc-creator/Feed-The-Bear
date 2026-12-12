@@ -80,12 +80,12 @@ asGrizzly(); // uses Grizzly-only features
   await n.route(/wikimedia|overpass|nominatim/, r => r.abort());
   await n.goto(`${BASE}/app.html`);
   await n.waitForTimeout(1500);
-  await n.evaluate(() => { state.locationEnabled = true; state.userLat = 33.4942; state.userLng = -111.9261; checkProximity(); });
+  await n.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_calm_slot_v1'); state.locationEnabled = true; state.userLat = 33.4942; state.userLng = -111.9261; checkProximity(); });
   check(await n.locator('#proximity-alert').isVisible(), 'a saved spot nearby gets one alert');
   await n.click('#proximity-close');
   await n.reload();
   await n.waitForTimeout(1500);
-  await n.evaluate(() => { state.locationEnabled = true; state.userLat = 33.4942; state.userLng = -111.9261; checkProximity(); });
+  await n.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_calm_slot_v1'); state.locationEnabled = true; state.userLat = 33.4942; state.userLng = -111.9261; checkProximity(); });
   check(await n.locator('#proximity-alert').isHidden(), 'after closing it, reopening the app does not show it again');
   await n.context().close();
 

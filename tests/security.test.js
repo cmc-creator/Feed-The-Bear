@@ -86,7 +86,7 @@ const spots = [
   await p.waitForTimeout(300);
   check(await p.locator('#nearalerts-overlay').isVisible() && await p.locator('#nearalerts-choices [data-miles=off]').evaluate(b => b.classList.contains('active')), 'the row opens a distance chooser showing Off');
   // A fresh unbidden slot for the alert this choice is about to raise.
-  await p.evaluate(() => localStorage.removeItem('ftb_calm_slot_v1'));
+  await p.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_calm_slot_v1'); });
   await p.click('#nearalerts-choices [data-miles="10"]');
   await p.waitForTimeout(1500);
   check(await p.evaluate(() => state.settings.nearAlerts === true && JSON.parse(localStorage.getItem('ftb_settings_v1')).nearAlertMiles === 10), 'choosing 10 miles turns alerts on and remembers the distance');

@@ -78,7 +78,7 @@ const { BASE, ROOT, check, launch, newPage, closeAllDialogs, finish } = require(
   // offerShareMeal is once-a-day plus the shared 4h calm slot (ftb-v206);
   // the Quick Add save above already used today's offer. Roll forward the
   // way a return visit on a later day would, so this direct call earns one.
-  await p.evaluate(() => { localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
+  await p.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
   await p.evaluate(async () => {
     const blob = new Blob(['test-video-bytes'], { type: 'video/mp4' });
     const ref = await storeFoodVideo(blob);
@@ -152,7 +152,7 @@ const { BASE, ROOT, check, launch, newPage, closeAllDialogs, finish } = require(
   // offerShareMeal is once-a-day plus the shared 4h calm slot (ftb-v206);
   // the video offer above already used today's offer. Roll forward the
   // way a return visit on a later day would, so this direct call earns one.
-  await p.evaluate(() => { localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
+  await p.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_share_offer_day_v1'); localStorage.removeItem('ftb_calm_slot_v1'); });
   await p.evaluate(() => {
     navigator.share = undefined;
     offerShareMeal({ r: { name: 'Photo-free Cafe', status: 'want-to-try' }, media: [] });
