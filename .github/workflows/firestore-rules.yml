@@ -1,0 +1,38 @@
+name: Publish Firestore rules
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'firestore.rules'
+      - 'scripts/deploy-firestore-rules.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      HAS_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Publish firestore.rules
+        if: ${{ env.HAS_SA == 'true' }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/deploy-firestore-rules.js
+
+      - name: Notice when secret is not configured
+        if: ${{ env.HAS_SA != 'true' }}
+        run: echo "FIREBASE_SERVICE_ACCOUNT secret not set in GitHub Actions — skipping auto-deploy."

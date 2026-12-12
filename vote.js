@@ -45,9 +45,19 @@
     const most = Math.max(1, ...room.yes);
     const w = room.winner != null ? room.options[room.winner] : null;
     const maps = o => o.lat != null ? `https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.name} ${o.address || ''}`)}`;
+    const saveLink = o => {
+      const p = new URLSearchParams({ 'share-target': '1', title: o.name });
+      if (o.address) p.set('addr', o.address);
+      return `app.html?${p.toString()}`;
+    };
     $('vote-winner').innerHTML = w
-      ? `🏆 <strong>${esc(w.name)}</strong> is winning<small>${room.yes[room.winner]} of ${total} said yes · <a href="${esc(maps(w))}" target="_blank" rel="noopener">Directions</a></small>`
+      ? `🏆 <strong>${esc(w.name)}</strong> is winning<small>${room.yes[room.winner]} of ${total} said yes · <a href="${esc(maps(w))}" target="_blank" rel="noopener">Directions</a> · <a class="vote-save-spot" href="${esc(saveLink(w))}">Save to my Bear</a></small>`
       : 'No yes votes yet.';
+    const promoCta = document.querySelector('.vote-promo a.vote-btn');
+    if (promoCta && w) {
+      promoCta.href = saveLink(w);
+      promoCta.textContent = `Save ${w.name.slice(0, 28)} in Feed The Bear`;
+    }
     $('vote-tally').innerHTML = room.options.map((o, i) => `
       <div class="vote-row">
         <div class="vote-row-top"><span>${esc(o.name)}</span><span>${room.yes[i]} yes</span></div>

@@ -12,7 +12,8 @@ const fs = require('fs');
 const path = require('path');
 
 const FILES = [
-  'app.js', 'grizzly.js', 'friends.js', 'makes.js', 'insights.js', 'play.js', 'games.js',
+  'app.js', 'map.js', 'stats.js', 'chat-cub.js', 'features.js',
+  'grizzly.js', 'friends.js', 'makes.js', 'insights.js', 'play.js', 'games.js',
   'firebase.js', 'cub.js', 'bear-swipe.js', 'ai.js', 'story-card.js', 'imports2.js', 'year.js',
   'photo-gallery.js', 'micro-interactions.js', 'trust-layer.js', 'analytics.js', 'errors.js', 'vote.js',
 ];

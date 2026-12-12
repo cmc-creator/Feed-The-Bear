@@ -1743,11 +1743,13 @@ function openUpgradeModal (highlightFeature) {
     hl.textContent = text || '';
     hl.classList.toggle('hidden', !text);
   }
+  const featureKey = pitch?.key || String(highlightFeature || 'general').slice(0, 40);
+  overlay.dataset.feature = featureKey;
   overlay.classList.remove('hidden');
   document.body.classList.add('overlay-open');
   _setUpgradePlan(pitch?.period || 'monthly'); // default to monthly — the cheapest first step; yearly stays on screen as best value
   _refreshTrialOffer();
-  if (typeof trackProductEvent === 'function') trackProductEvent('upgrade_modal_opened', { feature: pitch?.key || String(highlightFeature || 'general').slice(0, 40) });
+  if (typeof trackProductEvent === 'function') trackProductEvent('upgrade_modal_opened', { feature: featureKey });
 }
 
 function closeUpgradeModal () {
@@ -2022,7 +2024,10 @@ async function _handleUpgradeClick () {
     setTimeout(() => openAuthModal({ forUpgrade: true }), 200);
     return;
   }
-  if (typeof trackProductEvent === 'function') trackProductEvent('upgrade_cta_clicked', { period: document.getElementById('upgrade-cta-btn')?.dataset.period || 'yearly' });
+  if (typeof trackProductEvent === 'function') trackProductEvent('upgrade_cta_clicked', {
+    period: document.getElementById('upgrade-cta-btn')?.dataset.period || 'yearly',
+    feature: document.getElementById('upgrade-overlay')?.dataset.feature || 'general',
+  });
   const btn    = document.getElementById('upgrade-cta-btn');
   const period = btn?.dataset.period || 'yearly';
   const priceId = period === 'yearly' ? _PRICES.yearly : _PRICES.monthly;

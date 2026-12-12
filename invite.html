@@ -34,6 +34,13 @@
     .gift { margin: 14px 0 0; color: var(--gold); font-weight: 700; font-size: .92rem; }
     .play { margin-top: 22px; font-size: .86rem; color: var(--dim); }
     .play a { color: var(--gold); }
+    .picks { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 8px; text-align: left; }
+    .picks-title { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); font-weight: 800; margin: 0 0 8px; text-align: left; }
+    .pick { background: var(--card); border: 1px solid rgba(255,217,138,.18); border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .pick-main { min-width: 0; }
+    .pick-name { font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pick-meta { font-size: .82rem; color: var(--dim); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pick-stars { color: var(--gold); font-weight: 700; font-size: .85rem; flex-shrink: 0; }
     .hidden { display: none; }
   </style>
 </head>
@@ -42,6 +49,10 @@
     <img class="bear" src="feedbear-sm.jpg" alt="" />
     <h1 id="title">You're invited to Feed The Bear</h1>
     <p class="lead">The app for saving the places you want to eat and what to order there.</p>
+    <section id="picks-preview" class="hidden" aria-label="Friend's top spots">
+      <p id="picks-title" class="picks-title">Top picks</p>
+      <ul id="picks-list" class="picks"></ul>
+    </section>
     <ol>
       <li><b>1</b><span>Tap <strong>Accept invite</strong> and make your free account.</span></li>
       <li><b>2</b><span id="step2">You'll follow your friend automatically.</span></li>
@@ -58,17 +69,56 @@
       document.getElementById('go').href = 'app.html?' + params.toString() + location.hash;
       if (params.has('ref')) document.getElementById('gift').classList.remove('hidden');
       if (/Android/i.test(navigator.userAgent) && !/wv\)|FeedTheBear/i.test(navigator.userAgent)) document.getElementById('play').classList.remove('hidden');
-      // Who it's from: the name is inside the #profile= part of the link.
+      // Who it's from and a preview of their top picks inside #profile=.
       var name = '';
+      var picks = [];
       try {
         var m = location.hash.match(/#profile=(.+)$/);
-        if (m) name = String(JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]).replace(/ /g, '+').replace(/-/g, '+').replace(/_/g, '/'))))).u || '').trim().slice(0, 30);
+        if (m) {
+          var data = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]).replace(/ /g, '+').replace(/-/g, '+').replace(/_/g, '/')))));
+          name = String(data.u || '').trim().slice(0, 30);
+          if (Array.isArray(data.picks)) picks = data.picks.filter(function (p) { return p && p.n; }).slice(0, 3);
+        }
       } catch (e) { /* older or broken link: generic wording */ }
       if (name) {
         document.getElementById('title').textContent = name + ' invited you to Feed The Bear';
         document.getElementById('step2').textContent = "You'll follow " + name + ' automatically.';
         document.getElementById('step3').textContent = 'See ' + name + "'s favorite spots and add any to your list with one tap.";
         document.title = name + ' invited you to Feed The Bear';
+      }
+      if (picks.length) {
+        var box = document.getElementById('picks-preview');
+        var list = document.getElementById('picks-list');
+        document.getElementById('picks-title').textContent = name ? (name + "'s top picks") : 'Top picks inside';
+        picks.forEach(function (p) {
+          var li = document.createElement('li');
+          li.className = 'pick';
+          var main = document.createElement('div');
+          main.className = 'pick-main';
+          var nm = document.createElement('span');
+          nm.className = 'pick-name';
+          nm.textContent = String(p.n).slice(0, 60);
+          main.appendChild(nm);
+          var metaParts = [];
+          if (p.c) metaParts.push(String(p.c).slice(0, 30));
+          if (Array.isArray(p.g) && p.g.length) metaParts.push('Order: ' + String(p.g[0]).slice(0, 40));
+          if (metaParts.length) {
+            var meta = document.createElement('span');
+            meta.className = 'pick-meta';
+            meta.textContent = metaParts.join(' · ');
+            main.appendChild(meta);
+          }
+          li.appendChild(main);
+          var rating = Math.round(Number(p.r) || 0);
+          if (rating > 0) {
+            var st = document.createElement('span');
+            st.className = 'pick-stars';
+            st.textContent = rating + '★';
+            li.appendChild(st);
+          }
+          list.appendChild(li);
+        });
+        box.classList.remove('hidden');
       }
     })();
   </script>

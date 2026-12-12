@@ -149,5 +149,29 @@ const { ROOT, check, finish } = require('./lib');
     check(fs.existsSync(path.join(ROOT, rel)), `TrustLayer fallback for ${c} exists on disk (${rel})`);
   }
 
+  // 10. Extracted modules (map, stats, chat-cub, features) & lazy Leaflet loading
+  const appHtml = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8');
+  check(!appHtml.includes('unpkg.com/leaflet'), 'app.html no longer eagerly loads Leaflet on cold boot');
+  for (const mod of ['map.js', 'stats.js', 'chat-cub.js', 'features.js']) {
+    check(fs.existsSync(path.join(ROOT, mod)), `extracted module ${mod} exists`);
+    check(appHtml.includes(`src="${mod}"`), `app.html loads ${mod}`);
+    check(swSrc.includes(`./${mod}`), `sw.js precaches ${mod}`);
+    check(minSrc.includes(`'${mod}'`), `build/minify.js minifies ${mod}`);
+  }
+  const mapSrc = fs.readFileSync(path.join(ROOT, 'map.js'), 'utf8');
+  check(mapSrc.includes('function ensureLeaflet') && mapSrc.includes('unpkg.com/leaflet@1.9.4'), 'map.js lazy-loads Leaflet on demand');
+
+  // 11. Share-recipient viral CTAs (invite.html top picks preview & vote.js Save-to-my-Bear)
+  const inviteHtml = fs.readFileSync(path.join(ROOT, 'invite.html'), 'utf8');
+  check(inviteHtml.includes('id="picks-preview"') && inviteHtml.includes('data.picks'), 'invite.html previews inviter top picks safely');
+  const voteJs = fs.readFileSync(path.join(ROOT, 'vote.js'), 'utf8');
+  check(voteJs.includes('share-target') && voteJs.includes('Save to my Bear'), 'vote.js adds 1-tap Save to my Bear CTA on winner card');
+
+  // 12. Ops workflows: firestore-rules auto-deploy & Node 24 actions
+  const rulesWf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'firestore-rules.yml'), 'utf8');
+  check(rulesWf.includes('scripts/deploy-firestore-rules.js') && rulesWf.includes('actions/checkout@v6'), 'firestore-rules.yml deploys rules with Node 24 actions');
+  const testWf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'test.yml'), 'utf8');
+  check(!testWf.includes('actions/checkout@v4') && !testWf.includes('actions/setup-node@v4'), 'test.yml uses Node 24 actions without deprecation warnings');
+
   finish('hardening');
 })();
