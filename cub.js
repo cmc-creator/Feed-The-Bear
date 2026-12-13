@@ -534,6 +534,10 @@ window.Cub = (() => {
           <input class="form-input qa-input" type="text" maxlength="120" autocomplete="off" enterkeyhint="search"
             placeholder="Name, or paste a TikTok, Instagram or Maps link" aria-label="Restaurant name, or a TikTok, Instagram or Google Maps link" />
           <div class="qa-suggs"></div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button type="button" class="qa-scan-btn btn-ghost btn-sm" style="flex:1;justify-content:center">🧾 Scan receipt or screenshot <span class="gz-badge" style="margin-left:4px">GRIZZLY</span></button>
+            <input type="file" accept="image/*" class="qa-scan-file hidden" />
+          </div>
           <details class="qa-import-options"><summary>Import a list instead</summary><button type="button" class="qa-import">Have a list in your notes? <strong>Import it all at once</strong></button></details>
         </div>
         <div class="qa-step-2">
@@ -580,6 +584,53 @@ window.Cub = (() => {
       track('quick_add_import', {});
       close();
       setTimeout(() => app().showImportBookmarks?.(), 120);
+    });
+
+    const scanBtn = el.querySelector('.qa-scan-btn');
+    const scanFile = el.querySelector('.qa-scan-file');
+    scanBtn?.addEventListener('click', () => {
+      if (typeof grizzlyLocked === 'function' && grizzlyLocked('receipt')) return;
+      if (!window.AI?.scanReceiptOrScreenshot || !window.AI?.hasAccess?.()) {
+        app().showToast?.('Scanner unavailable', 'Sign in with Grizzly to scan receipts or screenshots.', 'info');
+        return;
+      }
+      scanFile?.click();
+    });
+    scanFile?.addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file || !sheet) return;
+      const origHtml = scanBtn.innerHTML;
+      scanBtn.disabled = true;
+      scanBtn.textContent = 'Reading image… 🐻';
+      say('Reading that screenshot for you…');
+      track('quick_add_scan_started', {});
+      try {
+        const photo = await window.shrinkImageToJpeg(file);
+        const info = await window.AI.scanReceiptOrScreenshot(photo, 'image/jpeg');
+        if (!sheet) return;
+        const topDish = info.dishes?.[0]?.name || '';
+        const extraDishes = (info.dishes || []).slice(1, 4).map(d => d.name).join(', ');
+        if (topDish) sheet.querySelector('.qa-dish').value = topDish;
+        if (info.cuisine) sheet.querySelector('.qa-cuisine').value = info.cuisine;
+        const noteBits = [info.note, extraDishes ? `Also spotted: ${extraDishes}` : '', info.totalSpend ? `Receipt total: $${info.totalSpend.toFixed(2)}` : ''].filter(Boolean);
+        if (noteBits.length) sheet.querySelector('.qa-notes').value = noteBits.join(' · ').slice(0, 300);
+        if (info.name) {
+          input.value = info.name;
+          renderSuggestions(info.name);
+          searchMore(info.name);
+          say(`Spotted ${info.name}${topDish ? ` (${topDish})` : ''}! Pick it below.`);
+          track('quick_add_scan_done', { kind: info.kind, hasDish: !!topDish });
+        } else {
+          say("I couldn't spot a restaurant name in that image. Type it above!");
+        }
+      } catch (err) {
+        console.warn('[FTB] Quick Add scan failed:', err);
+        say("Couldn't read that image right now. Try typing the name.");
+      } finally {
+        scanBtn.disabled = false;
+        scanBtn.innerHTML = origHtml;
+      }
     });
 
     const input = el.querySelector('.qa-input');

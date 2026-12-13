@@ -18,7 +18,7 @@ const { overLimit } = require('./_limit');
 const { member } = require('./_guard');
 
 const ROOM_DAYS = 3;
-const MAX_OPTIONS = 6;
+const MAX_OPTIONS = 10;
 const MAX_VOTERS = 30;
 const CODE_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -34,7 +34,7 @@ function newCode () {
   return out;
 }
 
-// What everyone sees: the spots, yes-counts, who voted, and the leader.
+// What everyone sees: the spots, yes-counts, who voted, mutual matches, and the leader.
 function publicRoom (code, room) {
   const voters = Object.values(room.votes || {});
   const yes = room.options.map((_, i) => voters.filter(v => (v.yes || []).includes(i)).length);
@@ -46,11 +46,18 @@ function publicRoom (code, room) {
       winner = yes.map((n, i) => ({ n, i, r: room.options[i].rating || 0 })).filter(x => x.n === best).sort((a, b) => b.r - a.r)[0].i;
     }
   }
+  const matches = yes
+    .map((n, i) => ({ n, i, r: room.options[i].rating || 0 }))
+    .filter(x => x.n >= 2)
+    .sort((a, b) => b.n - a.n || b.r - a.r)
+    .map(x => x.i);
   return {
     code,
+    mode: room.mode === 'swipe' ? 'swipe' : 'vote',
     host: room.host || '',
     options: room.options,
     yes,
+    matches,
     voters: voters.map(v => v.name || 'A friend'),
     winner,
     closed: Date.parse(room.expiresAt) < Date.now(),
@@ -84,6 +91,7 @@ module.exports = async function handler (req, res) {
       const who = await member(req);
       if (!who) return res.status(401).json({ error: 'Sign in to start a Dinner Vote.' });
       if (who.plan !== 'grizzly') return res.status(402).json({ error: 'Dinner Vote is a Grizzly feature.' });
+      const mode = body.mode === 'swipe' ? 'swipe' : 'vote';
       const options = (Array.isArray(body.options) ? body.options : []).slice(0, MAX_OPTIONS).map(o => ({
         name: text(o?.name, 80), cuisine: text(o?.cuisine, 40), address: text(o?.address, 160),
         lat: num(o?.lat), lng: num(o?.lng), rating: Math.min(5, Math.max(0, Number(o?.rating) || 0)),
@@ -93,10 +101,10 @@ module.exports = async function handler (req, res) {
       for (let i = 0; i < 5 && (await db.doc(`dinnerVotes/${code}`).get()).exists; i++) code = newCode();
       const now = Date.now();
       await db.doc(`dinnerVotes/${code}`).set({
-        host: text(body.host, 30), options, votes: {},
+        mode, host: text(body.host, 30), options, votes: {},
         createdAt: new Date(now).toISOString(), expiresAt: new Date(now + ROOM_DAYS * 864e5).toISOString(),
       });
-      return res.status(200).json({ code });
+      return res.status(200).json({ code, mode });
     }
 
     if (body.action === 'vote') {

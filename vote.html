@@ -25,6 +25,21 @@
       <button id="vote-submit" class="vote-btn" type="button">Send my vote</button>
     </section>
 
+    <section id="vote-swipe" class="hidden" aria-label="Swipe Together">
+      <label class="vote-label" for="swipe-name">Your name</label>
+      <input id="swipe-name" class="vote-input" maxlength="24" autocomplete="given-name" placeholder="So your match sees who swiped" />
+      <div id="swipe-match-banner" class="swipe-match-banner hidden" role="status" aria-live="polite"></div>
+      <div class="swipe-meta">
+        <span id="swipe-progress" class="vote-muted"></span>
+        <span id="swipe-live-count" class="vote-muted"></span>
+      </div>
+      <div id="swipe-stage" class="swipe-stage"></div>
+      <div class="swipe-actions">
+        <button id="swipe-pass" class="swipe-act swipe-act-no" type="button" aria-label="Pass">✕ Pass</button>
+        <button id="swipe-yum" class="swipe-act swipe-act-yes" type="button" aria-label="Yum">♥ Yum!</button>
+      </div>
+    </section>
+
     <section id="vote-results" class="hidden">
       <div id="vote-winner" class="vote-winner"></div>
       <div id="vote-tally" class="vote-tally"></div>

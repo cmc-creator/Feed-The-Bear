@@ -390,6 +390,44 @@ ${list}`;
     return JSON.parse(cleaned);
   },
 
+  /* ── 16 · Receipt & food screenshot scanner (Vision) ─── */
+  async scanReceiptOrScreenshot (base64Data, mimeType = 'image/jpeg') {
+    const prompt = `Inspect this image. It is either a restaurant receipt/bill OR a food screenshot (TikTok, Instagram, text message, Maps, or photo with a restaurant name).
+Extract what is actually visible and return ONLY valid JSON with these exact keys (no markdown, no explanation):
+{"kind":"receipt","name":"restaurant name or empty string","address":"street or city if visible else empty string","cuisine":"short cuisine guess e.g. Ramen, Mexican, Pizza or empty string","totalSpend":42.50,"dishes":[{"name":"dish name","price":16.00}],"date":"YYYY-MM-DD or empty string","note":"short highlight if visible else empty string"}
+Rules:
+- Set "kind" to "receipt" for a bill/check/receipt, or "screenshot" for a social post/text/menu screenshot.
+- Use null for totalSpend or dish price if not visible.
+- List up to 8 food/drink dishes (skip tax, tip, subtotal, service fee).
+- Never invent a restaurant name or price that is not supported by the image.`;
+
+    const raw = await this.callVision(prompt, base64Data, mimeType, { maxTokens: 450, temperature: 0.2 });
+    const match = String(raw || '').match(/\{[\s\S]*\}/);
+    const parsed = match ? JSON.parse(match[0]) : {};
+    const numOrNull = v => {
+      const n = Number(v);
+      return Number.isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 100) / 100 : null;
+    };
+    const dishes = (Array.isArray(parsed.dishes) ? parsed.dishes : [])
+      .map(d => ({
+        name: String(typeof d === 'string' ? d : d?.name || '').trim().slice(0, 80),
+        price: typeof d === 'object' && d ? numOrNull(d.price) : null,
+      }))
+      .filter(d => d.name)
+      .slice(0, 8);
+    const dateRaw = String(parsed.date || '').trim();
+    return {
+      kind: parsed.kind === 'screenshot' ? 'screenshot' : 'receipt',
+      name: String(parsed.name || '').trim().slice(0, 80),
+      address: String(parsed.address || '').trim().slice(0, 160),
+      cuisine: String(parsed.cuisine || '').trim().slice(0, 40),
+      totalSpend: numOrNull(parsed.totalSpend),
+      dishes,
+      date: /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : '',
+      note: String(parsed.note || '').trim().slice(0, 180),
+    };
+  },
+
 };
 
 /* ── Export to global scope ──────────────────────────────── */

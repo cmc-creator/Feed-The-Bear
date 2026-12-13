@@ -173,5 +173,90 @@ const { ROOT, check, finish } = require('./lib');
   const testWf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'test.yml'), 'utf8');
   check(!testWf.includes('actions/checkout@v4') && !testWf.includes('actions/setup-node@v4'), 'test.yml uses Node 24 actions without deprecation warnings');
 
+  // 13. Swipe Together live match mode (api/vote.js + vote.html + vote.js)
+  const voteDocs = { 'users/hostG/meta/profile': { plan: 'grizzly' } };
+  const voteAdmin = {
+    apps: [1],
+    auth: () => ({ verifyIdToken: async t => ({ uid: t.replace('tok-', '') }) }),
+    firestore: () => ({
+      doc: p => ({
+        set: async (d, o) => { voteDocs[p] = o?.merge ? { ...(voteDocs[p] || {}), ...d } : d; },
+        get: async () => ({ exists: !!voteDocs[p], data: () => JSON.parse(JSON.stringify(voteDocs[p])) }),
+      }),
+    }),
+  };
+  const votePath = path.join(ROOT, 'api', 'vote.js');
+  delete require.cache[votePath];
+  const origVoteLoad = Module._load;
+  Module._load = function (req, ...rest) { return req === 'firebase-admin' ? voteAdmin : origVoteLoad.call(this, req, ...rest); };
+  const voteApi = require(votePath);
+  Module._load = origVoteLoad;
+  const hitVote = (method, { query = {}, body = {}, as = '' } = {}) => new Promise(resolve => {
+    let status = 200;
+    voteApi(
+      { method, query, body, headers: { 'x-forwarded-for': '203.0.113.77', ...(as ? { 'x-ftb-token': `tok-${as}` } : {}) } },
+      { status (s) { status = s; return this; }, setHeader () {}, json (d) { resolve({ status, ...d }); return this; } }
+    );
+  });
+  const eightSpots = Array.from({ length: 8 }, (_, i) => ({ name: `Spot ${i + 1}`, cuisine: 'Tacos', rating: i === 2 ? 5 : 4 }));
+  const swCreated = await hitVote('POST', { body: { action: 'create', mode: 'swipe', host: 'Connie', options: eightSpots }, as: 'hostG' });
+  check(swCreated.status === 200 && swCreated.mode === 'swipe' && /^[A-Z0-9]{6}$/.test(swCreated.code), 'Swipe Together creates a swipe-mode room with up to 10 options');
+  await hitVote('POST', { body: { action: 'vote', code: swCreated.code, voter: { id: 'swipevoter1111', name: 'Connie' }, yes: [0, 2] } });
+  const swMatch = await hitVote('POST', { body: { action: 'vote', code: swCreated.code, voter: { id: 'swipevoter2222', name: 'Sam' }, yes: [2, 5] } });
+  check(swMatch.mode === 'swipe' && Array.isArray(swMatch.matches) && swMatch.matches.join() === '2', 'Swipe Together computes mutual matches when 2+ phones swipe Yum');
+  const voteHtml = fs.readFileSync(path.join(ROOT, 'vote.html'), 'utf8');
+  check(voteHtml.includes('id="vote-swipe"') && voteHtml.includes('href="app.html"'), 'vote.html includes Swipe Together deck while preserving app.html promo link');
+
+  // 14. Receipt & Screenshot Vision scanner (ai.js + Just Ate + Quick Add)
+  const aiSandbox = { window: {}, localStorage: { getItem: () => '', setItem () {}, removeItem () {} }, console: { log () {}, warn () {} } };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'ai.js'), 'utf8'), aiSandbox);
+  const AIMod = aiSandbox.window.AI;
+  check(typeof AIMod.scanReceiptOrScreenshot === 'function', 'AI.scanReceiptOrScreenshot is defined');
+  AIMod.callVision = async () => '```json\n{"kind":"receipt","name":"Sakura Ramen","address":"123 Main St","cuisine":"Ramen","totalSpend":48.75,"dishes":[{"name":"Spicy Miso Ramen","price":18},{"name":"Gyoza","price":9.5}],"date":"2026-12-12","note":"Extra chili oil"}\n```';
+  const scanned = await AIMod.scanReceiptOrScreenshot('ZmFrZQ==', 'image/jpeg');
+  check(scanned.kind === 'receipt' && scanned.name === 'Sakura Ramen' && scanned.totalSpend === 48.75 && scanned.dishes.length === 2 && scanned.date === '2026-12-12', 'AI.scanReceiptOrScreenshot parses fenced JSON receipt output cleanly');
+  check(appHtml.includes('id="just-ate-scan-btn"') && appHtml.includes('id="just-ate-spend"'), 'Just Ate modal includes receipt scan button and spend field');
+  const cubJs = fs.readFileSync(path.join(ROOT, 'cub.js'), 'utf8');
+  check(cubJs.includes('qa-scan-btn') && cubJs.includes('scanReceiptOrScreenshot'), 'Quick Add supports scanning receipts and food screenshots');
+
+  // 15. 15-Second Interactive Craving Picker on index.html
+  const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  check(indexHtml.includes('id="craving-demo"') && indexHtml.includes('id="craving-matchup"') && indexHtml.includes('app.html?craving='), 'index.html includes the 15-second interactive craving demo linking to app.html?craving=');
+  for (const img of ['tacos.jpg', 'sushi.jpg', 'ramen.jpg', 'pizza.jpg', 'burger.jpg', 'pad_thai.jpg']) {
+    check(fs.existsSync(path.join(ROOT, 'assets', 'food', img)), `craving demo photo assets/food/${img} exists on disk`);
+  }
+
+  // 16. Friend Taste Match % & Both Want to Try (friends.js)
+  const friendsSrc = fs.readFileSync(path.join(ROOT, 'friends.js'), 'utf8');
+  const niceMatch = friendsSrc.match(/function niceCuisine[\s\S]*?\n\}/);
+  const tmMatch = friendsSrc.match(/const fxCuisine[\s\S]*?window\.computeTasteMatch = computeTasteMatch;/);
+  check(!!niceMatch && !!tmMatch, 'friends.js defines pure computeTasteMatch helper');
+  const tmSandbox = { window: {} };
+  vm.runInNewContext(`${niceMatch[0]}\n${tmMatch[0]}`, tmSandbox);
+  const mySpots = [
+    { name: 'Sakura Ramen', cuisine: 'Japanese', status: 'visited', myRating: 5 },
+    { name: 'El Compadre', cuisine: 'Mexican', status: 'visited', myRating: 5 },
+    { name: 'Pizzeria Bianco', cuisine: 'Pizza', status: 'want-to-try', myRating: 0 },
+  ];
+  const friendData = {
+    picks: [
+      { n: 'Sakura Ramen', c: 'Japanese', r: 5 },
+      { n: 'Tacos Chiwas', c: 'Mexican', r: 4 },
+    ],
+    w: [{ d: 'Margherita', at: 'Pizzeria Bianco' }],
+  };
+  const tmRes = tmSandbox.window.computeTasteMatch(mySpots, friendData, []);
+  check(tmRes.pct >= 80 && tmRes.pct <= 99, `computeTasteMatch scores high overlap accurately (${tmRes.pct}%)`);
+  check(tmRes.sharedLoved.includes('Sakura Ramen'), 'computeTasteMatch detects shared loved spots');
+  check(tmRes.bothWant.length === 1 && tmRes.bothWant[0].name === 'Pizzeria Bianco', 'computeTasteMatch detects mutual Want to Try spots');
+  check(tmRes.sharedCuisines.includes('Japanese') && tmRes.sharedCuisines.includes('Mexican'), 'computeTasteMatch lists shared cuisines');
+  const tmSparse = tmSandbox.window.computeTasteMatch([{ name: 'Only One', cuisine: 'Thai', status: 'visited', myRating: 5 }], friendData, []);
+  check(tmSparse.pct === null, 'computeTasteMatch returns null when fewer than 2 spots exist to compare');
+
+  // 17. Lazy-loaded QRCode & decision.js module extraction
+  check(!appHtml.includes('qrcodejs@1.0.0/qrcode.min.js'), 'app.html no longer eagerly loads external qrcode.min.js');
+  check(friendsSrc.includes('async function ensureQrCode') && friendsSrc.includes('window.ftbLoadScript'), 'friends.js lazy-loads qrcode.min.js via ensureQrCode()');
+  check(fs.existsSync(path.join(ROOT, 'decision.js')) && appHtml.includes('src="decision.js"') && swSrc.includes('./decision.js') && minSrc.includes("'decision.js'"), 'decision.js is extracted and registered across app.html, sw.js, and build/minify.js');
+
   finish('hardening');
 })();

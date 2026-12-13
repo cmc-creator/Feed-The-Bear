@@ -393,6 +393,100 @@
     /* ── DIVIDER ── */
     .divider { border: none; border-top: 1px solid var(--border); margin: 0; }
 
+    /* ── 15-SECOND CRAVING DEMO ── */
+    .craving-demo-section {
+      padding: 8px 20px 56px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .craving-demo-card {
+      background: linear-gradient(180deg, rgba(255,107,53,.09) 0%, var(--card) 42%);
+      border: 1px solid rgba(255,107,53,.28);
+      border-radius: var(--radius-xl);
+      padding: 24px 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.45);
+      max-width: 100%;
+    }
+    .craving-demo-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .craving-demo-kicker {
+      font-size: .74rem; font-weight: 800; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--primary);
+    }
+    .craving-demo-step {
+      font-size: .78rem; font-weight: 700; color: var(--text-muted);
+      background: rgba(255,255,255,.06); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .craving-demo-title {
+      font-size: clamp(1.2rem, 3vw, 1.5rem); font-weight: 900;
+      margin: 0 0 6px; letter-spacing: -.01em;
+    }
+    .craving-demo-sub {
+      color: var(--text-muted); font-size: .9rem; margin: 0 0 18px;
+    }
+    .craving-matchup {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .craving-choice {
+      appearance: none; -webkit-appearance: none;
+      display: flex; flex-direction: column; text-align: left;
+      padding: 0; border-radius: 16px; overflow: hidden;
+      background: rgba(255,255,255,.03); border: 1.5px solid var(--border);
+      color: var(--text); cursor: pointer;
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+      min-width: 0;
+    }
+    .craving-choice:hover, .craving-choice:focus-visible {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+      box-shadow: 0 10px 26px rgba(255,107,53,.22);
+      outline: none;
+    }
+    .craving-choice img {
+      width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block;
+    }
+    .craving-choice-body {
+      padding: 12px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .craving-choice-name { font-weight: 800; font-size: 1rem; }
+    .craving-choice-vibe { color: var(--text-muted); font-size: .78rem; }
+    .craving-result {
+      text-align: center; padding: 12px 6px 4px;
+    }
+    .craving-result[hidden] { display: none; }
+    .craving-result-badge {
+      display: inline-block; padding: 5px 12px; border-radius: 999px;
+      background: rgba(255,107,53,.16); color: var(--primary);
+      font-weight: 800; font-size: .78rem; text-transform: uppercase;
+      letter-spacing: .06em; margin-bottom: 10px;
+    }
+    .craving-result-title {
+      font-size: clamp(1.35rem, 3.6vw, 1.8rem); font-weight: 900; margin: 0 0 8px;
+    }
+    .craving-result-copy {
+      color: var(--text-muted); font-size: .95rem; max-width: 460px;
+      margin: 0 auto 18px; line-height: 1.55;
+    }
+    .craving-result-actions {
+      display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+    }
+    .craving-replay-btn {
+      background: transparent; color: var(--text-muted);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 12px 18px; font: 700 .9rem inherit; cursor: pointer;
+    }
+    .craving-replay-btn:hover { color: var(--text); border-color: rgba(255,255,255,.3); }
+    @media (max-width: 380px) {
+      .craving-demo-card { padding: 18px 14px; }
+      .craving-matchup { gap: 8px; }
+      .craving-choice-body { padding: 9px; }
+      .craving-choice-name { font-size: .9rem; }
+    }
+
     /* ── SCROLL ANIM ── */
     .fade-in {
       opacity: 0; transform: translateY(24px);
@@ -441,6 +535,43 @@
     <div class="hero-social-proof">
       <div class="hero-proof-kicker">Sniff. Swipe. Supper.</div>
       <span>Less app-juggling, more paw-picked meals.</span>
+    </div>
+  </section>
+
+  <!-- ── 15-SECOND CRAVING DEMO ── -->
+  <section class="craving-demo-section fade-in" id="craving-demo" aria-labelledby="craving-demo-title">
+    <div class="craving-demo-card">
+      <div class="craving-demo-head">
+        <span class="craving-demo-kicker">Try it right now · No sign-up</span>
+        <span class="craving-demo-step" id="craving-demo-step">Round 1 of 3</span>
+      </div>
+      <h2 class="craving-demo-title" id="craving-demo-title">What are you actually craving tonight?</h2>
+      <p class="craving-demo-sub" id="craving-demo-sub">Tap what looks better right now — 3 quick picks, instant verdict.</p>
+      <div class="craving-matchup" id="craving-matchup">
+        <button type="button" class="craving-choice" data-pick="0">
+          <img src="./assets/food/tacos.jpg" alt="Street tacos" loading="lazy" />
+          <span class="craving-choice-body">
+            <span class="craving-choice-name">Tacos</span>
+            <span class="craving-choice-vibe">Bold, zesty &amp; handheld</span>
+          </span>
+        </button>
+        <button type="button" class="craving-choice" data-pick="1">
+          <img src="./assets/food/sushi.jpg" alt="Fresh sushi" loading="lazy" />
+          <span class="craving-choice-body">
+            <span class="craving-choice-name">Sushi</span>
+            <span class="craving-choice-vibe">Fresh, crisp &amp; savory</span>
+          </span>
+        </button>
+      </div>
+      <div class="craving-result" id="craving-result" hidden>
+        <span class="craving-result-badge" id="craving-result-badge">Your craving verdict</span>
+        <h3 class="craving-result-title" id="craving-result-title"></h3>
+        <p class="craving-result-copy" id="craving-result-copy"></p>
+        <div class="craving-result-actions">
+          <a id="craving-result-cta" class="btn-hero-primary" href="app.html">Find it near me free</a>
+          <button type="button" class="craving-replay-btn" id="craving-replay-btn">Play again</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -689,6 +820,94 @@
       entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
     }, { threshold: 0.1 });
     document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+    // 15-Second Interactive Craving Picker
+    (function () {
+      const rounds = [
+        [
+          { name: 'Tacos', vibe: 'Bold, zesty & handheld', img: './assets/food/tacos.jpg', alt: 'Street tacos', tag: 'bold', query: 'Tacos', copy: 'You want punchy flavor, crisp texture, and zero fuss. Time to hunt down the best taco spot nearby.' },
+          { name: 'Sushi', vibe: 'Fresh, crisp & savory', img: './assets/food/sushi.jpg', alt: 'Fresh sushi', tag: 'umami', query: 'Sushi', copy: 'Clean, bright, umami-forward bites are calling your name tonight.' },
+        ],
+        [
+          { name: 'Ramen', vibe: 'Warm, rich & comforting', img: './assets/food/ramen.jpg', alt: 'Steaming bowl of ramen', tag: 'umami', query: 'Ramen', copy: 'Deep, cozy broth and slurpable noodles beat everything else on your radar right now.' },
+          { name: 'Pizza', vibe: 'Crispy, cheesy & shareable', img: './assets/food/pizza.jpg', alt: 'Wood-fired pizza', tag: 'comfort', query: 'Pizza', copy: 'Crispy crust and melted cheese win the night — classic comfort with zero regrets.' },
+        ],
+        [
+          { name: 'Burgers', vibe: 'Juicy, hearty & classic', img: './assets/food/burger.jpg', alt: 'Juicy burger', tag: 'comfort', query: 'Burgers', copy: 'You are firmly in hearty comfort mode — a seared burger and crispy fries are the move.' },
+          { name: 'Pad Thai', vibe: 'Sweet, tangy & aromatic', img: './assets/food/pad_thai.jpg', alt: 'Pad Thai noodles', tag: 'bold', query: 'Pad Thai', copy: 'You want bright, wok-fired sweet-savory heat with crunch in every bite.' },
+        ],
+      ];
+      const matchup = document.getElementById('craving-matchup');
+      const result = document.getElementById('craving-result');
+      const stepEl = document.getElementById('craving-demo-step');
+      const titleEl = document.getElementById('craving-demo-title');
+      const subEl = document.getElementById('craving-demo-sub');
+      const resBadge = document.getElementById('craving-result-badge');
+      const resTitle = document.getElementById('craving-result-title');
+      const resCopy = document.getElementById('craving-result-copy');
+      const resCta = document.getElementById('craving-result-cta');
+      const replayBtn = document.getElementById('craving-replay-btn');
+      if (!matchup || !result) return;
+
+      let step = 0;
+      let chosen = [];
+
+      function renderRound () {
+        const pair = rounds[step];
+        stepEl.textContent = `Round ${step + 1} of ${rounds.length}`;
+        titleEl.textContent = 'What are you actually craving tonight?';
+        subEl.textContent = 'Tap what looks better right now — 3 quick picks, instant verdict.';
+        matchup.hidden = false;
+        result.hidden = true;
+        const buttons = matchup.querySelectorAll('.craving-choice');
+        pair.forEach((opt, i) => {
+          const btn = buttons[i];
+          if (!btn) return;
+          const img = btn.querySelector('img');
+          if (img) { img.src = opt.img; img.alt = opt.alt; }
+          btn.querySelector('.craving-choice-name').textContent = opt.name;
+          btn.querySelector('.craving-choice-vibe').textContent = opt.vibe;
+        });
+      }
+
+      function showVerdict () {
+        const counts = {};
+        chosen.forEach(c => { counts[c.tag] = (counts[c.tag] || 0) + 1; });
+        const topTag = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || chosen[2]?.tag;
+        const winner = [...chosen].reverse().find(c => c.tag === topTag) || chosen[chosen.length - 1];
+        const vibeLabels = { bold: 'Bold & Zesty Craving', umami: 'Cozy Umami Craving', comfort: 'Classic Comfort Craving' };
+        stepEl.textContent = 'Craving unlocked';
+        titleEl.textContent = 'Byte Cub has your answer';
+        subEl.textContent = 'Ready to turn this craving into tonight’s spot?';
+        resBadge.textContent = vibeLabels[winner.tag] || 'Your Craving Verdict';
+        resTitle.textContent = `Go get ${winner.name} tonight`;
+        resCopy.textContent = `${winner.copy} (Your trail: ${chosen.map(c => c.name).join(' → ')})`;
+        resCta.textContent = `Find ${winner.name} near me free`;
+        resCta.href = `app.html?craving=${encodeURIComponent(winner.query)}`;
+        matchup.hidden = true;
+        result.hidden = false;
+      }
+
+      matchup.addEventListener('click', e => {
+        const btn = e.target.closest('.craving-choice[data-pick]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.pick);
+        const pick = rounds[step]?.[idx];
+        if (!pick) return;
+        chosen.push(pick);
+        step++;
+        if (step < rounds.length) renderRound();
+        else showVerdict();
+      });
+
+      replayBtn?.addEventListener('click', () => {
+        step = 0;
+        chosen = [];
+        renderRound();
+      });
+
+      renderRound();
+    })();
   </script>
 <script>
   // The merch shop, once the owner sets its link (owner portal).

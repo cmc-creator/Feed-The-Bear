@@ -30,6 +30,7 @@ const GRIZZLY_PITCH = {
   'cave-shop': { title: 'Grizzly caves are next-level', body: 'Grizzly unlocks the rare caves and decorations in the Cave Shop — Aurora Cave, the Royal Bear Suite, the crystal chandelier and the bear throne. Subscribe on the website and they are yours in the app.' },
   swipe:       { title: 'Find out what you are craving', body: 'Bear Swipe reads your swipes, names your craving, and finds it near you.' },
   pick:        { title: "Today's Pick, every meal", body: 'The bear picks a spot from your list for breakfast, lunch and dinner, and tells you why.' },
+  receipt:     { title: 'Scan receipts & food screenshots', body: 'Snap a receipt or upload a TikTok/Instagram screenshot and Byte Cub fills in the spot, dishes, and total spend.' },
   // FREE_RESTAURANT_LIMIT lives in app.js, which loads before this file,
   // so read it when the pitch is shown, not while app.js is starting up.
   get limit () { return { title: 'Save every spot you love', body: `Cub holds ${FREE_RESTAURANT_LIMIT} spots (backed up and synced on every device). Grizzly is unlimited.` }; },

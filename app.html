@@ -1615,9 +1615,10 @@
         <h2 id="dinner-rooms-title">Dinner Vote</h2>
         <button id="dinner-rooms-close-btn" class="icon-btn" aria-label="Close">✕</button>
       </div>
-      <p class="dish-board-subtitle">Pick 2 to 6 spots and share the link. Friends tap yes or no on each one, no app needed, and everyone sees the winner.</p>
+      <p class="dish-board-subtitle">Pick 2 to 10 spots and share the link. Friends vote yes/no or swipe together live on their own phone — no app needed.</p>
       <div id="dv-picker" class="dv-picker"></div>
       <button id="dv-start" class="btn-primary dv-start" type="button" disabled>Pick at least 2 spots</button>
+      <button id="dv-swipe-start" class="btn-secondary dv-start" type="button" style="margin-top:8px" disabled>Swipe Together (2+ phones)</button>
       <div id="dv-recent" class="dv-recent-list"></div>
     </div>
   </div>
@@ -2433,7 +2434,7 @@
     </div>
   </div>
 
-  <script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <!-- qrcodejs is lazy-loaded on demand by ensureQrCode() in friends.js -->
 
   <!-- ══ PHASE 8 MODALS ═══════════════════════════════════════ -->
 
@@ -3226,6 +3227,12 @@
           <button type="button" id="just-ate-here-change" class="btn-ghost btn-sm">Change</button>
         </div>
         <p class="ja-intro">Log a place you ate at. It goes on your <strong>Been There</strong> list with your rating, photos and notes.</p>
+        <button type="button" id="just-ate-scan-btn" class="ja-photo-btn ja-scan-btn" style="margin-bottom:10px">
+          <span aria-hidden="true">🧾</span>
+          <span id="just-ate-scan-label">Scan receipt or screenshot</span>
+          <span class="gz-badge" style="margin-left:auto">GRIZZLY</span>
+        </button>
+        <input id="just-ate-scan-file" type="file" accept="image/*" class="hidden" />
         <label class="ja-label" for="just-ate-place">Where did you eat?</label>
         <input id="just-ate-place" class="form-input" type="text" maxlength="80"
           placeholder="Search any restaurant" autocomplete="off" enterkeyhint="search" />
@@ -3243,6 +3250,10 @@
         <label class="ja-label" for="just-ate-dish">What did you have? <span class="ja-optional">optional</span></label>
         <input id="just-ate-dish" class="form-input" type="text" maxlength="80"
           placeholder="e.g. Spicy miso ramen" autocomplete="off" enterkeyhint="done" />
+
+        <label class="ja-label" for="just-ate-spend">Total spent ($) <span class="ja-optional">optional</span></label>
+        <input id="just-ate-spend" class="form-input" type="number" inputmode="decimal" min="0" max="99999" step="0.01"
+          placeholder="e.g. 42.50" autocomplete="off" />
 
         <button type="button" id="just-ate-photo" class="ja-photo-btn">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
@@ -3299,6 +3310,7 @@
 
   <script defer src="ai.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="decision.js"></script>
   <script defer src="map.js"></script>
   <script defer src="stats.js"></script>
   <script defer src="chat-cub.js"></script>

@@ -809,6 +809,19 @@ function buildFollowLink (ref = window._ftbUid || '') {
   return ref && /^[A-Za-z0-9]{10,64}$/.test(ref) ? link.replace('#profile=', `?ref=${ref}#profile=`) : link;
 }
 
+const QR_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
+async function ensureQrCode () {
+  if (window.QRCode) return true;
+  if (typeof window.ftbLoadScript !== 'function') return false;
+  try {
+    await window.ftbLoadScript(QR_SCRIPT_URL);
+    return !!window.QRCode;
+  } catch {
+    return false;
+  }
+}
+window.ensureQrCode = ensureQrCode;
+
 // Draws `text` as a QR code on `canvas` (qrcodejs renders into a div first).
 function drawQr (canvas, text) {
   const ctx = canvas.getContext('2d');
@@ -829,16 +842,21 @@ function drawQr (canvas, text) {
 
 // Friends: a QR code a friend scans with their camera to follow you.
 // Free for everyone, like inviting: more people on Feed The Bear.
-function showFollowQr () {
+async function showFollowQr () {
   if (!ensureInviteName()) return;
   startSharingLive();
   const box = document.getElementById('friends-qr');
   if (!box) return;
   box.classList.remove('hidden');
+  const note = box.querySelector('.friends-qr-note');
+  if (!window.QRCode && note) note.textContent = 'Loading QR code…';
+  await ensureQrCode();
   const ok = drawQr(document.getElementById('friends-qr-canvas'), buildFollowLink());
-  box.querySelector('.friends-qr-note').textContent = ok
-    ? "Point a friend's phone camera at this. They follow you (and get 14 days of Grizzly free)."
-    : "The QR code couldn't load. Use Invite a friend to send your link instead.";
+  if (note) {
+    note.textContent = ok
+      ? "Point a friend's phone camera at this. They follow you (and get 14 days of Grizzly free)."
+      : "The QR code couldn't load. Use Invite a friend to send your link instead.";
+  }
   trackProductEvent('friend_qr_shown');
 }
 
@@ -2118,8 +2136,21 @@ function openFoodieProfile () {
   // The QR code carries the short follow link (the full profile is usually
   // too long for a camera to read); the picks arrive live once they follow.
   startSharingLive();
-  const qrOk = drawQr(document.getElementById('profile-qr'), buildFollowLink());
-  document.getElementById('profile-qr-wrap')?.classList.toggle('hidden', !qrOk);
+  const qrCanvas = document.getElementById('profile-qr');
+  const qrWrap = document.getElementById('profile-qr-wrap');
+  const followLink = buildFollowLink();
+  if (window.QRCode) {
+    const qrOk = drawQr(qrCanvas, followLink);
+    qrWrap?.classList.toggle('hidden', !qrOk);
+  } else {
+    qrWrap?.classList.add('hidden');
+    ensureQrCode().then(ok => {
+      if (ok && qrCanvas) {
+        const painted = drawQr(qrCanvas, followLink);
+        qrWrap?.classList.toggle('hidden', !painted);
+      }
+    });
+  }
 
   // Profile preview
   const medals = ['🥇','🥈','🥉'];
@@ -2260,7 +2291,18 @@ function openFriendSpots (data, { invited = false } = {}) {
         : `You're following ${who}.`)
       : `Follow ${who} to see where they eat and what they order.`)
       + (invited && ref ? ' You also get 14 days of Grizzly free.' : '');
-    list.innerHTML = !items.length
+    const matchInfo = computeTasteMatch(state.restaurants || [], entry?.data?.picks?.length ? entry.data : data, entry?.recent || []);
+    const matchStrip = (matchInfo.pct !== null || matchInfo.bothWant.length || matchInfo.sharedLoved.length)
+      ? `<div class="fx-match-summary" style="padding:12px 14px;margin-bottom:12px;border-radius:14px;background:rgba(255,107,53,.09);border:1px solid rgba(255,107,53,.28);display:grid;gap:6px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <strong>${matchInfo.pct !== null ? `🐻 ${matchInfo.pct}% Taste Match` : '🐻 Taste Overlap'}</strong>
+            ${matchInfo.sharedCuisines.length ? `<span style="font-size:.82rem;opacity:.85">${matchInfo.sharedCuisines.slice(0, 3).map(escHtml).join(' · ')}</span>` : ''}
+          </div>
+          ${matchInfo.bothWant.length ? `<div style="font-size:.86rem">🤝 <strong>Both want to try:</strong> ${matchInfo.bothWant.slice(0, 3).map(x => escHtml(x.name)).join(', ')}${matchInfo.bothWant.length > 3 ? ` +${matchInfo.bothWant.length - 3} more` : ''}</div>` : ''}
+          ${matchInfo.sharedLoved.length ? `<div style="font-size:.86rem">💛 <strong>Both loved:</strong> ${matchInfo.sharedLoved.slice(0, 3).map(escHtml).join(', ')}</div>` : ''}
+        </div>`
+      : '';
+    list.innerHTML = matchStrip + (!items.length
       ? `<div class="guest-empty">${escHtml(who)} is just getting started. As they save spots, they'll show up on your home screen under Friends' Feed, ready to add to your list.</div>`
       : items.map((p, i) => {
         const have = onMyList(p.n);
@@ -2277,7 +2319,7 @@ function openFriendSpots (data, { invited = false } = {}) {
             ? `<span class="guest-have-col"><span class="guest-have">✓ On your list</span>${mine ? `<button type="button" class="btn-sm btn-primary guest-plan" data-id="${escHtml(mine.id)}" aria-label="Plan a meal at ${escHtml(p.n)}">Plan a meal</button>` : ''}</span>`
             : friendSaveChoice('guest-add', i)}
         </div>`;
-      }).join('');
+      }).join(''));
     list.querySelectorAll('.guest-add, .guest-add-been').forEach(b => b.addEventListener('click', () => {
       const status = b.classList.contains('guest-add-been') ? 'visited' : 'want-to-try';
       if (saveFromFriend({ ...items[Number(b.dataset.i)], who: { name: who } }, { quiet: true, status })) {
@@ -2359,17 +2401,86 @@ async function loadFriendPages () {
 }
 
 const fxCuisine = c => String(c || '').toLowerCase().trim();
+const fxNormSpot = n => (typeof normalizeName === 'function' ? normalizeName(n) : String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
+
+// Pure taste-match engine: weighted cuisine cosine similarity + mutual loved spots
+// + mutual want-to-try overlap. Returns { pct, sharedCuisines, sharedLoved, bothWant }.
+function computeTasteMatch (mySpots = [], friendData = null, friendRecent = []) {
+  const mineList = Array.isArray(mySpots) ? mySpots.filter(Boolean) : [];
+  const picks = Array.isArray(friendData?.picks) ? friendData.picks : [];
+  const wants = Array.isArray(friendData?.w) ? friendData.w : [];
+  const recent = Array.isArray(friendRecent) ? friendRecent : [];
+
+  const myVec = new Map();
+  const theirVec = new Map();
+  const labelMap = new Map();
+  const addVec = (map, raw, weight) => {
+    const key = fxCuisine(raw);
+    if (!key) return;
+    map.set(key, (map.get(key) || 0) + weight);
+    if (!labelMap.has(key)) labelMap.set(key, niceCuisine(raw) || String(raw).trim());
+  };
+
+  let myCount = 0;
+  mineList.forEach(r => {
+    const isVisited = r.status === 'visited';
+    const w = isVisited ? ((r.myRating || 0) >= 4 ? 2 : (r.myRating || 0) >= 3 ? 1.2 : 0.6) : 0.7;
+    if (fxCuisine(r.cuisine)) { addVec(myVec, r.cuisine, w); myCount++; }
+  });
+  let theirCount = 0;
+  picks.forEach(p => {
+    const w = (p.r || 0) >= 4 ? 2 : (p.r || 0) >= 3 ? 1.2 : 0.7;
+    if (fxCuisine(p.c)) { addVec(theirVec, p.c, w); theirCount++; }
+  });
+  recent.forEach(x => {
+    if (fxCuisine(x.c)) { addVec(theirVec, x.c, x.k === 'save' ? 0.7 : 1); theirCount++; }
+  });
+
+  // Shared loved spots (both rated >= 4)
+  const myLoves = new Map();
+  mineList.filter(r => (r.myRating || 0) >= 4 && r.name).forEach(r => myLoves.set(fxNormSpot(r.name), r.name));
+  const sharedLoved = [];
+  const seenLoved = new Set();
+  picks.forEach(p => {
+    const k = fxNormSpot(p.n);
+    if ((p.r || 0) >= 4 && k && myLoves.has(k) && !seenLoved.has(k)) {
+      seenLoved.add(k);
+      sharedLoved.push(myLoves.get(k));
+    }
+  });
+
+  // Mutual Want to Try spots
+  const myWant = mineList.filter(r => r.status === 'want-to-try' && r.name);
+  const theyWantKeys = new Set([
+    ...wants.map(w => w?.at),
+    ...recent.filter(x => x.k === 'save' || x.k === 'want').map(x => x.n),
+    ...picks.filter(p => p.k === 'save' || p.k === 'want').map(p => p.n),
+  ].filter(Boolean).map(fxNormSpot));
+  const bothWant = myWant.filter(r => theyWantKeys.has(fxNormSpot(r.name)));
+
+  // Shared cuisines ranked by combined weight
+  const sharedCuisines = [...myVec.keys()]
+    .filter(k => theirVec.has(k))
+    .sort((a, b) => (myVec.get(b) + theirVec.get(b)) - (myVec.get(a) + theirVec.get(a)))
+    .map(k => labelMap.get(k) || k);
+
+  let pct = null;
+  if (myCount >= 2 && theirCount >= 2 && myVec.size > 0 && theirVec.size > 0) {
+    let dot = 0, magA = 0, magB = 0;
+    myVec.forEach((v, k) => { magA += v * v; if (theirVec.has(k)) dot += v * theirVec.get(k); });
+    theirVec.forEach(v => { magB += v * v; });
+    const cos = (magA > 0 && magB > 0) ? dot / (Math.sqrt(magA) * Math.sqrt(magB)) : 0;
+    const raw = Math.round(cos * 85 + sharedLoved.length * 8 + bothWant.length * 4);
+    pct = Math.max(5, Math.min(99, raw));
+  }
+  return { pct, sharedCuisines, sharedLoved, bothWant };
+}
+window.computeTasteMatch = computeTasteMatch;
+
 // How much your tastes overlap: cuisines you've both rated well, plus any
 // restaurant you both love. null until each of you has a few to compare.
 function tasteMatch (f) {
-  const mine = new Set((state.restaurants || []).filter(r => r.status === 'visited' && (r.myRating || 0) >= 3).map(r => fxCuisine(r.cuisine)).filter(Boolean));
-  const picks = f.data?.picks || [];
-  const theirs = new Set(picks.filter(p => (p.r || 0) >= 3).map(p => fxCuisine(p.c)).filter(Boolean));
-  if (mine.size < 2 || theirs.size < 2) return null;
-  const both = [...mine].filter(c => theirs.has(c)).length;
-  const myLoves = new Set((state.restaurants || []).filter(r => (r.myRating || 0) >= 4).map(r => normalizeName(r.name)));
-  const sameSpots = picks.filter(p => (p.r || 0) >= 4 && myLoves.has(normalizeName(p.n))).length;
-  return Math.min(99, Math.round(100 * both / Math.min(mine.size, theirs.size) * 0.85 + sameSpots * 8));
+  return computeTasteMatch(state.restaurants || [], f?.data, f?.recent).pct;
 }
 
 // Spots on your Want to Try list that this friend rated 4+, or wants too.
@@ -2421,7 +2532,8 @@ function friendsPulseHtml (feed) {
 function friendCardHtml (f, { waiting = false } = {}) {
   const picks = [...(f.data?.picks || [])].sort((a, b) => (b.r || 0) - (a.r || 0));
   const orders = picks.reduce((n, p) => n + (p.g?.length || 0), 0);
-  const match = tasteMatch(f);
+  const matchInfo = computeTasteMatch(state.restaurants || [], f?.data, f?.recent);
+  const match = matchInfo.pct;
   const fresh = friendNewSpots(f).length;
   const { loved, both } = friendOverlap(f);
   const page = f.data?.id ? _friendPages[f.data.id] : '';
@@ -2431,15 +2543,16 @@ function friendCardHtml (f, { waiting = false } = {}) {
     ? `<div class="fx-overlap">💛 ${escHtml(first)} gave <strong>${escHtml(loved[0].r.name)}</strong> ${'★'.repeat(loved[0].stars)}. It's on your list.
         <button type="button" class="btn-sm btn-orange fx-plan" data-key="${escHtml(f.key)}" data-id="${escHtml(loved[0].r.id)}">Plan it</button></div>`
     : both[0]
-      ? `<div class="fx-overlap">🤝 You both want to try <strong>${escHtml(both[0].name)}</strong>.
+      ? `<div class="fx-overlap">🤝 You both want to try <strong>${escHtml(both[0].name)}</strong>${both.length > 1 ? ` (+${both.length - 1} more)` : ''}.
         <button type="button" class="btn-sm btn-orange fx-plan" data-key="${escHtml(f.key)}" data-id="${escHtml(both[0].id)}">Plan it</button></div>`
       : '';
+  const matchTitle = matchInfo.sharedCuisines.length ? `Shared tastes: ${matchInfo.sharedCuisines.slice(0, 3).join(', ')}` : 'How much your tastes overlap';
   return `<div class="fx-card">
     <div class="fx-head"><span class="fx-avatar" aria-hidden="true">${avatarSvg(f.av)}</span>
       <span class="fx-who"><strong>${escHtml(f.name)}</strong>
         <span>${picks.length} spot${picks.length === 1 ? '' : 's'} · ${orders} go-to order${orders === 1 ? '' : 's'}${(f.data?.w || []).length ? ` · ${(f.data.w).length} craving${f.data.w.length === 1 ? '' : 's'}` : ''}</span>
         ${waiting ? '<span class="friend-sent">Sent · waiting for them to follow back</span>' : ''}</span>
-      ${match !== null ? `<span class="fx-match" title="How much your tastes overlap"><b>${match}%</b>taste match</span>` : ''}
+      ${match !== null ? `<span class="fx-match" title="${escHtml(matchTitle)}"><b>${match}%</b>taste match</span>` : ''}
       <button type="button" class="friend-remove icon-btn" data-key="${escHtml(f.key)}" aria-label="Unfollow ${escHtml(f.name)}">✕</button></div>
     ${top ? `<ul class="fx-picks">${top}</ul>` : `<p class="fx-quiet">${escHtml(first)} hasn't rated any spots yet.</p>`}
     ${overlap}
@@ -2578,6 +2691,8 @@ function renderFriendsList () {
 }
 
 function openFoodieFriends () {
+  // Pre-warm qrcodejs in the background once the user opens Friends.
+  ensureQrCode().catch(() => {});
   // Open to everyone: a free account can follow one friend (followFriend
   // checks), so it needs this screen to find them. Inviting stays Grizzly.
   // Each part draws on its own: one bad record must never blank the whole screen.
