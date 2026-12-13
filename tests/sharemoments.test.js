@@ -49,7 +49,7 @@ const SEED = [
   await closeAllDialogs(p);
 
   // Just Ate offers a Story card, which draws and opens.
-  await p.evaluate(() => openJustAte());
+  await p.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_calm_slot_v1'); openJustAte(); });
   await p.click('.ja-place[data-id="t"]');
   const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click('#just-ate-photo')]);
   await chooser.setFiles(path.join(ROOT, 'assets', 'food', 'tacos.jpg'));
