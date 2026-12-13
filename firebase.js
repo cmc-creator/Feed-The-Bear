@@ -1412,12 +1412,22 @@ function _tryingFirst () {
   } catch { return false; }
 }
 // After each save (app.js saveData): the 3rd spot asks for the free account.
+let _ftbAfterSaveTimer = null;
+function _clearAfterSaveAuthTimer () {
+  if (_ftbAfterSaveTimer) { clearTimeout(_ftbAfterSaveTimer); _ftbAfterSaveTimer = null; }
+}
 window.ftbAfterSave = function () {
   if (!window._ftbAuthReady || _auth?.currentUser) return;
   const overlay = document.getElementById('auth-overlay');
   if (!_signInRequired() || !overlay?.classList.contains('hidden')) return;
   if (typeof trackProductEvent === 'function') trackProductEvent('try_limit_signup');
-  setTimeout(openAuthModal, 900);
+  _clearAfterSaveAuthTimer();
+  _ftbAfterSaveTimer = setTimeout(() => {
+    _ftbAfterSaveTimer = null;
+    if (_auth?.currentUser) return;
+    if (!document.getElementById('auth-overlay')?.classList.contains('hidden')) return;
+    openAuthModal();
+  }, 900);
 };
 
 function _requiredAuthSub () {
@@ -1438,6 +1448,7 @@ function _requiredAuthSub () {
 }
 
 function openAuthModal ({ forUpgrade = false, tryFirst = false } = {}) {
+  _clearAfterSaveAuthTimer();
   const overlay = document.getElementById('auth-overlay');
   if (!overlay) return;
   overlay.classList.toggle('auth-try', tryFirst);
@@ -1472,6 +1483,7 @@ async function _handleForgotPassword () {
 }
 
 function closeAuthModal () {
+  _clearAfterSaveAuthTimer();
   const overlay = document.getElementById('auth-overlay');
   // An unverified account stays on the verify screen unless they chose
   // "Continue to my diary" — then the reminder is dismissed for this
@@ -1519,6 +1531,7 @@ function _setAuthMode (mode) {
 }
 
 async function _handleAuthSubmit () {
+  _clearAfterSaveAuthTimer();
   const overlay  = document.getElementById('auth-overlay');
   const mode     = overlay?.dataset.mode || 'signin';
   const email    = document.getElementById('auth-email')?.value.trim();
