@@ -809,7 +809,10 @@ function buildFollowLink (ref = window._ftbUid || '') {
   return ref && /^[A-Za-z0-9]{10,64}$/.test(ref) ? link.replace('#profile=', `?ref=${ref}#profile=`) : link;
 }
 
-const QR_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
+// Bundled with the app (app.html loads qrcode.min.js before friends.js), so
+// the QR codes render offline with no CDN. This path is only the fallback
+// lazy-load if that script tag is ever missing.
+const QR_SCRIPT_URL = 'qrcode.min.js';
 async function ensureQrCode () {
   if (window.QRCode) return true;
   if (typeof window.ftbLoadScript !== 'function') return false;

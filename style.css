@@ -12475,3 +12475,31 @@ body:not(.light-mode) .modal-card .form-group textarea::placeholder { color: rgb
 .list-search-row { display: flex; gap: 8px; margin-top: 10px; }
 .list-search-input { flex: 1; min-width: 0; min-height: 44px; }
 .list-search-count { margin-top: 8px; font-size: .85rem; color: var(--text-dim); }
+
+/* ═══ Very small screens with the largest text (ftb-v263) ═══
+   At 320px wide with a 32px root font, three surfaces stuck out
+   sideways (ui-accessibility audit, 2026-12-13). Scoped to 380px and
+   under, and every rule only permits wrapping or adds room, so at
+   normal sizes - including the 412px phone layout - nothing changes:
+   each row still fits on one line exactly as before. */
+@media (max-width: 380px) {
+  /* Just Ate: the receipt scan row (icon + label + GRIZZLY badge) wraps,
+     the badge dropping under the label, instead of pushing the sheet
+     sideways. */
+  .ja-scan-btn { flex-wrap: wrap; row-gap: 6px; }
+  .ja-scan-btn .gz-badge { margin-left: 0; }
+  /* Add a Place (and Just Ate, same header pattern): slightly narrower
+     header padding, the title may wrap, and the gold save bar may grow
+     taller and wrap its words instead of overflowing. */
+  #modal-overlay .modal-header,
+  #just-ate-overlay .modal-header { padding-left: 16px; padding-right: 16px; }
+  #modal-overlay .modal-header h2 { white-space: normal; }
+  /* Scoped to the two modal overlays: the Quick Add flow reuses the
+     .btn-save-top class (cub.js) and its fixed 52px height is load
+     bearing there, so it is not touched. */
+  #modal-overlay .btn-save-top,
+  #just-ate-overlay .btn-save-top { white-space: normal; height: auto; min-height: 52px; padding: 6px 10px; line-height: 1.2; }
+  /* Byte Cub: when the avatar, title and four header buttons cannot
+     share one line, the header wraps to a second row. */
+  .chat-header { flex-wrap: wrap; }
+}

@@ -2434,7 +2434,7 @@
     </div>
   </div>
 
-  <!-- qrcodejs is lazy-loaded on demand by ensureQrCode() in friends.js -->
+  <!-- qrcodejs is bundled locally (qrcode.min.js, loaded above); ensureQrCode() in friends.js only lazy-loads it if that tag is ever missing -->
 
   <!-- ══ PHASE 8 MODALS ═══════════════════════════════════════ -->
 
@@ -3319,6 +3319,7 @@
   <script defer src="chat-cub.js"></script>
   <script defer src="features.js"></script>
   <script defer src="grizzly.js"></script>
+  <script defer src="qrcode.min.js"></script>
   <script defer src="friends.js"></script>
   <script defer src="makes.js"></script>
   <script defer src="insights.js"></script>
