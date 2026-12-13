@@ -682,21 +682,75 @@ async function startDinnerVote (modeArg = 'vote') {
   }
 }
 
-async function shareDinnerVote (code, mode = 'vote') {
+async function shareDinnerVote (code, mode = 'vote', friendName = '') {
   const url = _dvLink(code);
   const isSwipe = mode === 'swipe';
   const title = isSwipe ? 'Swipe Together · Feed The Bear' : 'Dinner Vote';
+  const who = friendName ? `${friendName}, swipe` : 'Swipe';
   const text = isSwipe
-    ? 'Swipe right on where we should eat tonight — first match wins:'
+    ? `${who} right on where we should eat tonight — first match wins:`
     : 'Where should we eat? Vote yes or no on each spot (takes 10 seconds):';
   try {
   if (navigator.share) { await navigator.share({ title, text, url }); return; }
   } catch (err) { if (err?.name === 'AbortError') return; }
   try {
   await navigator.clipboard.writeText(`${text} ${url}`);
-  showToast(isSwipe ? 'Swipe link copied' : 'Vote link copied', isSwipe ? 'Send it to your partner/friends and tap your room below to start swiping!' : 'Paste it in your group chat. Results update as friends vote.', 'success');
+  showToast(isSwipe ? 'Swipe link copied' : 'Vote link copied', isSwipe ? 'Send it to your friend and open the link to start swiping!' : 'Paste it in your group chat. Results update as friends vote.', 'success');
   } catch {
   prompt('Copy the vote link:', url);
   }
 }
+
+// Launch a Swipe Together room straight from a friend's profile or overlap strip.
+async function startSwipeWithFriend ({ friendName = '', spots = [] } = {}) {
+  if (grizzlyLocked('vote')) return null;
+  const seen = new Set();
+  const clean = (Array.isArray(spots) ? spots : [])
+    .map(s => ({
+      name: String(s?.name || s?.n || '').trim().slice(0, 80),
+      cuisine: String(s?.cuisine || s?.c || '').trim().slice(0, 40),
+      address: String(s?.address || s?.a || '').trim().slice(0, 160),
+      lat: Number.isFinite(Number(s?.lat)) ? Number(s.lat) : null,
+      lng: Number.isFinite(Number(s?.lng)) ? Number(s.lng) : null,
+      rating: Math.min(5, Math.max(0, Number(s?.myRating || s?.rating || s?.r || 0))),
+    }))
+    .filter(o => {
+      if (!o.name) return false;
+      const k = o.name.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .slice(0, DV_MAX);
+  if (clean.length < 2) {
+    showToast('Need 2+ spots', 'Save a couple more spots to Swipe Together.', 'info');
+    return null;
+  }
+  try {
+    const resp = await fetch('/api/vote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(typeof ftbApiHeaders === 'function' ? await ftbApiHeaders() : {}) },
+      body: JSON.stringify({
+        action: 'create',
+        mode: 'swipe',
+        host: (loadUserProfile()?.name || '').slice(0, 30),
+        options: clean,
+      }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.code) throw new Error(data.error || 'Could not start Swipe Together.');
+    const recent = _dvRecent();
+    const label = friendName ? `With ${friendName}: ${clean.slice(0, 2).map(o => o.name).join(', ')}` : clean.slice(0, 3).map(o => o.name).join(', ');
+    recent.unshift({ code: data.code, mode: 'swipe', title: label, expiresAt: new Date(Date.now() + 3 * 864e5).toISOString() });
+    try { localStorage.setItem(DV_RECENT_KEY, JSON.stringify(recent.slice(0, 10))); } catch { /* storage full */ }
+    trackProductEvent('dinner_vote_started', { options: clean.length, mode: 'swipe', source: 'friend' });
+    await shareDinnerVote(data.code, 'swipe', friendName);
+    return data.code;
+  } catch (err) {
+    showToast('Swipe Together failed', err.message || 'Please try again.', 'error');
+    return null;
+  }
+}
+window.startSwipeWithFriend = startSwipeWithFriend;
+
 

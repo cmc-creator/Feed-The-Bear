@@ -2292,7 +2292,9 @@ function openFriendSpots (data, { invited = false } = {}) {
       : `Follow ${who} to see where they eat and what they order.`)
       + (invited && ref ? ' You also get 14 days of Grizzly free.' : '');
     const matchInfo = computeTasteMatch(state.restaurants || [], entry?.data?.picks?.length ? entry.data : data, entry?.recent || []);
-    const matchStrip = (matchInfo.pct !== null || matchInfo.bothWant.length || matchInfo.sharedLoved.length)
+    const swipePool = [...matchInfo.bothWant, ...items].slice(0, 10);
+    const first = String(who || 'Friend').split(/\s+/)[0];
+    const matchStrip = (matchInfo.pct !== null || matchInfo.bothWant.length || matchInfo.sharedLoved.length || swipePool.length >= 2)
       ? `<div class="fx-match-summary" style="padding:12px 14px;margin-bottom:12px;border-radius:14px;background:rgba(255,107,53,.09);border:1px solid rgba(255,107,53,.28);display:grid;gap:6px">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <strong>${matchInfo.pct !== null ? `🐻 ${matchInfo.pct}% Taste Match` : '🐻 Taste Overlap'}</strong>
@@ -2300,6 +2302,7 @@ function openFriendSpots (data, { invited = false } = {}) {
           </div>
           ${matchInfo.bothWant.length ? `<div style="font-size:.86rem">🤝 <strong>Both want to try:</strong> ${matchInfo.bothWant.slice(0, 3).map(x => escHtml(x.name)).join(', ')}${matchInfo.bothWant.length > 3 ? ` +${matchInfo.bothWant.length - 3} more` : ''}</div>` : ''}
           ${matchInfo.sharedLoved.length ? `<div style="font-size:.86rem">💛 <strong>Both loved:</strong> ${matchInfo.sharedLoved.slice(0, 3).map(escHtml).join(', ')}</div>` : ''}
+          ${swipePool.length >= 2 ? `<div style="margin-top:2px"><button type="button" id="guest-swipe-together" class="btn-sm btn-orange">⚡ Swipe Together with ${escHtml(first)}</button></div>` : ''}
         </div>`
       : '';
     list.innerHTML = matchStrip + (!items.length
@@ -2320,6 +2323,9 @@ function openFriendSpots (data, { invited = false } = {}) {
             : friendSaveChoice('guest-add', i)}
         </div>`;
       }).join(''));
+    list.querySelector('#guest-swipe-together')?.addEventListener('click', () => {
+      if (typeof startSwipeWithFriend === 'function') startSwipeWithFriend({ friendName: first, spots: swipePool });
+    });
     list.querySelectorAll('.guest-add, .guest-add-been').forEach(b => b.addEventListener('click', () => {
       const status = b.classList.contains('guest-add-been') ? 'visited' : 'want-to-try';
       if (saveFromFriend({ ...items[Number(b.dataset.i)], who: { name: who } }, { quiet: true, status })) {
@@ -2559,6 +2565,7 @@ function friendCardHtml (f, { waiting = false } = {}) {
     ${f.data?.id ? `<div class="fft-score" data-id="${escHtml(f.data.id)}">${ffScoreLine(_ffScores[f.data.id], first)}</div>` : ''}
     <div class="fx-actions">
       <button type="button" class="btn-sm ${fresh ? 'btn-orange' : 'btn-ghost'} friend-spots" data-key="${escHtml(f.key)}">${fresh ? `${fresh} new spot${fresh === 1 ? '' : 's'}` : 'All their spots'}</button>
+      ${(picks.length + both.length) >= 2 ? `<button type="button" class="btn-sm btn-ghost fx-swipe-together" data-key="${escHtml(f.key)}" aria-label="Swipe Together with ${escHtml(first)}">⚡ Swipe</button>` : ''}
       ${f.data?.id ? `<button type="button" class="btn-sm btn-ghost fx-throw" data-key="${escHtml(f.key)}" data-id="${escHtml(f.data.id)}" aria-label="Throw food at ${escHtml(first)}"${_ffLive.has(f.data.id) ? '' : ' hidden'}>🥧 Throw</button>` : ''}
       ${page ? `<a class="btn-sm btn-ghost fx-page" href="/@${encodeURIComponent(page)}" target="_blank" rel="noopener">🐻 Bear Cave</a>`
         : f.data?.id ? `<button type="button" class="btn-sm btn-ghost fx-page-invite" data-key="${escHtml(f.key)}">Invite to make a Bear Cave page</button>` : ''}
@@ -2656,6 +2663,13 @@ function renderFriendsList () {
   el.querySelectorAll('.friend-spots').forEach(b => b.addEventListener('click', () => {
     const f = getFriends().find(x => x.key === b.dataset.key);
     if (f) openFriendSpots(f.data);
+  }));
+  el.querySelectorAll('.fx-swipe-together').forEach(b => b.addEventListener('click', () => {
+    const f = getFriends().find(x => x.key === b.dataset.key);
+    if (!f || typeof startSwipeWithFriend !== 'function') return;
+    const matchInfo = computeTasteMatch(state.restaurants || [], f.data, f.recent || []);
+    const pool = [...matchInfo.bothWant, ...friendSpotItems(f.data, f.recent)].slice(0, 10);
+    startSwipeWithFriend({ friendName: String(f.name || '').split(/\s+/)[0], spots: pool });
   }));
   el.querySelectorAll('.fx-save').forEach(b => b.addEventListener('click', () => { saveFromFriend(feed[Number(b.dataset.i)]); renderFriendsList(); }));
   el.querySelectorAll('.fx-save-been').forEach(b => b.addEventListener('click', () => { saveFromFriend(feed[Number(b.dataset.i)], { status: 'visited' }); renderFriendsList(); }));

@@ -125,7 +125,7 @@ function cleanWants (raw) {
   })).filter(w => w.n);
 }
 
-function page (res, status, { title, description, body, url = SITE, theme = 'cozy', image = '' }) {
+function page (res, status, { title, description, body, url = SITE, theme = 'cozy', image = '', jsonld = null }) {
   // A real cave page passes its own scene photo, so a shared link
   // previews the cave itself; anything else (the not-found page)
   // keeps the generic app card.
@@ -140,6 +140,7 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}" />
+  <link rel="canonical" href="${esc(url)}" />
   <meta property="og:title" content="${esc(title)}" />
   <meta property="og:description" content="${esc(description)}" />
   <meta property="og:type" content="profile" />
@@ -151,6 +152,7 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
   <meta name="twitter:image" content="${ogImage}" />
   <meta name="theme-color" content="#1b241c" />
   <link rel="icon" href="/feedbear-sm.jpg" />
+  ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
   <style>
     :root { --bg: #1b241c; --card: #26322a; --text: #f6ecdc; --dim: #c9bfae; --accent: #ff8a3d; --gold: #ffd98a; }
     /* Realistic cave scenes: warm light pooling from above and below, a
@@ -346,9 +348,9 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
     .wants { margin-top: 26px; }
     .wants h2 { font-size: 1.25rem; margin: 0 0 2px; }
     .wants-sub { color: var(--dim); font-size: .88rem; margin: 0 0 12px; }
-    .want-add { display: inline-block; margin-top: 8px; padding: 7px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .84rem; text-decoration: none; }
+    .want-add, .pick-save { display: inline-block; margin-top: 8px; padding: 7px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .84rem; text-decoration: none; }
     .spot-claim { display: inline-block; margin-top: 8px; font-size: .78rem; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
-    .want-add + .spot-claim { margin-left: 10px; }
+    .want-add + .spot-claim, .pick-save + .spot-claim { margin-left: 10px; }
     .owner-add-row { margin: 2px 0 12px; }
     .owner-add-btn { display: inline-block; padding: 7px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .84rem; text-decoration: none; }
     .owner-add-btn:active { transform: translateY(1px); }
@@ -356,7 +358,7 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
     .owner-edit-btn { display: inline-block; padding: 6px 12px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .8rem; text-decoration: none; }
     .owner-edit-btn:active { transform: translateY(1px); }
     .owner-edit-danger { border-color: var(--dim); color: var(--dim); }
-    .want-add:active { transform: translateY(1px); }
+    .want-add:active, .pick-save:active { transform: translateY(1px); }
     .make-again { display: inline-block; background: var(--gold); color: #1b130b; font-weight: 800; font-size: .72rem; border-radius: 999px; padding: 2px 9px; margin-left: 6px; vertical-align: 2px; }
     .make-notes { font-size: .84rem; margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .make-link { font-size: .84rem; font-weight: 700; color: var(--gold); }
@@ -717,6 +719,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const ownerEditHref = (action, list, n, a) => `/app.html?action=${action}&list=${list}&name=${encodeURIComponent(n)}${a ? `&addr=${encodeURIComponent(a)}` : ''}`;
     const ownerEditRow = (list, n, a) => `<div class="owner-edit-row" style="display:none"><a class="owner-edit-btn" href="${esc(ownerEditHref('edit', list, n, a))}">Edit</a><a class="owner-edit-btn" href="${esc(ownerEditHref('move', list, n, a))}">${list === 'been' ? 'Move to Want to Try' : 'Move to Been There'}</a><a class="owner-edit-btn owner-edit-danger" href="${esc(ownerEditHref('remove', list, n, a))}">Remove</a></div>`;
 
+    const pickSaveHref = (n, a) => `/app.html?share-target=1&title=${encodeURIComponent(n)}${a ? `&addr=${encodeURIComponent(a)}` : ''}&src=${encodeURIComponent(handle)}${ref2}`;
     const spots = picks.length
       ? picks.map(p => `<div class="spot">
           <div class="ph">${p.p ? `<img src="${esc(p.p)}" alt="" loading="lazy" />` : emojiFor(p.c)}</div>
@@ -725,6 +728,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="meta">${esc([p.c, p.a].filter(Boolean).join(' · '))}${p.r ? ` <span class="stars">${'★'.repeat(p.r)}</span>` : ''}</div>
             ${p.g.length ? `<div class="get"><b>Get:</b> ${p.g.map(esc).join(', ')}</div>` : ''}
             ${p.s.length ? `<div class="skip">Skip: ${p.s.map(esc).join(', ')}</div>` : ''}
+            <a class="pick-save" href="${esc(pickSaveHref(p.n, p.a))}">Save to my Bear</a>
             ${claimLink(p.n, p.a)}
             ${ownerEditRow('been', p.n, p.a)}
           </div>
@@ -822,12 +826,42 @@ document.addEventListener('DOMContentLoaded', function () {
     const description = picks.length
       ? `${picks.length} spots${orders ? ` and ${orders} go-to orders` : ''} from ${name}. Save them to your own list on Feed The Bear, free.`
       : `Follow ${name} on Feed The Bear to see where they eat and what they order.`;
+    const jsonld = {
+      '@context': 'https://schema.org',
+      '@type': 'ProfilePage',
+      name: pageTitle,
+      url: `${SITE}/@${handle}`,
+      description,
+      mainEntity: {
+        '@type': 'Person',
+        name,
+        alternateName: `@${handle}`,
+        url: `${SITE}/@${handle}`,
+      },
+      ...(picks.length ? {
+        hasPart: {
+          '@type': 'ItemList',
+          name: `${name}'s Favorite Spots`,
+          itemListElement: picks.slice(0, 15).map((p, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            item: {
+              '@type': 'Restaurant',
+              name: p.n,
+              ...(p.c ? { servesCuisine: p.c } : {}),
+              ...(p.a ? { address: p.a } : {}),
+            },
+          })),
+        },
+      } : {}),
+    };
     return page(res, 200, {
       title: pageTitle,
       description,
       url: `${SITE}/@${handle}`,
       theme: cave.theme,
       image: CAVE_PHOTOS[cave.theme],
+      jsonld,
       body: `<main>
   <div class="cave-home-row"><a class="cave-home" href="/app.html">Home</a></div>
   <header>
@@ -867,7 +901,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (cta) cta.style.display = 'none';
       var followTop = document.querySelector('.follow-top');
       if (followTop) followTop.style.display = 'none';
-      document.querySelectorAll('.want-add').forEach(function (b) { b.style.display = 'none'; });
+      document.querySelectorAll('.want-add, .pick-save').forEach(function (b) { b.style.display = 'none'; });
       document.querySelectorAll('.owner-add-row, .owner-edit-row').forEach(function (row) { row.style.display = ''; });
     }
   } catch (e) { /* private mode */ }

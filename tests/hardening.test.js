@@ -258,5 +258,24 @@ const { ROOT, check, finish } = require('./lib');
   check(friendsSrc.includes('async function ensureQrCode') && friendsSrc.includes('window.ftbLoadScript'), 'friends.js lazy-loads qrcode.min.js via ensureQrCode()');
   check(fs.existsSync(path.join(ROOT, 'decision.js')) && appHtml.includes('src="decision.js"') && swSrc.includes('./decision.js') && minSrc.includes("'decision.js'"), 'decision.js is extracted and registered across app.html, sw.js, and build/minify.js');
 
+  // 18. 1-Tap Swipe Together from friend profiles & cards
+  const decSrc = fs.readFileSync(path.join(ROOT, 'decision.js'), 'utf8');
+  check(decSrc.includes('async function startSwipeWithFriend') && decSrc.includes('window.startSwipeWithFriend = startSwipeWithFriend'), 'decision.js exports startSwipeWithFriend()');
+  check(friendsSrc.includes('id="guest-swipe-together"') && friendsSrc.includes('fx-swipe-together'), 'friends.js wires 1-tap Swipe Together on friend profiles and cards');
+
+  // 19. Creator Bear Cave SEO JSON-LD & per-spot 1-tap Save links
+  const creatorSrc = fs.readFileSync(path.join(ROOT, 'api', 'creator.js'), 'utf8');
+  check(creatorSrc.includes('application/ld+json') && creatorSrc.includes("'@type': 'ProfilePage'") && creatorSrc.includes('rel="canonical"'), 'api/creator.js emits Schema.org ProfilePage JSON-LD and canonical tag');
+  check(creatorSrc.includes('class="pick-save"') && creatorSrc.includes('share-target=1') && creatorSrc.includes("'.want-add, .pick-save'"), 'api/creator.js renders 1-tap Save links on picks and hides them for cave owner');
+
+  // 20. Upgraded aiPhotoFill + Offline auto-reconnect flush
+  const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  const photoFillFn = appSrc.slice(appSrc.indexOf('async function aiPhotoFill'), appSrc.indexOf('async function aiPhotoFill') + 1600);
+  check(photoFillFn.includes('shrinkImageToJpeg') && photoFillFn.includes('AI.scanReceiptOrScreenshot') && !photoFillFn.includes('new FileReader'), 'aiPhotoFill compresses images and uses AI.scanReceiptOrScreenshot');
+  check(appSrc.includes('async function flushOfflineQueue') && appSrc.includes('window.flushOfflineQueue = flushOfflineQueue'), 'app.js exposes flushOfflineQueue() for automatic offline sync & geocode backfill');
+
+  // 21. discovery.js extraction & registration
+  check(fs.existsSync(path.join(ROOT, 'discovery.js')) && appHtml.includes('src="discovery.js"') && swSrc.includes('./discovery.js') && minSrc.includes("'discovery.js'"), 'discovery.js is extracted and registered across app.html, sw.js, and build/minify.js');
+
   finish('hardening');
 })();
