@@ -277,5 +277,41 @@ const { ROOT, check, finish } = require('./lib');
   // 21. discovery.js extraction & registration
   check(fs.existsSync(path.join(ROOT, 'discovery.js')) && appHtml.includes('src="discovery.js"') && swSrc.includes('./discovery.js') && minSrc.includes("'discovery.js'"), 'discovery.js is extracted and registered across app.html, sw.js, and build/minify.js');
 
+  // 22. Bulletproof sw.js install & slow-network ignoreSearch fallback
+  check(!swSrc.includes('unpkg.com/leaflet'), 'sw.js no longer eagerly precaches third-party Leaflet on install');
+  check(swSrc.includes('OPTIONAL_ASSETS') && swSrc.includes('Promise.allSettled'), 'sw.js installs optional external fonts with Promise.allSettled');
+  check(swSrc.includes('c.match(e.request, matchOpts)'), 'sw.js slow-network fallback respects ignoreSearch for share/craving navigation links');
+
+  // 23. index.html SoftwareApplication JSON-LD & manifest.json PWA shortcuts
+  check(indexHtml.includes('application/ld+json') && indexHtml.includes('"SoftwareApplication"') && indexHtml.includes('"Organization"'), 'index.html includes SoftwareApplication and Organization JSON-LD');
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const scUrls = (manifest.shortcuts || []).map(s => s.url);
+  check(scUrls.includes('./app.html?action=justate') && scUrls.includes('./app.html?action=swipe'), 'manifest.json includes Just Ate and Swipe Together PWA shortcuts');
+
+  // 24. Swipe Together Share Match & Spin Tie-Breaker
+  check(voteJs.includes('id="vote-share-match"') && voteJs.includes('id="vote-spin-match"') && voteJs.includes('shareMatchResult'), 'vote.js renders Share match and Spin tie-breaker actions on Swipe Together matches');
+
+  // 25. Deep dish & visit-note search + Matched dish pill
+  const searchFns = appSrc.match(/function _normSearch[\s\S]*?function getFiltered/);
+  check(!!searchFns, 'app.js defines _normSearch, matchesRestaurantSearch, and matchedDishForSearch');
+  const searchSandbox = { dishesOf: r => r.dishes || [] };
+  vm.runInNewContext(searchFns[0].replace(/function getFiltered$/, ''), searchSandbox);
+  const sampleSpot = {
+    name: 'Sakura House', cuisine: 'Japanese', notes: '', address: '123 Main', tags: [],
+    dishes: [{ name: 'Spicy Miso Ramen', note: 'extra garlic chili oil' }],
+    visits: [{ dish: 'Crispy Gyoza', note: 'best patio table' }],
+  };
+  check(searchSandbox.matchesRestaurantSearch(sampleSpot, 'garlic chili'), 'matchesRestaurantSearch matches dish notes');
+  check(searchSandbox.matchesRestaurantSearch(sampleSpot, 'patio table'), 'matchesRestaurantSearch matches visit notes');
+  check(searchSandbox.matchesRestaurantSearch(sampleSpot, 'crispy gyoza'), 'matchesRestaurantSearch matches visit dishes');
+  check(searchSandbox.matchedDishForSearch(sampleSpot, 'miso') === 'Spicy Miso Ramen', 'matchedDishForSearch highlights matching dish name');
+  check(searchSandbox.matchedDishForSearch(sampleSpot, 'sakura') === '', 'matchedDishForSearch stays quiet when restaurant name itself matches');
+  check(appSrc.includes('card-dish-match'), 'restaurant cards render Matched dish highlight pill');
+
+  // 26. tonight.js & just-ate.js extraction & registration
+  for (const mod of ['tonight.js', 'just-ate.js']) {
+    check(fs.existsSync(path.join(ROOT, mod)) && appHtml.includes(`src="${mod}"`) && swSrc.includes(`./${mod}`) && minSrc.includes(`'${mod}'`), `${mod} is extracted and registered across app.html, sw.js, and build/minify.js`);
+  }
+
   finish('hardening');
 })();

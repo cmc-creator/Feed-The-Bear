@@ -188,15 +188,44 @@
     }
   }
 
+  let pickedTieIdx = null;
+  async function shareMatchResult (spot) {
+    if (!spot) return;
+    const text = `🎉 We matched on ${spot.name}! Directions: ${mapsUrl(spot)}`;
+    const url = location.href;
+    const status = $('vote-share-status');
+    try {
+      if (navigator.share) { await navigator.share({ title: `Match: ${spot.name} · Feed The Bear`, text, url }); return; }
+    } catch (err) { if (err?.name === 'AbortError') return; }
+    try {
+      await navigator.clipboard.writeText(`${text} · ${url}`);
+      if (status) status.textContent = 'Match copied — paste it in your chat!';
+    } catch {
+      if (status) status.textContent = text;
+    }
+  }
+
   function renderResults () {
     const total = room.voters.length;
     const most = Math.max(1, ...room.yes);
     const w = room.winner != null ? room.options[room.winner] : null;
     const matches = Array.isArray(room.matches) ? room.matches : [];
-    const topMatch = matches.length ? room.options[matches[0]] : null;
+    const activeMatchIdx = (pickedTieIdx != null && matches.includes(pickedTieIdx)) ? pickedTieIdx : (matches[0] ?? null);
+    const topMatch = activeMatchIdx != null ? room.options[activeMatchIdx] : null;
     if (isSwipeRoom() && topMatch) {
-      const others = matches.slice(1).map(i => room.options[i]?.name).filter(Boolean);
-      $('vote-winner').innerHTML = `🎉 <strong>It's a Match! ${esc(topMatch.name)}</strong><small>${room.yes[matches[0]]} of ${total} swiped Yum! · <a href="${esc(mapsUrl(topMatch))}" target="_blank" rel="noopener">Directions</a> · <a class="vote-save-spot" href="${esc(saveLink(topMatch))}">Save to my Bear</a>${others.length ? ` · Also matched: ${esc(others.join(', '))}` : ''}</small>`;
+      const others = matches.filter(i => i !== activeMatchIdx).map(i => room.options[i]?.name).filter(Boolean);
+      $('vote-winner').innerHTML = `🎉 <strong>${pickedTieIdx != null ? 'Tie-breaker pick: ' : "It's a Match! "}${esc(topMatch.name)}</strong><small>${room.yes[activeMatchIdx]} of ${total} swiped Yum! · <a href="${esc(mapsUrl(topMatch))}" target="_blank" rel="noopener">Directions</a> · <a class="vote-save-spot" href="${esc(saveLink(topMatch))}">Save to my Bear</a>${others.length ? ` · Also matched: ${esc(others.join(', '))}` : ''}</small>
+        <div class="vote-match-actions">
+          <button type="button" id="vote-share-match" class="vote-chip-btn">Share match</button>
+          ${matches.length >= 2 ? `<button type="button" id="vote-spin-match" class="vote-chip-btn">🎲 Spin (${matches.length} matches)</button>` : ''}
+        </div>
+        <div id="vote-share-status" class="vote-share-status" role="status"></div>`;
+      $('vote-share-match')?.addEventListener('click', () => shareMatchResult(topMatch));
+      $('vote-spin-match')?.addEventListener('click', () => {
+        const pool = matches.length > 1 ? matches.filter(i => i !== activeMatchIdx) : matches;
+        pickedTieIdx = pool[Math.floor(Math.random() * pool.length)];
+        renderResults();
+      });
     } else {
       $('vote-winner').innerHTML = w
         ? `🏆 <strong>${esc(w.name)}</strong> is winning<small>${room.yes[room.winner]} of ${total} said yes · <a href="${esc(mapsUrl(w))}" target="_blank" rel="noopener">Directions</a> · <a class="vote-save-spot" href="${esc(saveLink(w))}">Save to my Bear</a></small>`

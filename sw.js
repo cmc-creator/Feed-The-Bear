@@ -3,13 +3,15 @@
    Offline-first cache strategy
    ════════════════════════════════════════════════════════════ */
 
-const CACHE = 'ftb-v261';
+const CACHE = 'ftb-v262';
 const ASSETS = [
   './',
   './index.html',
   './app.html',
   './auth.html',
   './app.js',
+  './tonight.js',
+  './just-ate.js',
   './decision.js',
   './discovery.js',
   './map.js',
@@ -44,15 +46,19 @@ const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
+];
+// Best-effort third-party precache: never block PWA install/updates if a CDN blips.
+const OPTIONAL_ASSETS = [
   'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap',
   'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
 ];
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then(async c => {
+      await c.addAll(ASSETS);
+      await Promise.allSettled(OPTIONAL_ASSETS.map(u => c.add(u).catch(() => {})));
+    }).then(() => self.skipWaiting())
   );
 });
 
@@ -124,7 +130,8 @@ self.addEventListener('fetch', e => {
     // an old friends.js), and one missing function in the mix broke the
     // share/save form - the top save button never appeared. One build, one
     // cache: a client runs a single consistent set of files or the network.
-    const fromCache = () => caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(cached => {
+    const matchOpts = { ignoreSearch: e.request.mode === 'navigate' };
+    const fromCache = () => caches.open(CACHE).then(c => c.match(e.request, matchOpts).then(cached => {
       if (cached) return cached;
       // Only fall back to a page for page navigations — serving HTML
       // where JS/CSS is expected just causes confusing parse errors.
@@ -142,7 +149,7 @@ self.addEventListener('fetch', e => {
     // the saved copy (if there is one); the download still finishes and is
     // saved for next time.
     network.catch(() => {}); // a late failure after the saved copy was used is fine
-    const slow = new Promise(resolve => setTimeout(resolve, 3000)).then(() => caches.open(CACHE).then(c => c.match(e.request)).then(c => c || network));
+    const slow = new Promise(resolve => setTimeout(resolve, 3000)).then(() => caches.open(CACHE).then(c => c.match(e.request, matchOpts)).then(c => c || network));
     e.respondWith(Promise.race([network, slow]).catch(fromCache));
     return;
   }

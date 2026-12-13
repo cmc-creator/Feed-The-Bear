@@ -66,4 +66,9 @@ h1 { font-size: 1.8rem; line-height: 1.2; margin: 20px 0 4px; }
 .swipe-act { padding: 14px; border-radius: 999px; font: 800 1rem system-ui, sans-serif; cursor: pointer; border: 2px solid transparent; }
 .swipe-act-no { background: transparent; border-color: var(--no); color: var(--no); }
 .swipe-act-yes { background: var(--yes); border-color: var(--yes); color: #fff; }
+.vote-match-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.vote-chip-btn { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--bg); color: var(--text); font: 700 .86rem system-ui, sans-serif; cursor: pointer; }
+.vote-chip-btn:hover { border-color: var(--accent); color: var(--accent); }
+.vote-share-status { margin-top: 6px; font-size: .82rem; color: var(--muted); }
+
 
