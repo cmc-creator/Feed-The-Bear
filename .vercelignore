@@ -5,7 +5,7 @@ tests/
 store/
 scripts/
 native/
-build/
+# NOTE: build/ must NOT be ignored - npm run build runs build/minify.js on Vercel
 munchling-ios/
 nyx*-ios/
 firestore.rules
