@@ -644,7 +644,7 @@ function renderDinnerVote () {
   const box = document.getElementById('dv-recent');
   if (box) {
   box.innerHTML = recent.length
-    ? `<h3>Your votes</h3>${recent.map(v => `<a class="dv-recent" href="${escHtml(_dvLink(v.code))}" target="_blank" rel="noopener">${v.mode === 'swipe' ? '⚡ ' : ''}${escHtml(v.title)}<span>See results ›</span></a>`).join('')}`
+    ? `<h3>Your votes</h3>${recent.map(v => `<a class="dv-recent" href="${escHtml(_dvLink(v.code))}" target="_blank" rel="noopener">${v.mode === 'swipe' ? '⚡ ' : ''}${escHtml(v.title)}<span>${v.mode === 'swipe' ? 'Open &amp; swipe ›' : 'See results ›'}</span></a>`).join('')}`
     : '';
   }
 }
@@ -675,6 +675,12 @@ async function startDinnerVote (modeArg = 'vote') {
   try { localStorage.setItem(DV_RECENT_KEY, JSON.stringify(recent.slice(0, 10))); } catch { /* storage full */ }
   trackProductEvent('dinner_vote_started', { options: spots.length, mode });
   await shareDinnerVote(data.code, mode);
+  if (mode === 'swipe') {
+    showToast('Swipe room ready ⚡', 'Open it now to swipe on your phone too.', 'success', {
+      label: 'Swipe now',
+      run: () => window.open(_dvLink(data.code), '_blank', 'noopener'),
+    });
+  }
   renderDinnerVote();
   } catch (err) {
   showToast('Vote not started', err.message || 'Please try again.', 'error');

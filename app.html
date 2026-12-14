@@ -1302,6 +1302,7 @@
            the filter bar keeps its own all-lists behavior. -->
       <div class="list-search-row">
         <input id="list-search-input" class="form-input list-search-input" type="search" placeholder="Search this list" aria-label="Search this list" autocomplete="off" />
+        <button type="button" id="list-pick-one" class="btn-ghost btn-sm hidden" title="Pick one at random from this list">🎲 Pick one</button>
         <button type="button" id="list-search-clear" class="btn-ghost btn-sm hidden">Clear</button>
       </div>
       <div id="list-search-count" class="list-search-count hidden" role="status"></div>
@@ -2339,6 +2340,7 @@
         <button id="profile-copy-btn" class="btn-sm btn-orange">Copy</button>
       </div>
       <button id="profile-share-btn" class="btn-primary" style="width:100%;margin-top:10px">Share Profile</button>
+      <button id="profile-top5-btn" type="button" class="btn-secondary" style="width:100%;margin-top:8px">Copy Top 5 List</button>
       <div id="profile-preview" class="profile-preview"></div>
     </div>
   </div>
@@ -3310,6 +3312,7 @@
 
   <script defer src="ai.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="media-drop.js"></script>
   <script defer src="tonight.js"></script>
   <script defer src="just-ate.js"></script>
   <script defer src="decision.js"></script>

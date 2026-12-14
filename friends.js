@@ -2183,6 +2183,40 @@ function shareProfile () {
   if (navigator.share) { navigator.share({ title: 'My Foodie Profile', url }).catch(()=>{}); }
   else copyProfileLink();
 }
+function buildTop5Text (restaurants = state.restaurants || [], handle = '') {
+  const visited = (Array.isArray(restaurants) ? restaurants : [])
+    .filter(r => r && r.status === 'visited' && !r.permanentlyClosed && (r.myRating || 0) > 0)
+    .sort((a, b) => (b.myRating || 0) - (a.myRating || 0) || (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0))
+    .slice(0, 5);
+  if (!visited.length) return '';
+  const lines = visited.map((r, i) => {
+    const go = typeof dishesOf === 'function' ? dishesOf(r).find(d => d.verdict === 'again') : null;
+    const bits = [r.cuisine || '', r.myRating ? `${'★'.repeat(r.myRating)}` : '', go ? `get ${go.name}` : ''].filter(Boolean).join(' · ');
+    return `${i + 1}. ${r.name}${bits ? ` (${bits})` : ''}`;
+  });
+  const suffix = handle ? `\n\nFull list: https://www.feed-the-bear.com/@${handle}` : '\n\nTracked on Feed The Bear 🐻';
+  return `My Top ${visited.length} Spots:\n${lines.join('\n')}${suffix}`;
+}
+window.buildTop5Text = buildTop5Text;
+async function copyTop5List () {
+  const handle = (typeof getSavedHandle === 'function' ? getSavedHandle() : '') || '';
+  const text = buildTop5Text(state.restaurants || [], handle);
+  if (!text) {
+    showToast('No rated spots yet', 'Rate a spot you visited first to copy your Top 5.', 'info');
+    return;
+  }
+  try {
+    if (navigator.share) { await navigator.share({ title: 'My Top 5 Spots', text }); return; }
+  } catch (err) { if (err?.name === 'AbortError') return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('Top 5 copied!', 'Paste it straight into your group chat.', 'success');
+    if (typeof trackProductEvent === 'function') trackProductEvent('top5_copied');
+  } catch {
+    window.prompt('Copy your Top 5:', text);
+  }
+}
+window.copyTop5List = copyTop5List;
 
 // Opened a friend's link (#profile=). Signed out, the sign-in sheet comes
 // first (and says who invited them), so the link waits here until they're in.

@@ -1051,6 +1051,12 @@ button:focus-visible,
   border-color: rgba(255,255,255,.2);
   color: #f3f6ff;
 }
+
+.card-highlight.card-dish-match {
+  background: rgba(255, 193, 7, .16);
+  border-color: rgba(255, 193, 7, .45);
+  color: #ffe08a;
+}
 .g-rating {
   display: flex;
   align-items: center;
@@ -10004,6 +10010,7 @@ body.light-mode :is(.crave-card, .link-chip, .for-you-chip, .home-mood-chip:not(
 body.light-mode :is(.upgrade-plan-paid, .upgrade-period-btn.active) { background: var(--surface3); border-color: var(--primary); color: var(--text); }
 body.light-mode :is(.for-you-chip.alt, .mood-pick-fit, .card-highlight.good, .card-highlight.open-now, .onc-status) { color: #24663e; background: rgba(38,132,74,.1); }
 body.light-mode :is(.card-highlight.mood, .card-highlight.open-soon, .onc-status.soon) { color: #854515; }
+body.light-mode .card-highlight.card-dish-match { background: rgba(212, 136, 6, .12); border-color: rgba(212, 136, 6, .35); color: #854515; }
 body.light-mode .card-highlight.closed-now { color: var(--red); }
 body.light-mode .card-action-btn { border-color: var(--border); }
 body.light-mode .card-action-btn.primary-action { color: var(--text); }

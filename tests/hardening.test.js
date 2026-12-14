@@ -313,5 +313,30 @@ const { ROOT, check, finish } = require('./lib');
     check(fs.existsSync(path.join(ROOT, mod)) && appHtml.includes(`src="${mod}"`) && swSrc.includes(`./${mod}`) && minSrc.includes(`'${mod}'`), `${mod} is extracted and registered across app.html, sw.js, and build/minify.js`);
   }
 
+  // 27. .card-dish-match styling in style.css (dark & light mode)
+  const styleCss = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+  check(styleCss.includes('.card-highlight.card-dish-match') && styleCss.includes('body.light-mode .card-highlight.card-dish-match'), 'style.css styles .card-highlight.card-dish-match in both dark and light modes');
+
+  // 28. Host Swipe Together CTA in decision.js
+  check(decSrc.includes('Open &amp; swipe ›') && decSrc.includes("label: 'Swipe now'"), 'decision.js labels swipe rooms and offers Swipe now toast action');
+
+  // 29. Filtered list Pick one randomizer
+  check(appHtml.includes('id="list-pick-one"') && appSrc.includes("getElementById('list-pick-one')"), 'app.html and app.js wire #list-pick-one randomizer');
+
+  // 30. Copy Top 5 Recommendation List (friends.js + app.html)
+  check(appHtml.includes('id="profile-top5-btn"') && friendsSrc.includes('window.buildTop5Text = buildTop5Text'), 'app.html and friends.js provide 1-tap Copy Top 5 List');
+  const top5Match = friendsSrc.match(/function buildTop5Text[\s\S]*?window\.buildTop5Text = buildTop5Text;/);
+  const top5Sandbox = { window: {}, state: { restaurants: [] }, dishesOf: r => r.dishes || [] };
+  vm.runInNewContext(top5Match[0], top5Sandbox);
+  const top5Txt = top5Sandbox.window.buildTop5Text([
+    { name: 'Sakura Ramen', cuisine: 'Japanese', status: 'visited', myRating: 5, isFavorite: true, dishes: [{ name: 'Spicy Miso', verdict: 'again' }] },
+    { name: 'Want Spot', cuisine: 'Thai', status: 'want-to-try', myRating: 5, dishes: [] },
+    { name: 'Closed Spot', cuisine: 'Pizza', status: 'visited', myRating: 5, permanentlyClosed: true, dishes: [] },
+  ], 'connie');
+  check(top5Txt.includes('1. Sakura Ramen (Japanese · ★★★★★ · get Spicy Miso)') && !top5Txt.includes('Want Spot') && !top5Txt.includes('Closed Spot') && top5Txt.includes('https://www.feed-the-bear.com/@connie'), 'buildTop5Text formats top visited rated spots with go-to dish and Bear Cave link');
+
+  // 31. media-drop.js extraction & registration
+  check(fs.existsSync(path.join(ROOT, 'media-drop.js')) && appHtml.includes('src="media-drop.js"') && swSrc.includes('./media-drop.js') && minSrc.includes("'media-drop.js'"), 'media-drop.js is extracted and registered across app.html, sw.js, and build/minify.js');
+
   finish('hardening');
 })();
