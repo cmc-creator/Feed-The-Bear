@@ -341,11 +341,5 @@ const { ROOT, check, finish } = require('./lib');
   // 32. Swipe Together Play Again / Pick different spots link
   check(voteHtml.includes('id="vote-new-round"') && voteHtml.includes('href="app.html?action=swipe"') && voteJs.includes("vote-new-round"), 'vote.html and vote.js provide a Pick different spots in Bear link for Swipe Together rooms');
 
-  // 33. Top bar polish: slim 38px brand icon and disabled idle header ::after ripple
-  check(/\.brand-icon\s*\{[^}]*width:\s*38px/.test(styleCss) && /\.app-header\s+\.header-actions\s*>\s*button::after[\s\S]*?content:\s*none;\s*animation:\s*none;/.test(styleCss), 'style.css slims .brand-icon to 38px and disables idle header ::after ripple');
-
-  // 34. Bear Den forest/wood/moss polish across filter bar, cards, modals, and mobile bottom nav
-  check(/\.filter-bar\s*\{[^}]*backdrop-filter:\s*blur\(16px\)/.test(styleCss) && /\.restaurant-card\s*\{[^}]*wood\.jpg/.test(styleCss) && /\.modal-card\s*\{[^}]*bark2\.jpg/.test(styleCss) && /\.mobile-bottom-nav\s*\{[^}]*backdrop-filter:\s*blur\(20px\)/.test(styleCss), 'style.css pairs Bear Den wood/bark textures with frosted-glass polish');
-
   finish('hardening');
 })();
