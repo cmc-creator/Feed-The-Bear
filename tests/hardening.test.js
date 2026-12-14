@@ -341,5 +341,8 @@ const { ROOT, check, finish } = require('./lib');
   // 32. Swipe Together Play Again / Pick different spots link
   check(voteHtml.includes('id="vote-new-round"') && voteHtml.includes('href="app.html?action=swipe"') && voteJs.includes("vote-new-round"), 'vote.html and vote.js provide a Pick different spots in Bear link for Swipe Together rooms');
 
+  // 33. Top bar polish: slim 38px brand icon and disabled idle header ::after ripple
+  check(/\.brand-icon\s*\{[^}]*width:\s*38px/.test(styleCss) && /\.app-header\s+\.header-actions\s*>\s*button::after[\s\S]*?content:\s*none;\s*animation:\s*none;/.test(styleCss), 'style.css slims .brand-icon to 38px and disables idle header ::after ripple');
+
   finish('hardening');
 })();
