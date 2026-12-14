@@ -125,12 +125,15 @@ function cleanWants (raw) {
   })).filter(w => w.n);
 }
 
-function page (res, status, { title, description, body, url = SITE, theme = 'cozy', image = '', jsonld = null }) {
+function page (res, status, { title, description, body, url = SITE, theme = 'cozy', image = '', imageUrl = '', jsonld = null }) {
   // A real cave page passes its own scene photo, so a shared link
   // previews the cave itself; anything else (the not-found page)
-  // keeps the generic app card.
-  const ogImage = image ? `${SITE}/assets/caves/${image}` : `${SITE}/og-share.jpg`;
-  const [ogW, ogH] = image ? (CAVE_PHOTO_DIMS[image] || [1200, 630]) : [1200, 630];
+  // keeps the generic app card. A place share passes the place's own
+  // photo as an absolute URL instead - its pixel size is not known
+  // here, so the width and height tags are left off rather than
+  // guessed at.
+  const ogImage = imageUrl || (image ? `${SITE}/assets/caves/${image}` : `${SITE}/og-share.jpg`);
+  const [ogW, ogH] = imageUrl ? [0, 0] : (image ? (CAVE_PHOTO_DIMS[image] || [1200, 630]) : [1200, 630]);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   return res.status(status).send(`<!DOCTYPE html>
@@ -146,9 +149,7 @@ function page (res, status, { title, description, body, url = SITE, theme = 'coz
   <meta property="og:type" content="profile" />
   <meta property="og:url" content="${esc(url)}" />
   <meta property="og:image" content="${ogImage}" />
-  <meta property="og:image:width" content="${ogW}" />
-  <meta property="og:image:height" content="${ogH}" />
-  <meta name="twitter:card" content="summary_large_image" />
+${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property="og:image:height" content="${ogH}" />\n` : ''}  <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="${ogImage}" />
   <meta name="theme-color" content="#1b241c" />
   <link rel="icon" href="/feedbear-sm.jpg" />
@@ -826,6 +827,36 @@ document.addEventListener('DOMContentLoaded', function () {
     const description = picks.length
       ? `${picks.length} spots${orders ? ` and ${orders} go-to orders` : ''} from ${name}. Save them to your own list on Feed The Bear, free.`
       : `Follow ${name} on Feed The Bear to see where they eat and what they order.`;
+    // A place share (/@handle?spot=<place name>, built by the app's
+    // Share button, ftb-v264) previews THAT place, not the whole cave:
+    // Facebook and friends scrape this URL, so its preview title,
+    // description and photo are the place's own. The published picks
+    // and wants carry no ids, so the name is the key, the same key the
+    // owner edit links above use. A want is framed as a want here
+    // exactly as everywhere else - checked first, and never dressed
+    // up as a recommendation. No match, and the cave card stands.
+    const normSpot = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const spotQuery = normSpot(str(req.query?.spot, 80));
+    let spotOg = null;
+    if (spotQuery) {
+      const want = wants.find(w => normSpot(w.n) === spotQuery);
+      const pick = want ? null : picks.find(p => normSpot(p.n) === spotQuery);
+      if (want) {
+        spotOg = {
+          title: `${want.n} - on ${name}'s want to try list`,
+          description: `${name} has not been to ${want.n} yet - it is on their want to try list on Feed The Bear${want.c ? ` (${want.c})` : ''}${want.a ? ` - ${want.a}` : ''}. See it in ${name}'s cave and add it to your own list, free.`,
+          url: `${SITE}/@${handle}?spot=${encodeURIComponent(want.n)}`,
+          imageUrl: want.p || '',
+        };
+      } else if (pick) {
+        spotOg = {
+          title: `${pick.n} - one of ${name}'s spots`,
+          description: `One of ${name}'s spots on Feed The Bear${pick.r ? `, rated ${'★'.repeat(pick.r)} by ${name}` : ''}${pick.g.length ? `. Get: ${pick.g.join(', ')}` : ''}. See it in ${name}'s cave and save it to your own list, free.`,
+          url: `${SITE}/@${handle}?spot=${encodeURIComponent(pick.n)}`,
+          imageUrl: pick.p || '',
+        };
+      }
+    }
     const jsonld = {
       '@context': 'https://schema.org',
       '@type': 'ProfilePage',
@@ -856,11 +887,12 @@ document.addEventListener('DOMContentLoaded', function () {
       } : {}),
     };
     return page(res, 200, {
-      title: pageTitle,
-      description,
-      url: `${SITE}/@${handle}`,
+      title: spotOg?.title || pageTitle,
+      description: spotOg?.description || description,
+      url: spotOg?.url || `${SITE}/@${handle}`,
       theme: cave.theme,
-      image: CAVE_PHOTOS[cave.theme],
+      image: spotOg?.imageUrl ? '' : CAVE_PHOTOS[cave.theme],
+      imageUrl: spotOg?.imageUrl || '',
       jsonld,
       body: `<main>
   <div class="cave-home-row"><a class="cave-home" href="/app.html">Home</a></div>

@@ -141,6 +141,28 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   const joinData = JSON.parse(Buffer.from(join3.split('#profile=')[1], 'base64').toString('utf8'));
   check(!('wants' in joinData), 'the follow payload itself stays picks-only - wants arrive through the live profile and the per-card links');
 
+  // Place shares (ftb-v264): /@handle?spot=<place name> previews THAT
+  // place. Connie shared a Want to Try place to Facebook and got her
+  // cave card, because the app's share carried no place link at all -
+  // Facebook scraped the only link in the text, her cave. The spot
+  // URL's preview is the place: its name in the title, want framing
+  // for a want, and its own photo when it has a safe one.
+  const viewQ = (h, extra) => new Promise(resolve => {
+    const res = { h: {}, setHeader (k, v) { this.h[k] = v; }, status (c) { this.c = c; return this; }, send (d) { resolve({ status: this.c, html: String(d) }); return this; } };
+    creatorApi({ method: 'GET', query: { h, ...extra }, headers: { 'x-forwarded-for': '1.2.3.4' } }, res);
+  });
+  const pgSpotW = await viewQ('connie_eats', { spot: 'Chula Seafood' });
+  check(pgSpotW.status === 200 && /og:title" content="Chula Seafood - on Connie &lt;b&gt;&#39;s want to try list"/.test(pgSpotW.html), 'a shared want previews with the place name and want framing');
+  check(/og:description" content="[^"]*has not been to Chula Seafood yet/.test(pgSpotW.html) && !/og:title" content="[^"]*[Rr]ecommend/.test(pgSpotW.html), 'and its description says she has not been yet - never a recommendation');
+  check(/og:image" content="https:\/\/example\.com\/chula\.jpg"/.test(pgSpotW.html), 'and the preview photo is the place photo, not the cave scene');
+  check(/og:url" content="https:\/\/www\.feed-the-bear\.com\/@connie_eats\?spot=Chula%20Seafood"/.test(pgSpotW.html), 'and the preview URL is the place link itself');
+  const pgSpotW2 = await viewQ('connie_eats', { spot: 'long wait taqueria' });
+  check(/og:title" content="Long Wait Taqueria - on Connie/.test(pgSpotW2.html) && /og:image" content="https:\/\/www\.feed-the-bear\.com\/assets\/caves\//.test(pgSpotW2.html), 'a want with no photo falls back to the cave scene, matched case-insensitively');
+  const pgSpotP = await viewQ('connie_eats', { spot: 'Tacos Chiwas' });
+  check(/og:title" content="Tacos Chiwas - one of Connie/.test(pgSpotP.html) && /og:image" content="https:\/\/www\.feed-the-bear\.com\/assets\/caves\//.test(pgSpotP.html), 'a shared spot previews as her spot, its unsafe photo dropped to the cave scene');
+  const pgSpotX = await viewQ('connie_eats', { spot: 'No Such Place' });
+  check(/og:title" content="Connie &lt;b&gt;&#39;s cave"/.test(pgSpotX.html), 'an unknown spot name keeps the plain cave card');
+
   // A cave with neither list shows no door row at all, and a cave with
   // only home cooking shows only its own door.
   docs['handles/empty_eats'] = { public: true, uid: 'emptyUid123456', id: 'emptyshare001' };

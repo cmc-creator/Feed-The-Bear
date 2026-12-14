@@ -4076,7 +4076,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v263';
+const APP_BUILD = 'ftb-v264';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -6742,7 +6742,7 @@ window.spotMapsLink = spotMapsLink;
    this file hands navigator.share to the native ShareSheet plugin).
    Voice rule, also hers: a Want to Try place is a want, never a
    recommendation - only a Been There place rated 4+ shares as one. */
-function sharePlaceText (r) {
+function sharePlaceText (r, keepCaveLine = true) {
   const stars = r.myRating ? ' ' + '★'.repeat(Math.round(r.myRating)) : '';
   const cuisine = r.cuisine ? ` (${r.cuisine})` : '';
   let head;
@@ -6751,24 +6751,46 @@ function sharePlaceText (r) {
   else head = `I want to try ${r.name}${cuisine}`;
   const lines = [head];
   if (r.notes) lines.push(String(r.notes).trim());
-  let cave = '';
-  try { cave = typeof myPageUrl === 'function' ? myPageUrl() : ''; } catch { /* friends.js not ready */ }
-  if (!cave || cave.endsWith('/@')) cave = `${location.origin}/`;
-  lines.push('', `My Feed The Bear cave: ${cave}`);
+  if (keepCaveLine) {
+    let cave = '';
+    try { cave = typeof myPageUrl === 'function' ? myPageUrl() : ''; } catch { /* friends.js not ready */ }
+    if (!cave || cave.endsWith('/@') || /@(null|undefined)$/.test(cave)) cave = `${location.origin}/`;
+    lines.push('', `My Feed The Bear cave: ${cave}`);
+  }
   return lines.join('\n');
+}
+
+// The place's own link on her public cave: /@handle?spot=<place name>.
+// The cave server renders that URL with the place's own preview card
+// (its name, its photo), so a share out to Facebook shows the
+// restaurant instead of the whole cave (ftb-v264: shares used to carry
+// no URL at all, so Facebook scraped the only link in the text - the
+// cave - and every place share became a cave card). Empty when she
+// has no public page yet; the share then stays text plus the cave
+// link line, exactly as before. The handle is checked hard: before
+// hers loads, myPageUrl can read ".../@null", and a share must never
+// carry a link that goes nowhere.
+function placeShareUrl (r) {
+  try {
+    const cave = typeof myPageUrl === 'function' ? myPageUrl() : '';
+    const m = /^https:\/\/www\.feed-the-bear\.com\/@([A-Za-z0-9_]{3,20})$/.exec(cave || '');
+    if (m && m[1] !== 'null' && m[1] !== 'undefined') return `${cave}?spot=${encodeURIComponent(r.name)}`;
+  } catch { /* friends.js not ready */ }
+  return '';
 }
 
 async function sharePlace (r) {
   if (!r) return;
-  const text = sharePlaceText(r);
+  const url = placeShareUrl(r);
+  const text = sharePlaceText(r, !url);
   try { trackProductEvent('place_shared', { status: r.status || '' }); } catch { /* analytics only */ }
   if (navigator.share) {
-    try { await navigator.share({ title: r.name, text }); return; }
+    try { await navigator.share(url ? { title: r.name, text, url } : { title: r.name, text }); return; }
     catch (e) { if (e?.name === 'AbortError') return; }
   }
-  if (typeof shareWithMenu === 'function') { shareWithMenu({ title: r.name, text }); return; }
-  try { await navigator.clipboard.writeText(text); showToast('Copied', 'Share text copied - paste it anywhere.', 'success'); }
-  catch { showToast('Share', text, 'info'); }
+  if (typeof shareWithMenu === 'function') { shareWithMenu(url ? { title: r.name, text, url } : { title: r.name, text }); return; }
+  try { await navigator.clipboard.writeText(url ? `${text}\n${url}` : text); showToast('Copied', 'Share text copied - paste it anywhere.', 'success'); }
+  catch { showToast('Share', url ? `${text}\n${url}` : text, 'info'); }
 }
 window.sharePlace = sharePlace;
 
