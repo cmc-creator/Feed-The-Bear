@@ -54,6 +54,31 @@ const WANT = { id: 'w1', name: 'Bacanora', cuisine: 'Mexican', status: 'want-to-
       await p.context().close();
     }
 
+    /* ── Handle still loading: the share waits for it (ftb-v265) ─── */
+    {
+      const p = await newPage(browser, { seed: [WANT] });
+      await abortNets(p);
+      await shareStub(p);
+      await p.goto(`${BASE}/app.html`);
+      await p.waitForTimeout(1200);
+      await closeAllDialogs(p);
+      // Her cave handle loads lazily (Friends/Settings fetch it). A
+      // share tapped before that load read ".../@null" and fell back
+      // to a text-only share - the wrong preview card. The stub handle
+      // "arrives" only when window.myHandle() is awaited.
+      await p.evaluate(() => {
+        window.myPageUrl = () => 'https://www.feed-the-bear.com/@null';
+        window.myHandle = async () => { window.myPageUrl = () => 'https://www.feed-the-bear.com/@connie_eats'; };
+      });
+      await p.evaluate(() => setView('want-to-try'));
+      await p.locator('.restaurant-card[data-id="w1"] [data-action="share"]').click();
+      await p.waitForTimeout(350);
+      const shares = await p.evaluate(() => window.__shares);
+      check(shares.length === 1 && shares[0].url === 'https://www.feed-the-bear.com/@connie_eats?spot=Bacanora',
+        `a share tapped before the cave handle loads still carries the place link (${shares[0] ? shares[0].url : 'no share'})`);
+      await p.context().close();
+    }
+
     /* ── No public page yet: the old text share, unchanged ─────────── */
     {
       const p = await newPage(browser, { seed: [WANT] });

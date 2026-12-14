@@ -835,7 +835,15 @@ document.addEventListener('DOMContentLoaded', function () {
     // owner edit links above use. A want is framed as a want here
     // exactly as everywhere else - checked first, and never dressed
     // up as a recommendation. No match, and the cave card stands.
-    const normSpot = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    // ftb-v265: the match key is letters and digits only. The exact
+    // match shipped in v264 broke on punctuation drift between her
+    // phone and the published cave - her published list carries
+    // "Cooper’s Hawk" with a curly apostrophe while a share built
+    // from her phone sends "Cooper's", and that place fell back to
+    // the cave card. Case, apostrophes, hyphens, extra spaces and
+    // trailing punctuation now all key the same on both sides; the
+    // want-first order above still decides what a match means.
+    const normSpot = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const spotQuery = normSpot(str(req.query?.spot, 80));
     let spotOg = null;
     if (spotQuery) {

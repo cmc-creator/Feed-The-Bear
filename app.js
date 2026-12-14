@@ -4076,7 +4076,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v264';
+const APP_BUILD = 'ftb-v265';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -6781,6 +6781,14 @@ function placeShareUrl (r) {
 
 async function sharePlace (r) {
   if (!r) return;
+  // ftb-v265: the place link is built from her cave handle, and the
+  // handle loads lazily - the Friends and Settings surfaces fetch it.
+  // Sharing straight from a list in a fresh session could beat that
+  // load: myPageUrl still read ".../@null", the link came back empty
+  // and the share fell back to text-only, whose only link was the
+  // site root - the wrong preview card again. Load the handle first;
+  // window.myHandle is the same call Settings itself awaits.
+  try { if (typeof window.myHandle === 'function') await window.myHandle(); } catch { /* share anyway */ }
   const url = placeShareUrl(r);
   const text = sharePlaceText(r, !url);
   try { trackProductEvent('place_shared', { status: r.status || '' }); } catch { /* analytics only */ }
@@ -6827,8 +6835,13 @@ async function shareCard (r) {
   }
   }
   try {
-  if (navigator.share) await navigator.share({ title: r.name, text });
-  else { await navigator.clipboard.writeText(text); showToast('Copied', 'Paste it to a friend.', 'success'); }
+  // ftb-v265: the no-StoryCard fallback used to share text only, so a
+  // social app scraped the app link inside the text and the place got
+  // a generic card. When the place has its own cave link, it rides
+  // along as the share URL, same as sharePlace.
+  const spotUrl = placeShareUrl(r);
+  if (navigator.share) await navigator.share(spotUrl ? { title: r.name, text, url: spotUrl } : { title: r.name, text });
+  else { await navigator.clipboard.writeText(spotUrl ? `${text}\n${spotUrl}` : text); showToast('Copied', 'Paste it to a friend.', 'success'); }
   } catch { /* closed the share sheet */ }
 }
 

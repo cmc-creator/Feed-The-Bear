@@ -162,6 +162,14 @@ const { BASE, ROOT, check, launch, newPage, finish } = require('./lib');
   check(/og:title" content="Tacos Chiwas - one of Connie/.test(pgSpotP.html) && /og:image" content="https:\/\/www\.feed-the-bear\.com\/assets\/caves\//.test(pgSpotP.html), 'a shared spot previews as her spot, its unsafe photo dropped to the cave scene');
   const pgSpotX = await viewQ('connie_eats', { spot: 'No Such Place' });
   check(/og:title" content="Connie &lt;b&gt;&#39;s cave"/.test(pgSpotX.html), 'an unknown spot name keeps the plain cave card');
+  // ftb-v265: the name key ignores punctuation and spacing drift
+  // between her phone and the published cave (her live list carries
+  // a curly apostrophe in "Cooper’s Hawk" while her phone sends a
+  // straight one, and that share fell back to the cave card).
+  const pgSpotPunct = await viewQ('connie_eats', { spot: 'tacos-chiwas!' });
+  check(/og:title" content="Tacos Chiwas - one of Connie/.test(pgSpotPunct.html), 'a shared name with different punctuation still finds her spot');
+  const pgSpotSpaces = await viewQ('connie_eats', { spot: 'Chula  Seafood' });
+  check(/og:title" content="Chula Seafood - on Connie/.test(pgSpotSpaces.html), 'and doubled spaces in the shared name still match the want, framed as a want');
 
   // A cave with neither list shows no door row at all, and a cave with
   // only home cooking shows only its own door.
