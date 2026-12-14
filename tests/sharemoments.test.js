@@ -53,9 +53,10 @@ const SEED = [
   await p.click('.ja-place[data-id="t"]');
   const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click('#just-ate-photo')]);
   await chooser.setFiles(path.join(ROOT, 'assets', 'food', 'tacos.jpg'));
-  await p.waitForTimeout(700);
+  await p.waitForSelector('#just-ate-photo-preview:not(.hidden)', { timeout: 6000 }).catch(() => {});
   await p.fill('#just-ate-dish', 'Quesabirria');
   await p.click('#just-ate-verdicts .yo-btn[data-verdict="again"]');
+  await p.evaluate(() => { window._ftbOpenAt = Date.now() - 10000; localStorage.removeItem('ftb_calm_slot_v1'); });
   await p.click('#just-ate-save');
   await p.waitForSelector('.share-nudge.in', { timeout: 5000 }).catch(() => {});
   check(await p.locator('.share-nudge.in').isVisible(), 'after logging a meal: Share this meal?');
