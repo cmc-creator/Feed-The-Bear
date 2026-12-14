@@ -585,19 +585,19 @@ button:focus-visible,
   position: sticky;
   top: var(--header-offset, var(--header-h));
   z-index: 90;
-  background:
-    radial-gradient(120% 120% at 0% 0%, rgba(92,122,74,.18), transparent 58%),
-    linear-gradient(180deg, rgba(34,46,33,.94), rgba(21,31,22,.95));
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(20,24,31,.92), rgba(16,19,25,.88));
+  backdrop-filter: blur(16px) saturate(1.2);
+  border-bottom: 1px solid rgba(255,255,255,.08);
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: 8px;
+  padding: 8px 12px;
   flex-wrap: nowrap;
   overflow-x: auto;
   overflow-y: hidden;
+  scrollbar-width: none;
 }
+.filter-bar::-webkit-scrollbar { display: none; }
 .search-wrap {
   position: relative;
   flex: 1 0 210px;
@@ -615,13 +615,23 @@ button:focus-visible,
 }
 #search-input {
   width: 100%;
-  padding: 7px 40px 7px 34px;
-  font-size: .79rem;
+  padding: 8px 40px 8px 34px;
+  font-size: .8rem;
+  border-radius: 999px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12);
+  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+}
+#search-input:focus {
+  outline: none;
+  background: rgba(255,255,255,.09);
+  border-color: rgba(var(--primary-rgb),.55);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb),.16);
 }
 
 .search-voice-btn {
   position: absolute;
-  right: 6px;
+  right: 5px;
   top: 50%;
   transform: translateY(-50%);
   width: 28px;
@@ -630,15 +640,17 @@ button:focus-visible,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #f4e3c9;
-  border: 1px solid rgba(111,79,50,.82);
-  background: linear-gradient(160deg, rgba(96,62,38,.95), rgba(58,37,22,.96));
-  box-shadow: inset 0 1px 0 rgba(255,235,214,.2), inset 0 -2px 3px rgba(42,23,10,.5), 0 5px 10px rgba(0,0,0,.25);
+  color: var(--text);
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.08);
+  transition: border-color var(--transition), background var(--transition), color var(--transition);
 }
 
 @media (hover: hover) {
 .search-voice-btn:hover {
-  border-color: rgba(181,138,91,.72);
+  border-color: rgba(var(--primary-rgb),.45);
+  background: rgba(255,255,255,.14);
+  color: #fff8ec;
 }
 }
 
@@ -648,11 +660,23 @@ button:focus-visible,
   animation: voicePulse 1s ease-in-out infinite;
 }
 .filter-select {
-  padding: 7px 9px;
+  padding: 7px 12px;
   font-size: .76rem;
+  font-weight: 600;
   min-width: 96px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12);
+  color: var(--text);
   cursor: pointer;
   appearance: auto;
+  transition: border-color var(--transition), background var(--transition);
+}
+@media (hover: hover) {
+.filter-select:hover {
+  border-color: rgba(var(--primary-rgb),.4);
+  background: rgba(255,255,255,.1);
+}
 }
 .filter-select option { background: var(--surface2); }
 .hidden { display: none !important; }
@@ -803,15 +827,15 @@ button:focus-visible,
 /* ── Restaurant Card ─────────────────────────────────────── */
 .restaurant-card {
   background:
-    radial-gradient(130% 100% at 0% 0%, rgba(109,143,84,.12), transparent 54%),
-    linear-gradient(166deg, rgba(53,35,24,.98), rgba(28,18,13,.97));
-  border: 1px solid rgba(188,151,109,.2);
-  border-radius: var(--radius-lg);
+    radial-gradient(130% 100% at 0% 0%, rgba(var(--primary-rgb),.08), transparent 54%),
+    linear-gradient(166deg, rgba(28,32,41,.98), rgba(18,21,28,.98));
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 20px;
   overflow: hidden;
-  transition: all .25s ease;
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
   cursor: pointer;
   position: relative;
-  box-shadow: 0 10px 34px rgba(0,0,0,.42);
+  box-shadow: 0 10px 30px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.06);
 }
 .restaurant-card::before {
   content: '';
@@ -820,19 +844,19 @@ button:focus-visible,
   border-radius: inherit;
   pointer-events: none;
   background:
-    linear-gradient(120deg, rgba(130,177,102,.18), transparent 60%);
+    linear-gradient(120deg, rgba(var(--primary-rgb),.22), transparent 60%);
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
   -webkit-mask-composite: xor;
   padding: 1px;
-  opacity: .7;
+  opacity: .55;
 }
 @media (hover: hover) {
 .restaurant-card:hover {
-  transform: translateY(-4px) scale(1.01);
-  box-shadow: 0 16px 40px rgba(0,0,0,.58);
-  border-color: rgba(206,169,125,.38);
+  transform: translateY(-4px);
+  box-shadow: 0 16px 38px rgba(0,0,0,.52), 0 0 0 1px rgba(var(--primary-rgb),.14);
+  border-color: rgba(var(--primary-rgb),.38);
 }
 }
 @media (hover: hover) {
@@ -840,7 +864,7 @@ button:focus-visible,
 }
 
 .card-photo {
-  height: 246px;
+  height: 232px;
   position: relative;
   overflow: hidden;
 }
@@ -855,7 +879,7 @@ button:focus-visible,
   height: 100%;
   display: grid;
   place-items: center;
-  background: linear-gradient(145deg, rgba(54,36,24,.92), rgba(26,17,13,.95));
+  background: linear-gradient(145deg, rgba(36,41,52,.95), rgba(20,23,30,.98));
   color: rgba(237,246,255,.8);
   font-size: .78rem;
   font-weight: 700;
@@ -863,7 +887,7 @@ button:focus-visible,
   text-transform: uppercase;
 }
 @media (hover: hover) {
-.restaurant-card:hover .card-photo img { transform: scale(1.06); }
+.restaurant-card:hover .card-photo img { transform: scale(1.05); }
 }
 .card-photo-bg { display: none !important; }
 /* Unsplash placeholder images get a subtle desaturated treatment */
@@ -874,8 +898,8 @@ button:focus-visible,
 .card-img-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0,0,0,.75) 0%, rgba(0,0,0,.1) 50%, transparent 100%);
-  opacity: .85;
+  background: linear-gradient(to top, rgba(10,12,18,.82) 0%, rgba(10,12,18,.14) 52%, transparent 100%);
+  opacity: .88;
   transition: opacity .25s;
 }
 
@@ -883,11 +907,11 @@ button:focus-visible,
   position: absolute;
   top: 12px;
   left: 12px;
-  padding: 3px 10px;
-  border-radius: 20px;
+  padding: 4px 10px;
+  border-radius: 999px;
   font-size: .68rem;
-  font-weight: 600;
-  backdrop-filter: blur(8px);
+  font-weight: 700;
+  backdrop-filter: blur(10px);
   z-index: 2;
   letter-spacing: .04em;
   text-transform: uppercase;
@@ -912,8 +936,9 @@ button:focus-visible,
   font-size: .7rem;
   font-weight: 700;
   color: #fff;
-  background: rgba(0,0,0,.55);
-  border: 1px solid rgba(255,255,255,.24);
+  background: rgba(14,17,24,.62);
+  border: 1px solid rgba(255,255,255,.2);
+  backdrop-filter: blur(8px);
   z-index: 2;
 }
 /* Not a favorite yet: just a star to tap, so it doesn't read as a label. */
@@ -933,12 +958,13 @@ button:focus-visible,
   top: 12px;
   right: 12px;
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: 999px;
   font-size: .72rem;
   font-weight: 700;
-  background: rgba(0,0,0,.65);
+  background: rgba(14,17,24,.68);
+  border: 1px solid rgba(255,255,255,.14);
   color: var(--gold);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
   z-index: 2;
 }
 
@@ -946,13 +972,14 @@ button:focus-visible,
   position: absolute;
   bottom: 12px;
   right: 12px;
-  padding: 3px 8px;
-  border-radius: 20px;
+  padding: 4px 9px;
+  border-radius: 999px;
   font-size: .7rem;
   font-weight: 600;
-  background: rgba(0,0,0,.7);
+  background: rgba(14,17,24,.72);
+  border: 1px solid rgba(255,255,255,.14);
   color: #fff;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
   display: flex;
   align-items: center;
   gap: 3px;
@@ -1271,13 +1298,13 @@ button:focus-visible,
 }
 .modal-card {
   background:
-    radial-gradient(150% 110% at 100% 0%, rgba(109,143,84,.13), transparent 48%),
-    linear-gradient(160deg, rgba(53,35,24,.98), rgba(25,17,13,.98));
-  border: 1px solid rgba(194,157,115,.24);
-  border-radius: var(--radius-xl);
+    radial-gradient(150% 110% at 100% 0%, rgba(var(--primary-rgb),.08), transparent 48%),
+    linear-gradient(160deg, rgba(28,32,41,.98), rgba(18,21,28,.99));
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 22px;
   width: 100%;
   max-width: 580px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 24px 64px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.08);
   animation: modal-in .25s ease;
   max-height: 90vh;
   overflow-y: auto;
@@ -1295,15 +1322,15 @@ button:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px 12px;
+  padding: 18px 22px 12px;
   position: sticky;
   top: 0;
   /* Fully opaque: at 95% the scrolled content ghosted through the band
      (item names showing through the Cave Shop header, 2026-12-07). */
-  background: linear-gradient(180deg, rgb(71,48,31), rgb(51,34,24));
-  border-bottom: 1px solid rgba(194,157,115,.18);
+  background: rgb(26,30,38);
+  border-bottom: 1px solid rgba(255,255,255,.08);
   z-index: 1;
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  border-radius: 22px 22px 0 0;
 }
 .modal-header h2 { font-size: 1.2rem; font-weight: 700; }
 
@@ -2169,10 +2196,11 @@ body.celebrate-glow::before {
     left: 0;
     right: 0;
     z-index: 120;
-    background: rgba(13,13,26,.96);
-    backdrop-filter: blur(18px);
-    border-top: 1px solid var(--border);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: rgba(16,19,25,.92);
+    backdrop-filter: blur(20px) saturate(1.3);
+    border-top: 1px solid rgba(255,255,255,.1);
+    box-shadow: 0 -8px 28px rgba(0,0,0,.38);
+    padding: 4px 6px env(safe-area-inset-bottom, 0px);
   }
   .mobile-nav-btn {
     flex: 1;
@@ -2182,20 +2210,24 @@ body.celebrate-glow::before {
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    padding: 9px 4px 8px;
+    padding: 8px 4px 7px;
+    border-radius: 14px;
     color: var(--text-dim);
     font-size: .62rem;
     font-weight: 600;
     letter-spacing: .02em;
-    transition: color var(--transition), transform .12s ease;
+    transition: color var(--transition), background var(--transition), transform .12s ease;
   }
   .mobile-nav-btn svg { transition: transform .18s cubic-bezier(.34,1.56,.64,1); }
   .mobile-nav-btn:active { transform: scale(.9); }
-  .mobile-nav-btn.active { color: var(--primary); }
+  .mobile-nav-btn.active {
+    color: #fff8ec;
+    background: rgba(var(--primary-rgb),.14);
+  }
 @media (hover: hover) {
 .mobile-nav-btn:hover { color: var(--primary); }
 }
-  .mobile-nav-btn.active svg { transform: translateY(-1px) scale(1.08); }
+  .mobile-nav-btn.active svg { transform: translateY(-1px) scale(1.08); color: var(--primary); }
   .mobile-nav-btn span { line-height: 1; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* active dot indicator */
   .mobile-nav-btn.active::after {
@@ -2221,7 +2253,7 @@ body.celebrate-glow::before {
     padding: 0 0 7px;
     background: none;
     border: 0;
-    color: #c07f12;
+    color: #f0c98d;
     font-size: .68rem;
     font-weight: 800;
     letter-spacing: .03em;
@@ -2230,13 +2262,13 @@ body.celebrate-glow::before {
     position: relative;
     display: grid;
     place-items: center;
-    width: 62px;
-    height: 62px;
+    width: 60px;
+    height: 60px;
     border-radius: 50%;
-    color: #2a1a05;
-    background: linear-gradient(135deg, #ffd98a, #e8a93a);
-    border: 3px solid #fff3d6;
-    box-shadow: 0 8px 22px rgba(232, 169, 58, .55), 0 0 0 4px rgba(13,13,26,.96);
+    color: #1a120b;
+    background: linear-gradient(135deg, #f0c98d, #d9a05b);
+    border: 2px solid rgba(255,243,214,.85);
+    box-shadow: 0 8px 22px rgba(var(--primary-rgb),.45), 0 0 0 4px rgba(16,19,25,.92);
     transition: transform .15s cubic-bezier(.34,1.56,.64,1);
   }
   .mobile-nav-fab-label { line-height: 1; }
@@ -4870,8 +4902,9 @@ body.guest-open #upgrade-overlay { z-index:7100; }
 
   .icon-btn, .chat-toggle-btn { min-width: 44px; min-height: 44px; padding: 10px; }
   .btn-primary { padding: 10px 16px; font-size: .9rem; }
-  .modal-card { border-radius: 20px 20px 0 0 !important; margin: auto 0 0; max-height: 92vh; overflow-y: auto; }
-  .modal-overlay { align-items: flex-end; }
+  .modal-card { border-radius: 24px 24px 0 0 !important; margin: auto 0 0; max-height: 92vh; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .modal-card::before { content: ''; display: block; width: 38px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.22); margin: 8px auto 0; }
+  .modal-overlay { align-items: flex-end; padding: 0; }
   .more-menu { right: -8px; width: 240px; }
   .chat-toggle-btn span { display: none; }
   /* Larger tap targets for cards */
@@ -9434,46 +9467,13 @@ body.light-mode .aar-icon {
 }
 
 /* Forest realism boost across key surfaces */
-.app-header {
+.home-module {
+  border-color: rgba(199,162,119,.24);
   background:
-    radial-gradient(120% 120% at 0% 0%, rgba(112,149,84,.2), transparent 54%),
-    linear-gradient(180deg, rgba(74,48,31,.98), rgba(41,27,20,.96));
-}
-
-.filter-bar {
-  background:
-    radial-gradient(110% 110% at 100% 0%, rgba(116,153,86,.22), transparent 56%),
-    linear-gradient(180deg, rgba(66,43,29,.96), rgba(37,25,19,.97));
-}
-
-.home-module,
-.restaurant-card,
-.modal-card {
-  border-color: rgba(199,162,119,.32);
-}
-
-.home-module,
-.restaurant-card {
-  background:
-    linear-gradient(rgba(36,24,17,.68), rgba(36,24,17,.76)),
+    linear-gradient(rgba(30,22,16,.78), rgba(24,18,13,.84)),
     url('assets/textures/wood.jpg') center/cover no-repeat,
-    radial-gradient(130% 100% at 100% 0%, rgba(126,166,96,.16), transparent 52%),
-    linear-gradient(160deg, rgba(69,45,30,.96), rgba(34,22,16,.97));
-}
-
-.filter-bar,
-.app-header {
-  background-blend-mode: overlay, normal, normal;
-}
-
-.modal-card {
-  /* Solid dark scrim ABOVE the bark texture (no blend) — the old overlay
-     blend turned modals glaring orange and made text unreadable. */
-  background:
-    linear-gradient(rgba(24,16,11,.92), rgba(20,13,9,.94)),
-    url('assets/textures/bark2.jpg') center/cover no-repeat,
-    linear-gradient(160deg, rgba(58,39,26,.95), rgba(31,21,15,.98));
-  background-blend-mode: normal;
+    radial-gradient(130% 100% at 100% 0%, rgba(126,166,96,.12), transparent 52%),
+    linear-gradient(160deg, rgba(46,34,24,.96), rgba(26,20,16,.97));
 }
 
 /* ════════════════════════════════════════════════════════════

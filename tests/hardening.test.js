@@ -344,5 +344,8 @@ const { ROOT, check, finish } = require('./lib');
   // 33. Top bar polish: slim 38px brand icon and disabled idle header ::after ripple
   check(/\.brand-icon\s*\{[^}]*width:\s*38px/.test(styleCss) && /\.app-header\s+\.header-actions\s*>\s*button::after[\s\S]*?content:\s*none;\s*animation:\s*none;/.test(styleCss), 'style.css slims .brand-icon to 38px and disables idle header ::after ripple');
 
+  // 34. Filter bar, cards, modals, and mobile bottom nav frosted-glass polish
+  check(/\.filter-bar\s*\{[^}]*backdrop-filter:\s*blur\(16px\)/.test(styleCss) && /\.modal-card\s*\{[^}]*border-radius:\s*22px/.test(styleCss) && /\.mobile-bottom-nav\s*\{[^}]*backdrop-filter:\s*blur\(20px\)/.test(styleCss), 'style.css applies frosted-glass polish to filter bar, modals, and mobile bottom nav');
+
   finish('hardening');
 })();
