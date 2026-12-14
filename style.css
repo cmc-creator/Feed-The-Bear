@@ -10749,6 +10749,30 @@ body:has(.share-nudge, #save-diary-nudge, #rate-prompt, .photo-reveal) #toast-co
   .header-user-name { width: 72px; max-width: 72px; }
 
 }
+@media (min-width: 769px) {
+
+  .app-header { flex-wrap: nowrap; gap: 8px; padding: 0 10px; }
+  .header-nav { flex-wrap: nowrap; flex-shrink: 0; }
+  .nav-btn { padding: 4px 9px; font-size: .68rem; white-space: nowrap; }
+  .header-actions { flex-wrap: nowrap; gap: 5px; flex-shrink: 1; min-width: 0; }
+  .header-user-name { width: auto; max-width: 82px; }
+
+}
+@media (min-width: 769px) and (max-width: 1360px) {
+
+  .header-actions .cave-btn-label { display: none; }
+  .header-cave-btn { padding: 0 9px; min-width: 36px; justify-content: center; }
+  .header-invite-btn span { display: none; }
+  .header-invite-btn { padding: 0 9px; min-width: 36px; justify-content: center; }
+  .header-user-name { max-width: 64px; }
+
+}
+@media (min-width: 769px) and (max-width: 1180px) {
+
+  .brand-name { display: none; }
+  .header-user-name { display: none; }
+
+}
 
 /* Never Again list (2026-12-01) */
 .never-again-list { display: flex; flex-direction: column; gap: 10px; }
