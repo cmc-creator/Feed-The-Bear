@@ -70,5 +70,6 @@ h1 { font-size: 1.8rem; line-height: 1.2; margin: 20px 0 4px; }
 .vote-chip-btn { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--bg); color: var(--text); font: 700 .86rem system-ui, sans-serif; cursor: pointer; }
 .vote-chip-btn:hover { border-color: var(--accent); color: var(--accent); }
 .vote-share-status { margin-top: 6px; font-size: .82rem; color: var(--muted); }
+.vote-result-links { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
 
 

@@ -338,5 +338,8 @@ const { ROOT, check, finish } = require('./lib');
   // 31. media-drop.js extraction & registration
   check(fs.existsSync(path.join(ROOT, 'media-drop.js')) && appHtml.includes('src="media-drop.js"') && swSrc.includes('./media-drop.js') && minSrc.includes("'media-drop.js'"), 'media-drop.js is extracted and registered across app.html, sw.js, and build/minify.js');
 
+  // 32. Swipe Together Play Again / Pick different spots link
+  check(voteHtml.includes('id="vote-new-round"') && voteHtml.includes('href="app.html?action=swipe"') && voteJs.includes("vote-new-round"), 'vote.html and vote.js provide a Pick different spots in Bear link for Swipe Together rooms');
+
   finish('hardening');
 })();

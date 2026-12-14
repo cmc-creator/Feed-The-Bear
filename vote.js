@@ -245,6 +245,7 @@
       : (isSwipeRoom() ? 'Updates live every few seconds as friends swipe.' : 'This updates as friends vote.');
     $('vote-change').textContent = isSwipeRoom() ? 'Swipe again' : 'Change my vote';
     $('vote-change').classList.toggle('hidden', !!room.closed);
+    $('vote-new-round')?.classList.toggle('hidden', !isSwipeRoom());
     $('vote-form').classList.add('hidden');
     $('vote-swipe')?.classList.add('hidden');
     $('vote-results').classList.remove('hidden');
