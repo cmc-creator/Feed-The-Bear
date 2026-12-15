@@ -322,9 +322,12 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .furn-lamp { right: 6%; bottom: 28%; width: 14%; aspect-ratio: 1; z-index: 4; }
     .furn-fridge { right: 2%; bottom: 4%; width: 18%; aspect-ratio: 3 / 4; z-index: 2; }
     .furn-sink { left: 3%; bottom: 3%; width: 20%; aspect-ratio: 4 / 3; z-index: 2; }
-    .cave-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 10px; }
+    .cave-caption { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
     .cave-theme { color: var(--dim); font-size: .85rem; }
     .cave-points { color: var(--gold); font-weight: 800; font-size: .9rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+    .cave-3d-btn { padding: 5px 12px; border-radius: 999px; border: 1px solid #4d2c12; background: linear-gradient(180deg, #f3ce8a, #d89e4e); color: #2a180a; font: inherit; font-size: .78rem; font-weight: 800; cursor: pointer; }
+    .cave3d-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; z-index: 4; display: block; cursor: grab; }
+    .cave3d-canvas:active { cursor: grabbing; }
     .cave-vote { text-align: center; margin-top: 14px; }
     .cave-vote button { border: 1px solid #4d2c12; border-radius: 999px; padding: 10px 20px; background: linear-gradient(180deg, #f3ce8a, #d89e4e); color: #2a180a; font-weight: 800; font-size: .95rem; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
     .cave-vote-count { color: var(--dim); font-size: .82rem; margin-top: 6px; }
@@ -919,7 +922,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="handle">@${esc(handle)}</div>
     <div class="cave-scene">${sceneVideo}<div class="cave-decor" aria-hidden="true">${decorRow}${furnitureRow}</div></div>
     ${roomTabs}
-    <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span>${pointsRow}</div>
+    <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span><button type="button" id="cave-3d-btn" class="cave-3d-btn">View 3D</button>${pointsRow}</div>
     <p class="lead">Where ${esc(name)} eats and exactly what to order.</p>
   </header>
   ${followTop}
@@ -1009,7 +1012,24 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 })();
-</script>`,
+(function () {
+  var btn = document.getElementById('cave-3d-btn');
+  var scene = document.querySelector('.cave-scene');
+  if (!btn || !scene) return;
+  var cfg = ${JSON.stringify({ theme: cave.theme, decor: cave.decor, furniture: cave.furniture || [] })};
+  btn.addEventListener('click', function () {
+    var existing = scene.querySelector('.cave3d-canvas');
+    if (existing) { existing.remove(); btn.textContent = 'View 3D'; return; }
+    if (window.Cave3D && typeof window.Cave3D.mount === 'function') {
+      btn.textContent = 'Loading 3D…';
+      window.Cave3D.mount(scene, cfg).then(function (ok) {
+        btn.textContent = ok ? '2D View' : 'View 3D';
+      });
+    }
+  });
+})();
+</script>
+<script defer src="/cave3d.js"></script>`,
     });
   } catch (err) {
     console.error('[FTB] creator page error:', err.message);
