@@ -592,13 +592,65 @@
       });
     }
 
-    // 2. Load Meshy Grizzly Bear (full PBR textures)
+    const bearShaderUniforms = {
+      uBreath: { value: 0 },
+      uHeadYaw: { value: 0 },
+      uHeadPitch: { value: 0 },
+      uHeadRoll: { value: 0 },
+      uJawOpen: { value: 0 },
+      uTorsoSlump: { value: 0 },
+    };
+
+    // 2. Load Meshy Grizzly Bear (full PBR textures + organic vertex-shader animation)
     if (GLB_MANIFEST.bear) {
       loadGLB(GLB_MANIFEST.bear, (root) => {
         root.traverse((obj) => {
           if (obj.isMesh) {
             obj.castShadow = true;
             obj.receiveShadow = true;
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((mat) => {
+              if (!mat || mat._bearAlivePatched) return;
+              mat._bearAlivePatched = true;
+              mat.onBeforeCompile = (shader) => {
+                shader.uniforms.uBreath = bearShaderUniforms.uBreath;
+                shader.uniforms.uHeadYaw = bearShaderUniforms.uHeadYaw;
+                shader.uniforms.uHeadPitch = bearShaderUniforms.uHeadPitch;
+                shader.uniforms.uHeadRoll = bearShaderUniforms.uHeadRoll;
+                shader.uniforms.uJawOpen = bearShaderUniforms.uJawOpen;
+                shader.uniforms.uTorsoSlump = bearShaderUniforms.uTorsoSlump;
+                shader.vertexShader = `
+                  uniform float uBreath;
+                  uniform float uHeadYaw;
+                  uniform float uHeadPitch;
+                  uniform float uHeadRoll;
+                  uniform float uJawOpen;
+                  uniform float uTorsoSlump;
+                \n` + shader.vertexShader.replace(
+                  '#include <begin_vertex>',
+                  `#include <begin_vertex>
+                  float chestW = smoothstep(-0.45, 0.05, transformed.y) * (1.0 - smoothstep(0.2, 0.55, transformed.y));
+                  transformed.xz *= 1.0 + uBreath * 0.035 * chestW;
+                  float jawW = smoothstep(0.22, 0.34, transformed.y) * (1.0 - smoothstep(0.42, 0.54, transformed.y)) * smoothstep(0.16, 0.38, transformed.z);
+                  transformed.y -= uJawOpen * 0.14 * jawW;
+                  transformed.z += uJawOpen * 0.03 * jawW;
+                  float torsoW = smoothstep(-0.35, 0.35, transformed.y);
+                  transformed.y -= uTorsoSlump * 0.14 * torsoW;
+                  transformed.z += uTorsoSlump * 0.12 * torsoW;
+                  float neckW = smoothstep(0.12, 0.45, transformed.y);
+                  vec3 hp = transformed - vec3(0.0, 0.25, 0.05);
+                  float cy = cos(uHeadYaw * neckW), sy = sin(uHeadYaw * neckW);
+                  hp.xz = mat2(cy, -sy, sy, cy) * hp.xz;
+                  float cp = cos(uHeadPitch * neckW), sp = sin(uHeadPitch * neckW);
+                  hp.yz = mat2(cp, -sp, sp, cp) * hp.yz;
+                  float cr = cos(uHeadRoll * neckW), sr = sin(uHeadRoll * neckW);
+                  hp.xy = mat2(cr, -sr, sr, cr) * hp.xy;
+                  transformed = hp + vec3(0.0, 0.25, 0.05);
+                  `
+                );
+              };
+              mat.needsUpdate = true;
+            });
           }
         });
         fitModel(THREE, root, 1.65, { x: -0.08, y: 0, z: 0.25, rotY: 0.1 });
@@ -781,12 +833,12 @@
       smoothLookY += (targetLookY - smoothLookY) * Math.min(1, dt * 4.5);
 
       const breath = Math.sin(t * 1.85);
-      let bearOffsetY = breath * 0.012;
-      let bearRotX = smoothLookY * 0.07 + Math.sin(t * 0.9) * 0.025;
-      let bearRotY = 0.1 + smoothLookX * 0.24 + Math.sin(t * 0.55) * 0.07;
-      let bearRotZ = Math.sin(t * 0.72) * 0.032 - smoothLookX * 0.04;
-      let bearScaleX = 1 + breath * 0.012;
-      let bearScaleY = 1 + breath * 0.018;
+      let headPitch = smoothLookY * 0.14 + Math.sin(t * 0.9) * 0.04;
+      let headYaw = smoothLookX * 0.34 + Math.sin(t * 0.55) * 0.09;
+      let headRoll = Math.sin(t * 0.72) * 0.045 - smoothLookX * 0.06;
+      let jawOpen = 0;
+      let torsoSlump = 0;
+      let bodyHopY = 0;
 
       if (feedAnim || petBounceStart > 0) {
         bearMood = null;
@@ -811,24 +863,21 @@
           const p = me / bearMood.dur;
           const env = Math.sin(p * Math.PI);
           if (bearMood.kind === 'yawn') {
-            bearRotX -= env * 0.22;
-            bearScaleY *= 1 + env * 0.065;
-            bearScaleX *= 1 - env * 0.025;
-            if (p > 0.72) bearRotZ += Math.sin((p - 0.72) * 35) * 0.06;
+            headPitch -= env * 0.32;
+            jawOpen = env * 0.95;
+            if (p > 0.72) headRoll += Math.sin((p - 0.72) * 35) * 0.09;
           } else if (bearMood.kind === 'nap') {
-            bearOffsetY -= env * 0.13;
-            bearRotX += env * 0.24;
-            bearRotZ += env * 0.08;
-            bearScaleY *= 1 - env * 0.035 + Math.sin(t * 1.1) * 0.015;
+            torsoSlump = env * 0.85;
+            headPitch += env * 0.38;
+            headRoll += env * 0.14;
           } else if (bearMood.kind === 'roar') {
-            bearOffsetY += env * 0.11;
-            bearRotX -= env * 0.25;
-            bearScaleY *= 1 + env * 0.07;
-            bearRotZ += Math.sin(p * Math.PI * 10) * 0.07 * env;
-            bearRotY += Math.sin(p * Math.PI * 8) * 0.09 * env;
+            headPitch -= env * 0.36;
+            jawOpen = env * 1.1;
+            headRoll += Math.sin(p * Math.PI * 10) * 0.1 * env;
+            headYaw += Math.sin(p * Math.PI * 8) * 0.12 * env;
           } else if (bearMood.kind === 'sniff') {
-            bearRotX += env * 0.14;
-            bearRotY += Math.sin(p * Math.PI * 6) * 0.12 * env;
+            headPitch += env * 0.22;
+            headYaw += Math.sin(p * Math.PI * 6) * 0.18 * env;
           }
         }
       }
@@ -837,9 +886,9 @@
         const pe = (now - petBounceStart) * 0.001;
         if (pe < 0.75) {
           const p = pe / 0.75;
-          bearOffsetY += Math.abs(Math.sin(p * Math.PI * 2)) * 0.09;
-          bearRotZ += Math.sin(p * Math.PI * 4) * 0.09;
-          bearScaleY *= 1 + Math.sin(p * Math.PI * 2) * 0.04;
+          headRoll += Math.sin(p * Math.PI * 4) * 0.16;
+          headYaw += Math.sin(p * Math.PI * 4) * 0.14;
+          jawOpen = Math.sin(p * Math.PI) * 0.45;
         } else {
           petBounceStart = -1;
         }
@@ -854,7 +903,8 @@
           feedAnim.mesh.position.y += Math.sin(p * Math.PI) * 0.65;
           feedAnim.mesh.rotation.y = p * 5.2;
           feedAnim.mesh.rotation.x = p * 0.5;
-          bearRotX -= 0.06 * p;
+          headPitch -= 0.12 * p;
+          jawOpen = 0.75 * p;
         } else if (elapsed < 1.28) {
           const chompP = (elapsed - 0.62) / 0.66;
           if (!feedAnim.chomped) {
@@ -864,13 +914,13 @@
           const bite = Math.max(0, 1 - chompP);
           feedAnim.mesh.position.copy(feedAnim.endPos);
           feedAnim.mesh.scale.setScalar(bite * (0.85 + 0.15 * Math.sin(chompP * 24)));
-          bearRotX = Math.sin(chompP * Math.PI * 6) * 0.14;
-          bearScaleY *= 1 + Math.sin(chompP * Math.PI * 6) * 0.04;
+          headPitch = Math.sin(chompP * Math.PI * 6) * 0.22;
+          jawOpen = Math.max(0, Math.sin(chompP * Math.PI * 6)) * 0.95;
         } else if (elapsed < 1.85) {
           if (feedAnim.mesh.parent) scene.remove(feedAnim.mesh);
           const hopP = (elapsed - 1.28) / 0.57;
-          bearOffsetY += Math.abs(Math.sin(hopP * Math.PI * 2)) * 0.11;
-          bearScaleY *= 1 + Math.sin(hopP * Math.PI) * 0.045;
+          bodyHopY = Math.abs(Math.sin(hopP * Math.PI * 2)) * 0.07;
+          headRoll += Math.sin(hopP * Math.PI * 4) * 0.1;
         } else {
           if (feedAnim.mesh.parent) scene.remove(feedAnim.mesh);
           feedAnim = null;
@@ -892,10 +942,17 @@
         c.mesh.scale.setScalar(1 - c.life / c.maxLife);
       }
 
+      bearShaderUniforms.uBreath.value = breath;
+      bearShaderUniforms.uHeadYaw.value = headYaw;
+      bearShaderUniforms.uHeadPitch.value = headPitch;
+      bearShaderUniforms.uHeadRoll.value = headRoll;
+      bearShaderUniforms.uJawOpen.value = jawOpen;
+      bearShaderUniforms.uTorsoSlump.value = torsoSlump;
+
       if (bearModel) {
-        bearModel.position.y = bearBaseY + bearOffsetY;
-        bearModel.rotation.set(bearRotX, bearRotY, bearRotZ);
-        bearModel.scale.set(bearBaseScale * bearScaleX, bearBaseScale * bearScaleY, bearBaseScale * bearScaleX);
+        bearModel.position.y = bearBaseY + bodyHopY;
+        bearModel.rotation.set(0, 0.1, 0);
+        bearModel.scale.setScalar(bearBaseScale);
       }
       controls.update();
       renderer.render(scene, camera);
