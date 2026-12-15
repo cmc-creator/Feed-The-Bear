@@ -10718,9 +10718,16 @@ body:has(.share-nudge, #save-diary-nudge, #rate-prompt, .photo-reveal) #toast-co
 @media (max-width: 768px) {
 
   .header-actions { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
-  .filter-bar { flex-wrap: wrap; overflow-x: visible; row-gap: 6px; }
+  .filter-bar { flex-wrap: wrap; overflow-x: visible; row-gap: 3px; }
   .filter-bar .search-wrap { flex: 1 1 100%; min-width: 0; }
-  .filter-bar .filter-select { flex: 1 1 0; min-width: 0; width: auto; }
+  /* Filter chips get two per row at phone width (ftb-v274): at four
+     across, each chip was about 94px and the native select clipped
+     labels mid word ("All Cuisir", "Any Pric..."). Two per row gives
+     every chip about half the bar, so even the longest sort label
+     ("Highest Rated (Google)") renders in full at 360px. The tighter
+     chip padding and row gap keep the taller bar from pushing Bear
+     Swipe off the first screen at 390px. */
+  .filter-bar .filter-select { flex: 1 1 42%; min-width: 0; width: auto; font-size: .72rem; padding: 4px 6px; }
   .filter-bar .quick-chips { flex: 1 1 100%; flex-wrap: wrap; }
   .main-content { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   .app-footer { padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px)); }
