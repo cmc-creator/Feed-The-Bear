@@ -8,7 +8,7 @@
    if WebGL is unavailable, with zero console/page errors.
    ════════════════════════════════════════════════════════════ */
 (function () {
-  const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0';
+  const THREE_CDN = 'https://esm.sh/three@0.170.0';
   // Register Meshy .glb files here as they are added to /assets/3d/
   // so missing models never trigger 404 network errors.
   const GLB_MANIFEST = {
@@ -37,7 +37,7 @@
     _loadingPromise = (async () => {
       try {
         const [three, orbit, gltf] = await Promise.all([
-          import(`${THREE_CDN}/build/three.module.js`),
+          import(`${THREE_CDN}`),
           import(`${THREE_CDN}/examples/jsm/controls/OrbitControls.js`),
           import(`${THREE_CDN}/examples/jsm/loaders/GLTFLoader.js`),
         ]);
@@ -45,7 +45,9 @@
         _orbitMod = orbit;
         _gltfMod = gltf;
         return true;
-      } catch (_) {
+      } catch (err) {
+        console.warn('[Cave3D] Three.js load failed:', err?.message || err);
+        _loadingPromise = null;
         return false;
       }
     })();
