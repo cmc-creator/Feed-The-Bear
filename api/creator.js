@@ -325,7 +325,11 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .cave-caption { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
     .cave-theme { color: var(--dim); font-size: .85rem; }
     .cave-points { color: var(--gold); font-weight: 800; font-size: .9rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
-    .cave-3d-btn { padding: 5px 12px; border-radius: 999px; border: 1px solid #4d2c12; background: linear-gradient(180deg, #f3ce8a, #d89e4e); color: #2a180a; font: inherit; font-size: .78rem; font-weight: 800; cursor: pointer; }
+    .cave-3d-btn { padding: 7px 14px; border-radius: 999px; border: 1.5px solid #4d2c12; background: linear-gradient(180deg, #ffe4a3 0%, #efb34a 52%, #c98526 100%); color: #241306; font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 #4d2c12, 0 5px 14px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.65); transition: transform .12s ease, box-shadow .12s ease, filter .12s ease; }
+    .cave-3d-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .cave-3d-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #4d2c12, 0 2px 6px rgba(0,0,0,.4); }
+    #cave-feed-btn { background: linear-gradient(180deg, #529c4a 0%, #326e2d 54%, #204a1c 100%); color: #fff8ea; border-color: #153312; box-shadow: 0 3px 0 #153312, 0 5px 14px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35); }
+    #cave-feed-btn:active { box-shadow: 0 1px 0 #153312, 0 2px 6px rgba(0,0,0,.4); }
     .cave3d-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; z-index: 4; display: block; cursor: grab; }
     .cave3d-canvas:active { cursor: grabbing; }
     .cave-vote { text-align: center; margin-top: 14px; }
