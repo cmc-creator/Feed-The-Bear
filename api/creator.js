@@ -320,7 +320,7 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .cave-theme { color: var(--dim); font-size: .85rem; }
     .cave-points { color: var(--gold); font-weight: 800; font-size: .9rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
     .cave-vote { text-align: center; margin-top: 14px; }
-    .cave-vote button { border: 0; border-radius: 999px; padding: 10px 18px; background: var(--accent); color: #1b130b; font-weight: 800; font-size: .95rem; cursor: pointer; }
+    .cave-vote button { border: 1px solid #4d2c12; border-radius: 999px; padding: 10px 20px; background: linear-gradient(180deg, #f3ce8a, #d89e4e); color: #2a180a; font-weight: 800; font-size: .95rem; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
     .cave-vote-count { color: var(--dim); font-size: .82rem; margin-top: 6px; }
     .cave-gift { text-align: center; margin-top: 14px; }
     .cave-gift h2 { font-size: 1rem; margin: 0 0 4px; }
@@ -330,10 +330,9 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .cave-gift-chip img { width: 28px; height: 28px; object-fit: cover; border-radius: 8px; }
     .cave-gift-chip:disabled { opacity: .55; cursor: default; }
     .cave-gift-note { color: var(--dim); font-size: .82rem; margin-top: 8px; }
-    .cave-picks-filters { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 12px; padding-bottom: 2px; scrollbar-width: none; }
-    .cave-picks-filters::-webkit-scrollbar { display: none; }
-    .cave-filter-pill { flex-shrink: 0; border: 1px solid rgba(243,206,138,.28); background: rgba(28,18,11,.72); color: var(--dim); border-radius: 999px; padding: 6px 12px; font-size: .8rem; font-weight: 700; cursor: pointer; }
-    .cave-filter-pill.on { background: linear-gradient(180deg, #ffedb5, #f5b942); color: #2a180a; border-color: transparent; font-weight: 800; }
+    .cave-picks-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; grid-column: 1 / -1; }
+    .cave-filter-pill { flex-shrink: 0; border: 1px solid rgba(243,206,138,.28); background: rgba(28,18,11,.78); color: var(--dim); border-radius: 999px; padding: 6px 12px; font-size: .8rem; font-weight: 700; cursor: pointer; }
+    .cave-filter-pill.on { background: linear-gradient(180deg, #f3ce8a, #d89e4e); color: #2a180a; border-color: #4d2c12; font-weight: 800; }
     .makes { margin-top: 26px; }
     .makes h2 { font-size: 1.25rem; margin: 0 0 2px; }
     .makes-sub { color: var(--dim); font-size: .88rem; margin: 0 0 12px; }
@@ -343,7 +342,7 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .want-add, .pick-save { display: inline-block; margin-top: 8px; padding: 7px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .84rem; text-decoration: none; }
     .spot-claim { display: inline-block; margin-top: 8px; font-size: .78rem; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
     .want-add + .spot-claim, .pick-save + .spot-claim { margin-left: 10px; }
-    .owner-add-row { margin: 2px 0 12px; }
+    .owner-add-row { margin: 2px 0 12px; grid-column: 1 / -1; }
     .owner-add-btn { display: inline-block; padding: 7px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; font-size: .84rem; text-decoration: none; }
     .owner-add-btn:active { transform: translateY(1px); }
     .owner-edit-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -356,7 +355,7 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .make-link { font-size: .84rem; font-weight: 700; color: var(--gold); }
     .spots { display: grid; gap: 10px; }
     .spot { display: flex; gap: 12px; align-items: center; background: linear-gradient(160deg, rgba(46,30,20,.90), rgba(22,14,9,.95)), url('/assets/textures/wood.jpg') center/cover; border: 1px solid rgba(243,206,138,.26); border-radius: 14px; padding: 12px; box-shadow: 0 6px 16px rgba(0,0,0,.32); }
-    .ph { width: 56px; height: 56px; flex-shrink: 0; border-radius: 10px; background: rgba(243,206,138,.10); border: 1px solid rgba(243,206,138,.22); color: var(--gold); display: grid; place-items: center; overflow: hidden; }
+    .ph { width: 64px; height: 64px; flex-shrink: 0; border-radius: 10px; background: rgba(243,206,138,.10); border: 1px solid rgba(243,206,138,.28); color: var(--gold); display: grid; place-items: center; overflow: hidden; }
     .ph img { width: 100%; height: 100%; object-fit: cover; }
     .body { min-width: 0; flex: 1; }
     .name { font-weight: 800; overflow-wrap: anywhere; }
@@ -366,8 +365,8 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .get b { color: var(--gold); }
     .skip { font-size: .8rem; color: var(--dim); }
     .empty { background: linear-gradient(160deg, rgba(46,30,20,.90), rgba(22,14,9,.95)), url('/assets/textures/wood.jpg') center/cover; border: 1px solid rgba(243,206,138,.26); border-radius: 14px; padding: 16px; text-align: center; color: var(--dim); }
-    .cta { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--bg) 30%); }
-    .cta a { display: block; max-width: 520px; margin: 0 auto; padding: 16px; border-radius: 16px; background: var(--accent); color: #1b130b; font-weight: 800; font-size: 1.05rem; text-align: center; text-decoration: none; }
+    .cta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 14px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgba(12, 8, 5, .96) 36%); }
+    .cta a { display: block; max-width: 520px; margin: 0 auto; padding: 14px 16px; border-radius: 14px; background: linear-gradient(180deg, #f3ce8a, #d89e4e); color: #2a180a; border: 1px solid #4d2c12; font-weight: 800; font-size: 1rem; text-align: center; text-decoration: none; box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,244,214,.45); }
     .cta small { display: block; text-align: center; color: var(--dim); font-size: .78rem; margin-top: 6px; }
     .home { display: block; text-align: center; margin-top: 24px; color: var(--gold); }
     .cave-home-row { text-align: left; padding-top: calc(14px + env(safe-area-inset-top, 0px)); margin-bottom: 14px; }
@@ -389,23 +388,17 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .cave-share-btn:active { transform: translateY(1px); }
     .cave-share-note { text-align: center; color: var(--dim); font-size: .82rem; margin-top: 8px; }
     .cave-share-note:empty { margin-top: 0; }
-    /* Follow, at the top: the same follow the bottom bar offers,
-       repeated right under the header where a visitor lands, before
-       a single spot - the bottom of a long cave is too late to ask.
-       The doors' gold, with a glow that breathes so the eye finds it
-       first; reduced motion keeps the glow and drops the breathing,
-       so it stays the loudest thing on the page either way. */
-    .follow-top { margin: 0 0 20px; }
-    .follow-top-btn { display: block; padding: 16px; border-radius: 16px; text-align: center; text-decoration: none;
-      font-weight: 800; font-size: 1.1rem; color: #3a2405;
-      background: linear-gradient(180deg, #ffedb5 0%, #ffd98a 38%, #f5b942 72%, #dd9425 100%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -2px 5px rgba(120,60,0,.35), 0 8px 20px rgba(0,0,0,.4), 0 0 26px rgba(245,185,66,.55);
-      animation: follow-glow 2.2s ease-in-out infinite alternate; }
+    .follow-top { margin: 0 0 18px; }
+    .follow-top-btn { display: block; padding: 14px 16px; border-radius: 14px; text-align: center; text-decoration: none;
+      font-weight: 800; font-size: 1.04rem; color: #2a180a; border: 1px solid #4d2c12;
+      background: linear-gradient(180deg, #f3ce8a 0%, #d89e4e 100%);
+      box-shadow: inset 0 1px 0 rgba(255,244,214,.55), 0 8px 20px rgba(0,0,0,.4); }
     .follow-top-btn:active { transform: translateY(1px); }
-    @keyframes follow-glow {
-      from { box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -2px 5px rgba(120,60,0,.35), 0 8px 20px rgba(0,0,0,.4), 0 0 16px rgba(245,185,66,.38); }
-      to { box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -2px 5px rgba(120,60,0,.35), 0 8px 20px rgba(0,0,0,.4), 0 0 40px rgba(245,185,66,.9); } }
-    @media (prefers-reduced-motion: reduce) { .follow-top-btn { animation: none; } }
+    @media (min-width: 860px) {
+      main { max-width: 960px; }
+      header, .follow-top, .cave-jump, .cave-share, .cave-vote, .cave-gift { max-width: 580px; margin-left: auto; margin-right: auto; }
+      .spots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    }
   </style>
 </head>
 <body data-cave-theme="${esc(theme)}">
@@ -496,9 +489,8 @@ module.exports = async function handler (req, res) {
     // still show the placed pieces.
     const is3dScene = CAVE_3D_SCENES.has(cave.theme);
     const cutoutSrc = f => '/assets/caves/cutouts/' + String(f || '').replace(/\.jpg$/i, '.png');
-    const itemCls = is3dScene ? 'cave-cutout-item' : 'cave-decor-item';
-    const decorRow = cave.decor.map(id => `<img class="${itemCls} decor-${id}" src="${cutoutSrc(CAVE_DECOR_PHOTOS[id])}" alt="${esc(CAVE_DECOR_LABELS[id])}" onerror="this.remove()" />`).join('');
-    const furnitureRow = (cave.furniture || []).map(id => `<img class="${itemCls} furn-${id}" src="${cutoutSrc(CAVE_FURNITURE_PHOTOS[id])}" alt="${esc(CAVE_FURNITURE_LABELS[id])}" onerror="this.remove()" />`).join('');
+    const decorRow = is3dScene ? '' : cave.decor.map(id => `<img class="cave-decor-item decor-${id}" src="${cutoutSrc(CAVE_DECOR_PHOTOS[id])}" alt="${esc(CAVE_DECOR_LABELS[id])}" onerror="this.remove()" />`).join('');
+    const furnitureRow = is3dScene ? '' : (cave.furniture || []).map(id => `<img class="cave-decor-item furn-${id}" src="${cutoutSrc(CAVE_FURNITURE_PHOTOS[id])}" alt="${esc(CAVE_FURNITURE_LABELS[id])}" onerror="this.remove()" />`).join('');
     // Christmas only: the hero scene comes alive as a muted looping
     // video laid over the still scene photo. The still stays in place
     // underneath (the theme's background-image) and doubles as the
@@ -699,8 +691,29 @@ document.addEventListener('DOMContentLoaded', function () {
     const ownerEditHref = (action, list, n, a) => `/app.html?action=${action}&list=${list}&name=${encodeURIComponent(n)}${a ? `&addr=${encodeURIComponent(a)}` : ''}`;
     const ownerEditRow = (list, n, a) => `<div class="owner-edit-row" style="display:none"><a class="owner-edit-btn" href="${esc(ownerEditHref('edit', list, n, a))}">Edit</a><a class="owner-edit-btn" href="${esc(ownerEditHref('move', list, n, a))}">${list === 'been' ? 'Move to Want to Try' : 'Move to Been There'}</a><a class="owner-edit-btn owner-edit-danger" href="${esc(ownerEditHref('remove', list, n, a))}">Remove</a></div>`;
 
-    const spotSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>';
     const panSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true"><circle cx="10" cy="12" r="7"/><path d="m15 17 5 5"/></svg>';
+    const foodPhotoFor = (c, n) => {
+      const s = `${c || ''} ${n || ''}`.toLowerCase();
+      if (/taco|mexican|burrito|enchilada|quesadilla|tex/.test(s)) return '/assets/food/tacos.jpg';
+      if (/pizza|pizzeria|pie/.test(s)) return '/assets/food/pizza.jpg';
+      if (/sushi|japanese|omakase|poke/.test(s)) return '/assets/food/sushi.jpg';
+      if (/ramen|noodle|udon|pho|vietnamese/.test(s)) return '/assets/food/ramen.jpg';
+      if (/steak|chophouse|grill|texas roadhouse|longhorn/.test(s)) return '/assets/food/steak.jpg';
+      if (/mediterranean|greek|shawarma|kebab|falafel|gyro/.test(s)) return '/assets/food/shawarma.jpg';
+      if (/italian|pasta|lasagna|gnocchi/.test(s)) return '/assets/food/italian_pasta.jpg';
+      if (/thai|pad thai/.test(s)) return '/assets/food/pad_thai.jpg';
+      if (/indian|curry|tikka|biryani|dosa/.test(s)) return '/assets/food/tikka_masala.jpg';
+      if (/korean|bbq|bibimbap/.test(s)) return '/assets/food/korean_bbq.jpg';
+      if (/chinese|dumpling|chow/.test(s)) return '/assets/food/dumplings.jpg';
+      if (/seafood|fish|salmon|shrimp|crab|lobster/.test(s)) return '/assets/food/seafood.jpg';
+      if (/breakfast|brunch|pancake|waffle|egg|benedict/.test(s)) return '/assets/food/eggs_benedict.jpg';
+      if (/chicken|wing|raising|chick-fil/.test(s)) return '/assets/food/fried_chicken.jpg';
+      if (/sub|sandwich|deli|subway|portillo|hot dog/.test(s)) return '/assets/food/hotdog.jpg';
+      if (/ice cream|gelato|donut|bakery|dessert|cookie|cake/.test(s)) return '/assets/food/gelato.jpg';
+      if (/salad|vegan|green/.test(s)) return '/assets/food/caesar_salad.jpg';
+      if (/picnic/.test(s)) return '/assets/food/fried_chicken.jpg';
+      return '/assets/food/burger.jpg';
+    };
     const cuisines = [...new Set(picks.map(p => p.c).filter(Boolean))].slice(0, 12);
     const filterPills = cuisines.length >= 2
       ? `<div class="cave-picks-filters" id="cave-picks-filters"><button type="button" class="cave-filter-pill on" data-cuisine="">All (${picks.length})</button>${cuisines.map(c => `<button type="button" class="cave-filter-pill" data-cuisine="${esc(c)}">${esc(c)}</button>`).join('')}</div>`
@@ -708,7 +721,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const pickSaveHref = (n, a) => `/app.html?share-target=1&title=${encodeURIComponent(n)}${a ? `&addr=${encodeURIComponent(a)}` : ''}&src=${encodeURIComponent(handle)}${ref2}`;
     const spots = picks.length
       ? filterPills + picks.map(p => `<div class="spot" data-cuisine="${esc(p.c || '')}">
-          <div class="ph">${p.p ? `<img src="${esc(p.p)}" alt="" loading="lazy" />` : spotSvg}</div>
+          <div class="ph"><img src="${esc(p.p || foodPhotoFor(p.c, p.n))}" alt="" loading="lazy" /></div>
           <div class="body">
             <div class="name">${esc(p.n)}</div>
             <div class="meta">${esc([p.c, p.a].filter(Boolean).join(' · '))}${p.r ? ` <span class="stars">${'★'.repeat(p.r)}</span>` : ''}</div>
@@ -750,7 +763,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <p class="wants-sub">Places ${esc(name)} wants to try - they have not been to these yet. Tap one to put it on your own Want to Try list.</p>
     ${ownerAdd.want}
     <div class="spots">${wants.map(w => `<div class="spot">
-          <div class="ph">${w.p ? `<img src="${esc(w.p)}" alt="" loading="lazy" />` : spotSvg}</div>
+          <div class="ph"><img src="${esc(w.p || foodPhotoFor(w.c, w.n))}" alt="" loading="lazy" /></div>
           <div class="body">
             <div class="name">${esc(w.n)}</div>
             <div class="meta">${esc([w.c, w.a].filter(Boolean).join(' · '))}</div>

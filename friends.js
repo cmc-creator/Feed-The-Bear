@@ -2954,7 +2954,7 @@ function _caveCutoutSrc (photo) {
 }
 
 function _caveDecorOverlayHtml (cave) {
-  if (!cave) return '';
+  if (!cave || caveHas3dScene(cave.theme)) return '';
   const dec = (cave.decor || []).map(id => { const d = caveDecorInfo(id); return d ? `<img class="cave-preview-decor-img decor-${escHtml(id)}" src="${_caveCutoutSrc(d.photo)}" alt="${escHtml(d.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
   const furn = (cave.furniture || []).map(id => { const f = caveFurnitureInfo(id); return f ? `<img class="cave-preview-decor-img furn-${escHtml(id)}" src="${_caveCutoutSrc(f.photo)}" alt="${escHtml(f.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
   return dec + furn;
