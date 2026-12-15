@@ -267,9 +267,17 @@ a.nav-btn { text-decoration: none; }
 }
 
 #chat-toggle-btn .nav-badge-text,
-#chat-toggle-btn span:last-child,
-#more-menu-btn .play-hub-label {
+#chat-toggle-btn span:last-child {
   display: none;
+}
+
+#more-menu-btn {
+  width: auto;
+  padding: 0 12px;
+  gap: 5px;
+  font-size: .78rem;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 #chat-toggle-btn {
