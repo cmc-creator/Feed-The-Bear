@@ -349,5 +349,9 @@ const { ROOT, check, finish } = require('./lib');
   const dcBlock = appHtml.slice(appHtml.indexOf('id="dailychallenge-overlay"'), appHtml.indexOf('id="dish-board-overlay"'));
   check(dcBlock.includes('dc-challenge-eyebrow') && !dcBlock.includes('🔥') && !dcBlock.includes('✅'), 'Daily Challenge modal uses clean SVGs without emojis');
 
+  // 35. Cave Shop live preview stage, category tabs, wooden shelf, and progress bars
+  check(appHtml.includes('id="cave-shop-preview-stage"') && appHtml.includes('id="cave-shop-tabs"') && appHtml.includes('id="my-cave-shelf"'), 'app.html includes Cave Shop live preview stage, category tabs, and Home wooden shelf');
+  check(friendsSrc.includes('function renderCaveShopPreview') && friendsSrc.includes('function _renderCaveWoodShelf') && friendsSrc.includes('cave-shop-progress-bar'), 'friends.js renders Cave Shop live preview, wooden shelf, and points progress bars');
+
   finish('hardening');
 })();

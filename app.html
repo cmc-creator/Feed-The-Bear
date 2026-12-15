@@ -190,14 +190,34 @@
         </span>
         <span class="cave-shop-merch-cta">Shop Merch</span>
       </a>
-      <div class="cave-shop-section"><h3>New caves</h3><div class="cave-shop-grid" id="cave-shop-themes"></div></div>
-      <div class="cave-shop-section"><h3>Rooms</h3><div class="cave-shop-grid" id="cave-shop-rooms"></div></div>
-      <div class="cave-shop-section"><h3>Luxury Rooms</h3><div class="cave-shop-grid" id="cave-shop-luxury-rooms"></div></div>
-      <div class="cave-shop-section"><h3>Decorations</h3><div class="cave-shop-grid" id="cave-shop-decor"></div></div>
-      <div class="cave-shop-section"><h3>Luxury Decorations</h3><div class="cave-shop-grid" id="cave-shop-luxury-decor"></div></div>
-      <div class="cave-shop-section"><h3>Furniture</h3><div class="cave-shop-grid" id="cave-shop-furniture"></div></div>
-      <div class="cave-shop-section"><h3>Pantry</h3><div class="cave-shop-grid" id="cave-shop-pantry"></div></div>
-      <div class="cave-shop-section"><h3>Mystery Box</h3><div class="cave-shop-grid" id="cave-shop-mystery"></div></div>
+      <div id="cave-shop-preview-stage" class="cave-shop-preview-stage">
+        <div class="cave-shop-preview-frame">
+          <img id="cave-shop-preview-img" src="/assets/caves/scene-cozy-3d.jpg" alt="Cave preview" />
+          <div class="cave-shop-preview-overlay">
+            <span id="cave-shop-preview-badge" class="cave-shop-preview-badge">Your Cave</span>
+            <strong id="cave-shop-preview-title">Cozy Cave</strong>
+            <button id="cave-shop-preview-reset" type="button" class="cave-shop-preview-reset hidden">Reset</button>
+          </div>
+        </div>
+        <div id="cave-shop-preview-shelf" class="cave-wood-shelf hidden" aria-label="Equipped decor and furniture"></div>
+      </div>
+      <div id="cave-shop-tabs" class="cave-shop-tabs" role="tablist" aria-label="Cave Shop categories">
+        <button type="button" class="cave-shop-tab active" data-shop-tab="all" role="tab" aria-selected="true">All</button>
+        <button type="button" class="cave-shop-tab" data-shop-tab="themes" role="tab" aria-selected="false">Caves</button>
+        <button type="button" class="cave-shop-tab" data-shop-tab="rooms" role="tab" aria-selected="false">Rooms</button>
+        <button type="button" class="cave-shop-tab" data-shop-tab="decor" role="tab" aria-selected="false">Decor</button>
+        <button type="button" class="cave-shop-tab" data-shop-tab="furniture" role="tab" aria-selected="false">Furniture</button>
+        <button type="button" class="cave-shop-tab" data-shop-tab="pantry" role="tab" aria-selected="false">Pantry</button>
+        <button type="button" class="cave-shop-tab" data-shop-tab="mystery" role="tab" aria-selected="false">Mystery</button>
+      </div>
+      <div class="cave-shop-section" data-shop-cat="themes"><h3>New caves</h3><div class="cave-shop-grid" id="cave-shop-themes"></div></div>
+      <div class="cave-shop-section" data-shop-cat="rooms"><h3>Rooms</h3><div class="cave-shop-grid" id="cave-shop-rooms"></div></div>
+      <div class="cave-shop-section" data-shop-cat="rooms"><h3>Luxury Rooms</h3><div class="cave-shop-grid" id="cave-shop-luxury-rooms"></div></div>
+      <div class="cave-shop-section" data-shop-cat="decor"><h3>Decorations</h3><div class="cave-shop-grid" id="cave-shop-decor"></div></div>
+      <div class="cave-shop-section" data-shop-cat="decor"><h3>Luxury Decorations</h3><div class="cave-shop-grid" id="cave-shop-luxury-decor"></div></div>
+      <div class="cave-shop-section" data-shop-cat="furniture"><h3>Furniture</h3><div class="cave-shop-grid" id="cave-shop-furniture"></div></div>
+      <div class="cave-shop-section" data-shop-cat="pantry"><h3>Pantry</h3><div class="cave-shop-grid" id="cave-shop-pantry"></div></div>
+      <div class="cave-shop-section" data-shop-cat="mystery"><h3>Mystery Box</h3><div class="cave-shop-grid" id="cave-shop-mystery"></div></div>
     </div>
   </div>
 
@@ -1203,6 +1223,7 @@
           <img id="my-cave-home-img" src="/assets/caves/scene-cozy-3d.jpg" alt="My cave" loading="lazy" />
           <span class="my-cave-home-body"><b id="my-cave-home-title">My Bear Cave</b><span id="my-cave-home-meta"></span><span id="my-cave-home-badges" class="cave-badges hidden"></span></span>
         </button>
+        <div id="my-cave-shelf" class="cave-wood-shelf hidden" aria-label="Equipped cave decor and furniture"></div>
         <div class="my-cave-shop-row">
           <button id="my-cave-shop-btn" type="button" class="btn-primary" onclick="openCaveShop()">Cave Shop</button>
           <a id="my-cave-merch-btn" class="btn-secondary" href="https://feedthebear.printful.me/" target="_blank" rel="noopener noreferrer">Merch Store</a>

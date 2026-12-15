@@ -2941,6 +2941,20 @@ function renderCaveSetup () {
 // far the next unlock is — the thing you're earning points for, on the
 // screen you see every day. Tapping it opens the Cave Shop. Rendered
 // from renderCaveSetup too, so the balance never goes stale.
+function _renderCaveWoodShelf (elId, cave) {
+  const el = document.getElementById(elId);
+  if (!el || !cave) return;
+  const items = [
+    ...(cave.decor || []).map(id => { const d = caveDecorInfo(id); return d ? { label: d.label, photo: d.photo } : null; }),
+    ...(cave.furniture || []).map(id => { const f = caveFurnitureInfo(id); return f ? { label: f.label, photo: f.photo } : null; }),
+  ].filter(Boolean);
+  if (!items.length) { el.innerHTML = ''; el.classList.add('hidden'); return; }
+  el.innerHTML = `<div class="cave-wood-shelf-label">Equipped in your cave</div><div class="cave-wood-shelf-items">${items.map(it =>
+    `<div class="cave-wood-shelf-item" title="${escHtml(it.label)}"><img src="/assets/caves/${it.photo}" alt="${escHtml(it.label)}" loading="lazy" onerror="this.style.display='none'" /><span>${escHtml(it.label)}</span></div>`
+  ).join('')}</div>`;
+  el.classList.remove('hidden');
+}
+
 function renderMyCaveHome () {
   const card = document.getElementById('my-cave-home');
   if (!card) return;
@@ -2957,6 +2971,7 @@ function renderMyCaveHome () {
   if (meta) {
     meta.textContent = `${pts.balance} points to spend${streak > 0 ? ` · ${streak}-day streak` : ''}${next ? ` · ${next.points - pts.lifetime} more to ${next.label}` : ' · every decoration unlocked'}`;
   }
+  _renderCaveWoodShelf('my-cave-shelf', cave);
   renderVisitBadges();
   card.classList.remove('hidden');
 }
@@ -3018,6 +3033,50 @@ function closeFoodieFriends () {
 // and open the usual upgrade pitch (Stripe web checkout, never an
 // in-app purchase). Owned items show "Owned" and a Use button that
 // equips them straight into your cave.
+let _shopPreview = null;
+let _shopTab = 'all';
+
+function renderCaveShopPreview () {
+  const img = document.getElementById('cave-shop-preview-img');
+  const badge = document.getElementById('cave-shop-preview-badge');
+  const title = document.getElementById('cave-shop-preview-title');
+  const reset = document.getElementById('cave-shop-preview-reset');
+  if (!img || !badge || !title || !reset) return;
+  const cave = getCave();
+  const activeTheme = caveThemeInfo(cave.theme) || { label: 'Cozy Cave', photo: 'scene-cozy-3d.jpg' };
+  let item = activeTheme;
+  let isPreview = false;
+  if (_shopPreview) {
+    const candidate = _shopPreview.kind === 'room' ? caveRoomInfo(_shopPreview.id) : caveThemeInfo(_shopPreview.id);
+    if (candidate && candidate.photo) {
+      item = candidate;
+      isPreview = true;
+    }
+  }
+  img.src = '/assets/caves/' + (item.photo || 'scene-cozy-3d.jpg');
+  img.alt = item.label || 'Cave preview';
+  img.style.filter = item.filter || '';
+  badge.textContent = isPreview ? 'Previewing' : 'Your Cave';
+  badge.classList.toggle('is-preview', isPreview);
+  title.textContent = item.label || 'Cozy Cave';
+  reset.classList.toggle('hidden', !isPreview);
+  _renderCaveWoodShelf('cave-shop-preview-shelf', cave);
+}
+
+function _applyCaveShopTab () {
+  const overlay = document.getElementById('cave-shop-overlay');
+  if (!overlay) return;
+  overlay.querySelectorAll('.cave-shop-tab').forEach(btn => {
+    const on = btn.dataset.shopTab === _shopTab;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  overlay.querySelectorAll('.cave-shop-section[data-shop-cat]').forEach(sec => {
+    const show = _shopTab === 'all' || sec.dataset.shopCat === _shopTab;
+    sec.classList.toggle('hidden', !show);
+  });
+}
+
 function renderCaveShop () {
   const overlay = document.getElementById('cave-shop-overlay');
   if (!overlay) return;
@@ -3033,6 +3092,8 @@ function renderCaveShop () {
   if (!themeGrid || !decorGrid || !furnGrid || !roomGrid || !luxRoomGrid || !luxDecorGrid || !pantryGrid || !mysteryGrid) return;
   const pts = cavePoints();
   const cave = getCave();
+  renderCaveShopPreview();
+  _applyCaveShopTab();
   if (balanceEl) {
     balanceEl.innerHTML = `<b>${pts.balance} points to spend</b><span>${pts.lifetime} earned all time · ${pts.spent} spent</span>`
       + `<span class="cave-shop-earn">Save a spot +${CAVE_POINTS.spot} · Rate a dish +${CAVE_POINTS.dish} · Log a visit +${CAVE_POINTS.visit} · Share a list +${CAVE_POINTS.list} · Daily visit +${CAVE_STREAK_REWARDS[0]} to +${CAVE_STREAK_REWARDS[6]} (streak) · Food fight win +${CAVE_FUN_AWARDS.fightWin} · Daily challenge +${CAVE_FUN_AWARDS.challenge}</span>`;
@@ -3051,19 +3112,28 @@ function renderCaveShop () {
     const max = isFurniture ? CAVE_MAX_FURNITURE : CAVE_MAX_DECOR;
     const count = isFurniture ? cave.furniture.length : cave.decor.length;
     const full = !isTheme && !isRoom && !active && count >= max;
+    const canPreview = isTheme || isRoom;
+    const isPreviewing = canPreview && _shopPreview && _shopPreview.kind === kind && _shopPreview.id === id;
+    let progress = '';
+    if (!owned && !item.grizzly && item.price > 0 && pts.balance < item.price) {
+      const pct = Math.min(100, Math.round((pts.balance / item.price) * 100));
+      progress = `<div class="cave-shop-progress" aria-label="${pts.balance} of ${item.price} points"><div class="cave-shop-progress-bar"><span style="width:${pct}%"></span></div><span class="cave-shop-progress-text">${pts.balance} / ${item.price} pts</span></div>`;
+    }
     let action;
-    if (owned && active) action = `<button type="button" class="btn-sm btn-secondary" disabled>✓ In your cave</button>`;
+    if (owned && active) action = `<button type="button" class="btn-sm btn-secondary" disabled>Equipped</button>`;
     else if (owned && full) action = `<button type="button" class="btn-sm btn-secondary" disabled>Cave full (${max} max)</button>`;
     else if (owned && isRoom) action = `<button type="button" class="btn-sm btn-primary" data-shop-view="room:${id}">View it</button>`;
     else if (owned) action = `<button type="button" class="btn-sm btn-primary" data-shop-use="${kind}:${id}">Use it</button>`;
     else if (item.grizzly) action = `<button type="button" class="btn-sm btn-orange" data-shop-grizzly="${kind}:${id}">Grizzly</button>`;
     else if (pts.balance >= item.price) action = `<button type="button" class="btn-sm btn-primary" data-shop-buy="${kind}:${id}">Buy · ${item.price} pts</button>`;
     else action = `<button type="button" class="btn-sm btn-secondary" disabled>Need ${item.price - pts.balance} more</button>`;
-    return `<article class="cave-shop-item${owned ? ' owned' : ''}${item.grizzly ? ' grizzly-item' : ''}${item.luxury ? ' luxury-item' : ''}">
+    const previewBtn = canPreview ? `<button type="button" class="btn-sm cave-shop-preview-btn${isPreviewing ? ' active' : ''}" data-shop-preview="${kind}:${id}">${isPreviewing ? 'Previewing' : 'Preview'}</button>` : '';
+    const isHero = !!(item.seasonal || item.luxury);
+    return `<article class="cave-shop-item${owned ? ' owned' : ''}${item.grizzly ? ' grizzly-item' : ''}${item.luxury ? ' luxury-item' : ''}${isHero ? ' hero-item' : ''}">
       <img src="/assets/caves/${item.photo}" alt="${escHtml(item.label)}" loading="lazy"${imgStyle} onerror="this.style.display='none'" />
       <div class="cave-shop-item-body"><b>${escHtml(item.label)}</b>
       <span class="cave-shop-rarity rarity-${String(item.rarity || '').toLowerCase()}">${escHtml(item.rarity)}</span>${seasonal}${item.luxury ? '<span class="cave-shop-luxury">Luxury</span>' : ''}
-      <span class="cave-shop-price">${price}</span></div>${action}</article>`;
+      <span class="cave-shop-price">${price}</span>${progress}</div><div class="cave-shop-card-actions">${previewBtn}${action}</div></article>`;
   };
   // Pantry cards: each food costs 5 points and adds one to the pantry.
   const pantryCard = (id, item) => {
@@ -3112,6 +3182,7 @@ function openCaveShop () {
   document.body.classList.add('overlay-open');
 }
 function closeCaveShop () {
+  _shopPreview = null;
   document.getElementById('cave-shop-overlay')?.classList.add('hidden');
   if (typeof maybeHideOverlay === 'function') maybeHideOverlay();
 }
@@ -3119,6 +3190,25 @@ window.openCaveShop = openCaveShop;
 window.closeCaveShop = closeCaveShop;
 // Shop clicks are delegated on the overlay so a re-render never loses them.
 document.addEventListener('click', e => {
+  const tab = e.target.closest('[data-shop-tab]');
+  if (tab) {
+    _shopTab = tab.dataset.shopTab || 'all';
+    _applyCaveShopTab();
+    return;
+  }
+  const preview = e.target.closest('[data-shop-preview]');
+  if (preview) {
+    const [kind, id] = preview.dataset.shopPreview.split(':');
+    _shopPreview = (_shopPreview && _shopPreview.kind === kind && _shopPreview.id === id) ? null : { kind, id };
+    renderCaveShop();
+    document.getElementById('cave-shop-preview-stage')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
+  if (e.target.closest('#cave-shop-preview-reset')) {
+    _shopPreview = null;
+    renderCaveShop();
+    return;
+  }
   const buy = e.target.closest('[data-shop-buy]');
   if (buy) {
     const [kind, id] = buy.dataset.shopBuy.split(':');
@@ -3141,10 +3231,15 @@ document.addEventListener('click', e => {
   if (use) {
     const [kind, id] = use.dataset.shopUse.split(':');
     const item = kind === 'theme' ? CAVE_SHOP_THEMES[id] : kind === 'decor' ? CAVE_SHOP_DECOR[id] : kind === 'room' ? CAVE_SHOP_ROOMS[id] : CAVE_SHOP_FURNITURE[id];
-    if (equipCaveShopItem(kind, id)) showToast('In your cave!', `${item.label} is now in your cave.`, 'success');
-    else showToast('Your cave is full', kind === 'furniture' ? 'Remove a piece of furniture from your cave first, then come back.' : 'Remove a decoration from your cave first, then come back.', 'info');
+    if (equipCaveShopItem(kind, id)) {
+      _shopPreview = null;
+      showToast('In your cave!', `${item.label} is now in your cave.`, 'success');
+    } else {
+      showToast('Your cave is full', kind === 'furniture' ? 'Remove a piece of furniture from your cave first, then come back.' : 'Remove a decoration from your cave first, then come back.', 'info');
+    }
     renderCaveShop();
     if (typeof renderCaveSetup === 'function') renderCaveSetup();
+    if (typeof renderMyCaveHome === 'function') renderMyCaveHome();
     return;
   }
   // A room you own: walk straight into it from the shop.
