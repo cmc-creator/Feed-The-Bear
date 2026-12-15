@@ -11050,18 +11050,10 @@ body[data-ui-motion="reduced"] .home-hero-scene { animation: none; }
 
 }
 
-/* The stats row sits on the hero's lower edge on Home: pulled up
-   over the scene with a warm translucent backdrop. The campfire
-   I Made This picture keeps its place at the row's right. */
+body[data-view="all"] #stats-bar,
 body[data-view="all"]:not(.home-filtering) .stats-bar {
-  margin-top: -64px;
-  position: relative;
-  z-index: 4;
-  background: linear-gradient(180deg, rgba(45,30,20,.80), rgba(25,17,12,.93));
-  backdrop-filter: blur(3px);
-  border-bottom-color: rgba(216,174,127,.25);
+  display: none !important;
 }
-body[data-view="all"]:not(.home-filtering) .stat-value.accent-blue { color: #ffd98a; }
 
 /* Warm the Home chrome (dark mode only; light mode keeps its own
    treatment): the header's glow and the filter bar's stone. */
