@@ -3585,7 +3585,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v274';
+const APP_BUILD = 'ftb-v275';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -5134,8 +5134,8 @@ function openAddChoice () {
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', 'Add');
   el.innerHTML = `<div class="add-choice-sheet">
-    <button type="button" class="add-choice-btn add-choice-place"><span class="add-choice-icon" aria-hidden="true">📍</span><span><strong>Add a place</strong><small>Somewhere to try, or one you love</small></span></button>
-    <button type="button" class="add-choice-btn add-choice-ate"><span class="add-choice-icon" aria-hidden="true">🍽️</span><span><strong>I just ate</strong><small>Log it in 10 seconds</small></span></button>
+    <button type="button" class="add-choice-btn add-choice-place"><span class="add-choice-icon" aria-hidden="true"><img src="bear-mark.svg" alt="" /></span><span><strong>Add a place</strong><small>Somewhere to try, or one you love</small></span></button>
+    <button type="button" class="add-choice-btn add-choice-ate"><span class="add-choice-icon" aria-hidden="true"><img src="feedbear-sm.jpg" alt="" /></span><span><strong>I just ate</strong><small>Log it in 10 seconds</small></span></button>
   </div>`;
   document.body.appendChild(el);
   el.addEventListener('click', e => { if (e.target === el) closeAddChoice(); });
@@ -8551,7 +8551,10 @@ function checkDuplicate () {
    PHASE 6 • ANIMATED CONFETTI
    ------------------------------------------------------------ */
 
-const CONFETTI_COLORS = ['#E8B15A','#FFD27A','#2ED573','#3498DB','#9B59B6','#FF69B4','#00CEC9'];
+// ftb-v275: the celebration falls in forest colours - leaf greens,
+// amber, gold and warm browns - instead of candy brights, and most
+// pieces are leaf-shaped (a plain ellipse in the draw loop below).
+const CONFETTI_COLORS = ['#E8B15A','#FFD27A','#D9A441','#A8C686','#7FB069','#5C7A4A','#B5793B','#8A5A33'];
 let _confettiAnim = null;
 
 function launchConfetti (durationMs) {
@@ -8567,6 +8570,7 @@ function launchConfetti (durationMs) {
   y: -10 - Math.random() * 60,
   w: 6 + Math.random() * 8,
   h: 10 + Math.random() * 8,
+  leaf: Math.random() < .55,
   color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
   speed: 2 + Math.random() * 4,
   spin: (Math.random() - .5) * 0.2,
@@ -8585,7 +8589,13 @@ function launchConfetti (durationMs) {
     ctx.translate(p.x, p.y);
     ctx.rotate(p.angle);
     ctx.fillStyle = p.color;
-    ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+    if (p.leaf) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.w / 2, p.h / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+    }
     ctx.restore();
   });
   if (elapsed < durationMs) {
@@ -10712,19 +10722,23 @@ function renderListSearch (shown) {
 }
 
 // An empty list says what goes there and how to fill it.
+// ftb-v275: the mark in the firelit ring is the bear himself (the same
+// owned art the first-run empty state uses), not a stock emoji - the
+// old Want to Try bookmark read as a retail price tag.
+const LIST_EMPTY_ICON = '<div class="list-empty-icon" aria-hidden="true"><img class="bear-mark" src="feedbear-sm.jpg" alt="" /></div>';
 function listEmptyHtml (view) {
   if (view === 'never-again') {
-    return `<div class="list-empty"><div class="list-empty-icon" aria-hidden="true">🚫</div>
+    return `<div class="list-empty">${LIST_EMPTY_ICON}
       <h3>Nothing on your Never Again list yet</h3>
       <p>When you mark a dish Skip in Your Order or the Dish Tracker, it lands here, so you never order it twice by accident.</p></div>`;
   }
   return view === 'want-to-try'
-  ? `<div class="list-empty"><div class="list-empty-icon" aria-hidden="true">🔖</div>
+  ? `<div class="list-empty">${LIST_EMPTY_ICON}
       <h3>Nothing on your Want to Try list yet</h3>
       <p>Save places you've heard about: from a TikTok, a friend, a sign you drove past.</p>
       <button type="button" class="btn-primary" data-list-empty="add">＋ Add a place</button>
       <button type="button" class="btn-ghost" data-list-empty="import">Import a list from your notes</button></div>`
-  : `<div class="list-empty"><div class="list-empty-icon" aria-hidden="true">🍽️</div>
+  : `<div class="list-empty">${LIST_EMPTY_ICON}
       <h3>No places you've been yet</h3>
       <p>Log a meal with photos, videos and notes, and it lands here.</p>
       <button type="button" class="btn-primary" data-list-empty="justate">📸 Log a meal</button></div>`;

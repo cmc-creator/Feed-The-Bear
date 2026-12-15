@@ -12522,3 +12522,123 @@ body:not(.light-mode) .modal-card .form-group textarea::placeholder { color: rgb
      share one line, the header wraps to a second row. */
   .chat-header { flex-wrap: wrap; }
 }
+
+/* ═══ Forest material pass (ftb-v275) ═══════════════════════════
+   The theme audit found the forest carried by the hero and the
+   photos while the working surfaces sat on flat colour: the search
+   bar and filter chips were cool slate, the owned wood/bark/forest
+   textures were buried under scrims too heavy to see, the place
+   page panels and the Add sheet were plain, and the map wore the
+   default bright street tiles. This block gives those surfaces the
+   real materials - wood and bark under dark scrims sized so cream
+   text keeps its contrast - and retones the map. Dark mode only,
+   like the v225-v231 passes; light mode keeps its flat readable
+   surfaces. Nothing here moves a control or changes a word. */
+
+/* Search bar and filter chips (Home, Lists, Map share the one bar):
+   carved wood instead of slate. The v274 two-per-row chip sizing is
+   untouched - this only changes what the chips are made of. */
+body:not(.light-mode) .filter-bar #search-input,
+body:not(.light-mode) .filter-bar .filter-select,
+body:not(.light-mode) .list-search-input {
+  background:
+    linear-gradient(rgba(23,16,10,.84), rgba(23,16,10,.88)),
+    url('assets/textures/wood.jpg') center/cover no-repeat,
+    var(--surface2);
+  border-color: rgba(216,178,133,.38);
+  color: #f6ecdc;
+}
+body:not(.light-mode) .filter-bar #search-input::placeholder { color: rgba(240,226,203,.45); }
+body:not(.light-mode) .filter-bar .filter-select option { background: #2a1d12; color: #f6ecdc; }
+
+/* The map: CARTO dark tiles (map.js) under a green tint, so the
+   basemap reads as dark forest floor instead of pale street paper.
+   Only the tile pane is filtered - pins, clusters and popups keep
+   their own colours, and roads/labels stay light on dark. */
+.leaflet-tile-pane { filter: sepia(.30) hue-rotate(48deg) saturate(.55) brightness(.95); }
+
+/* Owned textures, turned up: the wood under the home modules and
+   restaurant cards was there all along, just buried. The scrim
+   lightens enough for the grain to read while the composite stays
+   dark under cream text. The midnight accent keeps its own recipe. */
+body:not(.light-mode):not([data-theme-accent='midnight']) :is(.home-module, .restaurant-card) {
+  background:
+    linear-gradient(rgba(36,24,17,.52), rgba(36,24,17,.63)),
+    url('assets/textures/wood.jpg') center/cover no-repeat,
+    radial-gradient(130% 100% at 100% 0%, rgba(126,166,96,.16), transparent 52%),
+    linear-gradient(160deg, rgba(69,45,30,.96), rgba(34,22,16,.97));
+}
+/* Bark on the modal cards, same idea: grain visible, words safe. */
+body:not(.light-mode) .modal-card {
+  background:
+    linear-gradient(rgba(24,16,11,.84), rgba(20,13,9,.88)),
+    url('assets/textures/bark2.jpg') center/cover no-repeat,
+    linear-gradient(160deg, rgba(58,39,26,.95), rgba(31,21,15,.98));
+}
+
+/* Empty lists: the panel joins the cave - wood under the firelight
+   wash - and the ring holds the bear mark instead of an emoji. */
+body:not(.light-mode) .list-empty {
+  background:
+    radial-gradient(110% 120% at 50% 0%, rgba(255,170,60,.13), transparent 62%),
+    linear-gradient(rgba(30,20,13,.86), rgba(30,20,13,.90)),
+    url('assets/textures/wood.jpg') center/cover no-repeat,
+    linear-gradient(165deg, rgba(52,36,24,.96), rgba(30,20,14,.97));
+}
+.list-empty-icon img.bear-mark {
+  width: 58px; height: 58px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+/* The badge celebration banner used to land at a fixed 86px, right
+   over the header and the cave title on phones. On small screens it
+   now rises from just above the bottom bar instead, so it never
+   covers the header text; the desktop spot already clears the
+   one-row header and stays. */
+@media (max-width: 768px) {
+  .celebration-banner {
+    top: auto;
+    bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Add a Place sheet: the two choice cards get the wood treatment
+   and the bear's own marks in bark-brown rings, replacing the
+   generic pin and plate emoji. Layout and words are unchanged. */
+body:not(.light-mode) .add-choice-btn {
+  background:
+    linear-gradient(rgba(26,18,11,.78), rgba(26,18,11,.84)),
+    url('assets/textures/wood.jpg') center/cover no-repeat,
+    var(--surface);
+  border-color: rgba(216,178,133,.40);
+  color: #f6ecdc;
+}
+.add-choice-icon {
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #54381e, #2a1a0e);
+  box-shadow: 0 0 0 2px rgba(216,178,133,.35);
+}
+.add-choice-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Place page: the facts tiles and Your Order keep their warm stone
+   light, now over real wood grain, so the page stays in the forest
+   below the photo instead of dropping to flat panels. */
+body:not(.light-mode) .detail-rating-block {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(rgba(28,19,12,.86), rgba(28,19,12,.90)),
+    url('assets/textures/wood.jpg') center/cover no-repeat,
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+}
+body:not(.light-mode) .your-order {
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
+    linear-gradient(rgba(28,19,12,.86), rgba(28,19,12,.90)),
+    url('assets/textures/wood.jpg') center/cover no-repeat,
+    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
+}
