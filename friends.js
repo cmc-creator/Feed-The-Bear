@@ -2863,10 +2863,7 @@ function renderCaveSetup () {
       if (room) {
         prev.innerHTML = `<span class="cave-preview-scene cave-room-${escHtml(caveRoomView)}"><span class="cave-preview-caption"><span>${escHtml(room.label)}</span><span>${pts.total} points</span></span></span>`;
       } else {
-        const is3d = caveHas3dScene(cave.theme);
-        const dec = is3d ? '' : cave.decor.map(id => { const d = caveDecorInfo(id); return d ? `<img class="cave-preview-decor-img decor-${escHtml(id)}" src="/assets/caves/${d.photo}" alt="${escHtml(d.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
-        const furn = is3d ? '' : cave.furniture.map(id => { const f = caveFurnitureInfo(id); return f ? `<img class="cave-preview-decor-img furn-${escHtml(id)}" src="/assets/caves/${f.photo}" alt="${escHtml(f.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
-        prev.innerHTML = `<span class="cave-preview-scene cave-theme-${cave.theme}"><span class="cave-preview-decor">${dec}${furn}</span><span class="cave-preview-caption"><span>${escHtml((caveThemeInfo(cave.theme) || {}).label || 'Cozy Cave')}</span><span>${pts.total} points</span></span></span>`;
+        prev.innerHTML = `<span class="cave-preview-scene cave-theme-${cave.theme}"><span class="cave-preview-decor">${_caveDecorOverlayHtml(cave)}</span><span class="cave-preview-caption"><span>${escHtml((caveThemeInfo(cave.theme) || {}).label || 'Cozy Cave')}</span><span>${pts.total} points</span></span></span>`;
       }
     }
     // Furniture row (owned pieces only — tap to place up to 3).
@@ -2952,10 +2949,14 @@ const PRINTFUL_MERCH = [
   { title: 'Bubble-free stickers', price: 'From $9.00', href: 'https://feedthebear.printful.me/product/bubble-free-stickers', photo: 'stickers.jpg' },
 ];
 
+function _caveCutoutSrc (photo) {
+  return '/assets/caves/cutouts/' + String(photo || '').replace(/\.jpg$/i, '.png');
+}
+
 function _caveDecorOverlayHtml (cave) {
-  if (!cave || caveHas3dScene(cave.theme)) return '';
-  const dec = (cave.decor || []).map(id => { const d = caveDecorInfo(id); return d ? `<img class="cave-preview-decor-img decor-${escHtml(id)}" src="/assets/caves/${d.photo}" alt="${escHtml(d.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
-  const furn = (cave.furniture || []).map(id => { const f = caveFurnitureInfo(id); return f ? `<img class="cave-preview-decor-img furn-${escHtml(id)}" src="/assets/caves/${f.photo}" alt="${escHtml(f.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
+  if (!cave) return '';
+  const dec = (cave.decor || []).map(id => { const d = caveDecorInfo(id); return d ? `<img class="cave-preview-decor-img decor-${escHtml(id)}" src="${_caveCutoutSrc(d.photo)}" alt="${escHtml(d.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
+  const furn = (cave.furniture || []).map(id => { const f = caveFurnitureInfo(id); return f ? `<img class="cave-preview-decor-img furn-${escHtml(id)}" src="${_caveCutoutSrc(f.photo)}" alt="${escHtml(f.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
   return dec + furn;
 }
 
