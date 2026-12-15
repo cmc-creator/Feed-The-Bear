@@ -346,7 +346,7 @@ a.nav-btn { text-decoration: none; }
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 9px 18px;
+  padding: 6px 18px;
   border: 2.5px solid #4a2e1a;
   background:
     linear-gradient(rgba(244,206,144,.5), rgba(220,168,98,.55)),
