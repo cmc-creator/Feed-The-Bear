@@ -707,28 +707,125 @@ function _renderMoodCal () {
 /* ═══════════════════════════════════════════════════════════
    PHASE 12 - Feature:  DAILY FOODIE CHALLENGE
    ═══════════════════════════════════════════════════════════ */
+// Every challenge carries a real action (ftb-v287): the sheet's main
+// button either names a place from her own list and opens its page, or
+// opens the tool the challenge is about. Challenges the app cannot
+// actually do (Hidden gem, Foodie detective, Squad goals) are out of
+// the pool - a challenge with nothing to do is a dead end.
 const _DC_CHALLENGES = [
-  { e: '🧭', t: 'New territory', d: 'Visit a cuisine type you have never rated before.' },
-  { e: '📸', t: 'Snap & rate', d: 'Add a photo to one of your saved restaurants today.' },
-  { e: '⭐', t: 'Rate something', d: 'Rate a restaurant you visited but never scored.' },
-  { e: '✍️', t: 'Leave a note', d: 'Add personal tasting notes to a restaurant with none.' },
-  { e: '💎', t: 'Hidden gem', d: 'Find and add a restaurant with under 100 Google reviews.' },
-  { e: '🌶️', t: 'Spice it up', d: 'Try or add a restaurant serving spicy cuisine.' },
-  { e: '💰', t: 'Budget bite', d: 'Visit a $ price-range restaurant you have never tried.' },
-  { e: '🥂', t: 'Special occasion', d: 'Book a fine dining ($$$+) spot for an upcoming occasion.' },
-  { e: '🏆', t: 'Top the list', d: 'Rate a restaurant 5 stars and add a note on why.' },
-  { e: '🔁', t: 'Return visit', d: 'Revisit a restaurant you rated 4+ stars over 3 months ago.' },
-  { e: '🌍', t: 'World tour', d: 'Add a restaurant of a cuisine from a continent you have not tracked yet.' },
-  { e: '👯', t: 'Squad goals', d: 'Plan a group outing to one of your want-to-try spots.' },
-  { e: '🔎', t: 'Foodie detective', d: 'Find a restaurant in your city that opened in the last 6 months.' },
-  { e: '🥗', t: 'Green & lean', d: 'Try a plant-based or vegan restaurant today.' },
-  { e: '🥞', t: 'Breakfast club', d: 'Track a breakfast or brunch spot you love.' },
-  { e: '🎡', t: 'Spin the wheel', d: 'Use Spin the Wheel to pick a restaurant and actually go.' },
-  { e: '📖', t: 'Story time', d: 'Add a funny memory or story to a restaurant\'s notes.' },
-  { e: '📅', t: 'Monthly review', d: 'Open Monthly Digest and reflect on last month\'s visits.' },
-  { e: '💌', t: 'Share the love', d: 'Export your Food Passport and share it with a friend.' },
-  { e: '🪣', t: 'Bucket list', d: 'Add 3 restaurants to your want-to-try list right now.' },
+  { k: 'newcuisine', e: '🧭', t: 'New territory', d: 'Visit a cuisine type you have never rated before.', act: { kind: 'place', mode: 'newcuisine' } },
+  { k: 'snap', e: '📸', t: 'Snap & rate', d: 'Add a photo to one of your saved restaurants today.', act: { kind: 'place', mode: 'photo' } },
+  { k: 'rate', e: '⭐', t: 'Rate something', d: 'Rate a restaurant you visited but never scored.', act: { kind: 'place', mode: 'rate' } },
+  { k: 'note', e: '✍️', t: 'Leave a note', d: 'Add personal tasting notes to a restaurant with none.', act: { kind: 'place', mode: 'note' } },
+  { k: 'spice', e: '🌶️', t: 'Spice it up', d: 'Try or add a restaurant serving spicy cuisine.', act: { kind: 'place', mode: 'spicy' } },
+  { k: 'budget', e: '💰', t: 'Budget bite', d: 'Visit a $ price-range restaurant you have never tried.', act: { kind: 'place', mode: 'budget' } },
+  { k: 'special', e: '🥂', t: 'Special occasion', d: 'Save a fine-dining place to your want-to-try list for a future occasion.', act: { kind: 'tool', tool: 'openAddModal', label: 'Add a fine-dining place' } },
+  { k: 'top', e: '🏆', t: 'Top the list', d: 'Rate a restaurant 5 stars and add a note on why.', act: { kind: 'place', mode: 'top' } },
+  { k: 'return', e: '🔁', t: 'Return visit', d: 'Revisit a restaurant you rated 4+ stars over 3 months ago.', act: { kind: 'place', mode: 'return' } },
+  { k: 'world', e: '🌍', t: 'World tour', d: 'Add a restaurant of a cuisine from a continent you have not tracked yet.', act: { kind: 'tool', tool: 'openAddModal', label: 'Add a place' } },
+  { k: 'green', e: '🥗', t: 'Green & lean', d: 'Try a plant-based or vegan restaurant today.', act: { kind: 'place', mode: 'green' } },
+  { k: 'breakfast', e: '🥞', t: 'Breakfast club', d: 'Track a breakfast or brunch spot you love.', act: { kind: 'place', mode: 'breakfast' } },
+  { k: 'wheel', e: '🎡', t: 'Spin the wheel', d: 'Use Spin the Wheel to pick a restaurant and actually go.', act: { kind: 'tool', tool: 'openSpinWheel', label: 'Spin the wheel' } },
+  { k: 'story', e: '📖', t: 'Story time', d: 'Add a funny memory or story to a restaurant\'s notes.', act: { kind: 'place', mode: 'story' } },
+  { k: 'monthly', e: '📅', t: 'Monthly review', d: 'Open Monthly Digest and reflect on last month\'s visits.', act: { kind: 'tool', tool: 'openMonthlyDigest', label: 'Open Monthly Digest' } },
+  { k: 'share', e: '💌', t: 'Share the love', d: 'Export your Food Passport and share it with a friend.', act: { kind: 'tool', tool: 'openPassport', label: 'Open my Food Passport' } },
+  { k: 'bucket', e: '🪣', t: 'Bucket list', d: 'Add 3 restaurants to your want-to-try list right now.', act: { kind: 'tool', tool: 'openAddModal', label: 'Add a place' } },
 ];
+function _dcEntryFor (dc) {
+  return _DC_CHALLENGES.find(c => dc.key && c.k === dc.key) ||
+         _DC_CHALLENGES.find(c => c.t === dc.text) || null;
+}
+// Pick the concrete place a place-based challenge points at, the same
+// way getQuestActionRestaurant() does for Daily Quests. Returns
+// { r, verb } or null when no place fits (the caller falls back to
+// Add a Place).
+function _dcPickPlace (mode) {
+  const all = state.restaurants || [];
+  if (!all.length) return null;
+  const notesLen = r => String(r.notes || '').trim().length;
+  const hasPhoto = r => !!(r.photo || r.photoUrl);
+  const cuisineOf = r => String(r.cuisine || '').toLowerCase();
+  const nameOf = r => String(r.name || '').toLowerCase();
+  const byCuisine = re => {
+    const match = r => re.test(cuisineOf(r)) || re.test(nameOf(r));
+    return all.find(r => r.status === 'want-to-try' && match(r)) || all.find(match) || null;
+  };
+  switch (mode) {
+    case 'rate': {
+      const r = all.find(r => r.status === 'visited' && !(r.myRating > 0)) || all.find(r => !(r.myRating > 0)) || all[0];
+      return { r, verb: 'Rate' };
+    }
+    case 'top': {
+      const r = all.find(r => r.status === 'visited' && (r.myRating || 0) > 0 && (r.myRating || 0) < 5) || all.find(r => (r.myRating || 0) < 5) || all[0];
+      return { r, verb: 'Rate' };
+    }
+    case 'note': {
+      const r = all.find(r => notesLen(r) < 12) || all[0];
+      return { r, verb: 'Add a note for' };
+    }
+    case 'story': {
+      const r = all.find(r => r.status === 'visited' && notesLen(r) < 12) || all.find(r => notesLen(r) < 12) || all[0];
+      return { r, verb: 'Add your story for' };
+    }
+    case 'photo': {
+      const r = all.find(r => !hasPhoto(r)) || all[0];
+      return { r, verb: 'Add a photo for' };
+    }
+    case 'return': {
+      const cutoff = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+      const r = all.find(r => (r.myRating || 0) >= 4 && r.dateVisited && String(r.dateVisited).slice(0, 10) <= cutoff) ||
+                all.slice().sort((a, b) => (b.myRating || 0) - (a.myRating || 0))[0];
+      return { r, verb: 'Revisit' };
+    }
+    case 'newcuisine': {
+      const rated = new Set(all.filter(r => (r.myRating || 0) > 0).map(cuisineOf));
+      const r = all.find(r => !(r.myRating > 0) && cuisineOf(r) && !rated.has(cuisineOf(r)));
+      return r ? { r, verb: 'Rate' } : _dcPickPlace('rate');
+    }
+    case 'spicy': {
+      const r = byCuisine(/thai|indian|mexican|sichuan|korean|vietnamese|cajun|ethiopian|jamaican/);
+      return r ? { r, verb: r.status === 'want-to-try' ? 'Try' : 'Rate' } : null;
+    }
+    case 'green': {
+      const r = byCuisine(/vegan|vegetarian|salad|plant|juice|healthy/);
+      return r ? { r, verb: r.status === 'want-to-try' ? 'Try' : 'Rate' } : null;
+    }
+    case 'breakfast': {
+      const r = byCuisine(/breakfast|brunch|diner|cafe|coffee|bakery/);
+      return r ? { r, verb: r.status === 'want-to-try' ? 'Try' : 'Rate' } : null;
+    }
+    case 'budget': {
+      const r = all.find(r => r.status === 'want-to-try' && Number(r.priceLevel || r.priceRange || 0) === 1) || all.find(r => r.status === 'want-to-try');
+      return r ? { r, verb: 'Try' } : null;
+    }
+    default:
+      return { r: all[0], verb: 'Open' };
+  }
+}
+// Resolve today's challenge to the sheet's main button: a label that
+// says exactly what happens, and the tap that does it.
+function _dcResolveAction (dc) {
+  const entry = _dcEntryFor(dc);
+  const openPlace = (r, verb) => ({
+    label: `${verb} ${r.name}`,
+    run: () => { closeDailyChallenge(); openDetailModal(r.id); },
+  });
+  const openTool = (name, label) => ({
+    label,
+    run: () => { closeDailyChallenge(); const fn = window[name]; if (typeof fn === 'function') fn(); },
+  });
+  const addPlace = label => openTool('openAddModal', label || 'Add a place');
+  if (entry && entry.act && entry.act.kind === 'tool') {
+    return openTool(entry.act.tool, entry.act.label);
+  }
+  if (!(state.restaurants || []).length) return addPlace('Add a place to start');
+  if (entry && entry.act && entry.act.kind === 'place') {
+    const picked = _dcPickPlace(entry.act.mode);
+    return picked ? openPlace(picked.r, picked.verb) : addPlace('Add a place');
+  }
+  const fallback = _dcPickPlace('rate');
+  return fallback ? openPlace(fallback.r, fallback.verb) : addPlace('Add a place');
+}
 function _getDCState () {
   return state.settings.dailyChallenge || { date: '', text: '', emoji: '', completed: false, streak: 0, xp: 0, history: [] };
 }
@@ -739,6 +836,7 @@ function _initDailyChallenge () {
   if (dc.date !== today) {
     const pick = _DC_CHALLENGES[Math.floor(Math.random() * _DC_CHALLENGES.length)];
     dc.date = today;
+    dc.key = pick.k;
     dc.text = pick.t;
     dc.desc = pick.d;
     dc.emoji = pick.e;
@@ -790,14 +888,25 @@ function _renderDailyChallenge () {
   document.getElementById('dc-desc').textContent = dc.desc || '';
   const completeBtn = document.getElementById('dc-complete-btn');
   const banner = document.getElementById('dc-completed-banner');
+  const actionBtn = document.getElementById('dc-action-btn');
+  const skipBtn = document.getElementById('dc-skip-btn');
   if (dc.completed) {
     completeBtn.disabled = true;
     completeBtn.textContent = '✅ Completed!';
     banner.classList.remove('hidden');
+    if (actionBtn) { actionBtn.classList.add('hidden'); actionBtn.onclick = null; }
+    if (skipBtn) skipBtn.classList.add('hidden');
   } else {
     completeBtn.disabled = false;
     completeBtn.textContent = '✅ Mark Complete';
     banner.classList.add('hidden');
+    if (actionBtn) {
+      const action = _dcResolveAction(dc);
+      actionBtn.textContent = action.label;
+      actionBtn.onclick = action.run;
+      actionBtn.classList.remove('hidden');
+    }
+    if (skipBtn) skipBtn.classList.remove('hidden');
   }
   _renderDCHistory(dc);
 }
@@ -836,6 +945,7 @@ function skipDailyChallenge () {
   dc.history.push({ date: today, done: false, text: dc.text });
   const pick = _DC_CHALLENGES[Math.floor(Math.random() * _DC_CHALLENGES.length)];
   dc.date = today;
+  dc.key = pick.k;
   dc.text = pick.t;
   dc.desc = pick.d;
   dc.emoji = pick.e;

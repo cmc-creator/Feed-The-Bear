@@ -6186,8 +6186,10 @@ body.guest-open #upgrade-overlay { z-index:7100; }
 .dc-challenge-emoji { font-size: 2.5rem; margin-bottom: 8px; }
 .dc-challenge-text { font-size: 1rem; font-weight: 600; margin-bottom: 6px; color: var(--text1); }
 .dc-challenge-desc { font-size: .82rem; color: var(--text2); line-height: 1.5; }
-.dc-actions { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.dc-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.dc-action-btn { flex: 1 1 100%; }
 .dc-complete-btn { flex: 1; }
+.dc-skip-btn { flex: 0 0 auto; }
 .dc-completed-banner { text-align: center; font-weight: 600; color: var(--green); padding: 10px; background: rgba(0,200,100,.1); border: 1px solid var(--green); border-radius: 10px; margin-bottom: 10px; }
 .dc-history { margin-top: 8px; }
 .dc-history-title { font-size: .8rem; color: var(--text2); font-weight: 600; margin-bottom: 6px; }
