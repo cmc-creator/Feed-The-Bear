@@ -2010,7 +2010,7 @@ function renderSettingsAccount () {
     if (out) out.onclick = () => {
       document.getElementById('personalize-overlay')?.classList.add('hidden');
       document.body.classList.remove('overlay-open');
-      if (typeof fbSignOut === 'function') setTimeout(fbSignOut, 150);
+      if (typeof fbSignOut === 'function') setTimeout(() => { fbSignOut().then(() => { if (!window._ftbUid && typeof openAuthModal === 'function') openAuthModal(); }); }, 150);
     };
   } else {
     const inBtn = document.getElementById('settings-signin-btn');
@@ -3588,7 +3588,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v321';
+const APP_BUILD = 'ftb-v322';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.

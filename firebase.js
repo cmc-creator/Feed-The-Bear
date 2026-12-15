@@ -248,10 +248,14 @@ async function fbSignUpEmail (email, password) {
 async function fbSignOut () {
   _signingOut = true;
   window._ftbVerifyDismissed = false;
+  window._ftbNeedsVerification = false;
   try {
     await _auth.signOut();
     if (window._ftbUid) _sessionTask = handleFirebaseUser(null);
     await _sessionTask;
+    try { localStorage.removeItem(LAST_ACCOUNT_KEY); } catch { /* private mode */ }
+    const em = document.getElementById('auth-email'); if (em) em.value = '';
+    const pw = document.getElementById('auth-password'); if (pw) pw.value = '';
     showToast('Signed out', 'Your diary is hidden until you sign back into this account. Your theme was kept.', 'info');
   } catch (err) {
     console.error('[FTB] Sign-out failed:', err);
@@ -1728,6 +1732,7 @@ async function _handleAppleAuth () {
 
 async function _handleGoogleAuth () {
   const btn = document.getElementById('auth-google-btn');
+  _authError('');
   if (btn) { btn.disabled = true; btn.textContent = 'Connecting Google...'; }
   try {
     if (_isNativeApp()) { await _nativeGoogleSignIn(); return; }
@@ -1735,7 +1740,15 @@ async function _handleGoogleAuth () {
     closeAuthModal();
     showToast('You are in', 'Your diary is opening. Backup status will appear if anything needs attention.', 'success');
   } catch (err) {
-    if (err.code !== 'auth/popup-closed-by-user') showToast('Google Sign-In failed', err.message, 'error');
+    if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await _auth.signInWithRedirect(provider);
+      return;
+    }
+    if (err.code !== 'auth/popup-closed-by-user') {
+      _authError(err.message || 'Google Sign-In failed. Please try again.');
+    }
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Continue with Google'; }
   }
@@ -2165,7 +2178,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Account portal additional rows
   document.getElementById('account-signin-row')?.addEventListener('click',  () => { closeAccountModal(); setTimeout(() => openAuthModal(), 150); });
-  document.getElementById('account-signout-row')?.addEventListener('click', () => { closeAccountModal(); setTimeout(fbSignOut,          150); });
+  document.getElementById('account-signout-row')?.addEventListener('click', () => { closeAccountModal(); setTimeout(() => { fbSignOut().then(() => { if (!window._ftbUid) openAuthModal(); }); }, 150); });
   document.getElementById('account-delete-row')?.addEventListener('click', () => { closeAccountModal(); setTimeout(openDeleteAccount, 150); });
 
   // Email, password & phone
