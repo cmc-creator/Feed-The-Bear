@@ -155,6 +155,26 @@
     });
   }
 
+  function ensureNormalsAndUVs(THREE, obj) {
+    const geom = obj.geometry;
+    if (!geom) return;
+    if (!geom.attributes.normal) {
+      geom.computeVertexNormals();
+    }
+    if (!geom.attributes.uv && geom.attributes.position) {
+      const pos = geom.attributes.position;
+      const uvs = new Float32Array(pos.count * 2);
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        uvs[i * 2] = (x + z) * 0.65;
+        uvs[i * 2 + 1] = (y + z * 0.5) * 0.65;
+      }
+      geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    }
+  }
+
   function fitModel(THREE, root, targetHeight, pos) {
     root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root);
@@ -482,6 +502,7 @@
       loadGLB(GLB_MANIFEST.cave, (root) => {
         root.traverse((obj) => {
           if (obj.isMesh) {
+            ensureNormalsAndUVs(THREE, obj);
             obj.castShadow = false;
             obj.receiveShadow = true;
             if (!obj.material || !obj.material.map) {
@@ -526,6 +547,7 @@
         loadGLB(GLB_MANIFEST.campfire, (root) => {
           root.traverse((obj) => {
             if (obj.isMesh) {
+              ensureNormalsAndUVs(THREE, obj);
               obj.castShadow = true;
               obj.receiveShadow = true;
               if (!obj.material || !obj.material.map) obj.material = campMat;
@@ -558,6 +580,7 @@
         loadGLB(GLB_MANIFEST.plant, (root) => {
           root.traverse((obj) => {
             if (obj.isMesh) {
+              ensureNormalsAndUVs(THREE, obj);
               obj.castShadow = true;
               obj.receiveShadow = true;
               if (!obj.material || !obj.material.map) obj.material = fernMat;
