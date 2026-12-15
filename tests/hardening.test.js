@@ -341,5 +341,9 @@ const { ROOT, check, finish } = require('./lib');
   // 32. Swipe Together Play Again / Pick different spots link
   check(voteHtml.includes('id="vote-new-round"') && voteHtml.includes('href="app.html?action=swipe"') && voteJs.includes("vote-new-round"), 'vote.html and vote.js provide a Pick different spots in Bear link for Swipe Together rooms');
 
+  // 33. Cave Shop & Printful Merch Store entry points
+  check(appHtml.includes('id="cave-shop-merch-card"') && appHtml.includes('https://feedthebear.printful.me/') && appHtml.includes('id="account-cave-shop-row"') && appHtml.includes('id="my-cave-shop-btn"') && appHtml.includes('data-more="cave-shop"'), 'app.html surfaces Cave Shop and Printful Merch Store across Home, Account, Game Den, Cave Shop, and Footer');
+  check(appSrc.includes("'cave-shop'") && appSrc.includes("getElementById('account-cave-shop-row')"), 'app.js wires Cave Shop in TOOL_ACTIONS and Account portal');
+
   finish('hardening');
 })();

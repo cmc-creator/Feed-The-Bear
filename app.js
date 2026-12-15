@@ -3588,7 +3588,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v286';
+const APP_BUILD = 'ftb-v287';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -8093,6 +8093,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('dv-swipe-start')?.addEventListener('click', () => startDinnerVote('swipe'));
   document.getElementById('settings-btn')?.addEventListener('click', openPersonalizeSettings);
   document.getElementById('account-settings-row')?.addEventListener('click', () => { closeAccountModal(); openPersonalizeSettings(); });
+  document.getElementById('account-cave-shop-row')?.addEventListener('click', () => { closeAccountModal(); openCaveShop(); });
   document.getElementById('command-palette-close-btn')?.addEventListener('click', closeCommandPalette);
   document.getElementById('command-palette-overlay')?.addEventListener('click', e => {
   if (e.target === document.getElementById('command-palette-overlay')) closeCommandPalette();
@@ -10345,6 +10346,7 @@ const TOOL_ACTIONS = {
   'fortune':          () => openFortune(),
   'moodcal':          () => openMoodCal(),
   'feedbear':         () => openFeedBearGame(),
+  'cave-shop':        () => openCaveShop(),
   'foodfight':        () => openFoodFight(),
   'burgerbar':        () => openBurgerBar(),
   'foodmatch':        () => openFoodMatch(),

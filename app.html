@@ -182,6 +182,14 @@
       <div class="modal-header"><h2 id="cave-shop-title">Cave Shop</h2><button id="cave-shop-close-btn" class="icon-btn" aria-label="Close">✕</button></div>
       <p class="cave-shop-hint">Spend the points you earn using the app on new caves, extra rooms, decorations, and furniture. Rare finds are Grizzly-only. Luxury rooms and objects cost a lot of points — for bears who have saved up. Food goes to your pantry for food fights.</p>
       <div class="cave-shop-balance" id="cave-shop-balance"></div>
+      <a id="cave-shop-merch-card" class="cave-shop-merch-card" href="https://feedthebear.printful.me/" target="_blank" rel="noopener noreferrer">
+        <span class="cave-shop-merch-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+        <span class="cave-shop-merch-body">
+          <strong>Feed The Bear Merch Store</strong>
+          <span>Real apparel, mugs, and gear — ships via Printful</span>
+        </span>
+        <span class="cave-shop-merch-cta">Shop Merch</span>
+      </a>
       <div class="cave-shop-section"><h3>New caves</h3><div class="cave-shop-grid" id="cave-shop-themes"></div></div>
       <div class="cave-shop-section"><h3>Rooms</h3><div class="cave-shop-grid" id="cave-shop-rooms"></div></div>
       <div class="cave-shop-section"><h3>Luxury Rooms</h3><div class="cave-shop-grid" id="cave-shop-luxury-rooms"></div></div>
@@ -256,6 +264,12 @@
         <button class="account-action-row" id="account-settings-row">
           <span class="aar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="aar-label">App Settings</span><span class="aar-chevron">›</span>
         </button>
+        <button class="account-action-row" id="account-cave-shop-row">
+          <span class="aar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="aar-label">Cave Shop</span><span class="aar-chevron">›</span>
+        </button>
+        <a class="account-action-row" id="account-merch-row" href="https://feedthebear.printful.me/" target="_blank" rel="noopener noreferrer">
+          <span class="aar-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span><span class="aar-label">Bear Merch Store</span><span class="aar-chevron">›</span>
+        </a>
         <button class="account-action-row" id="account-review-link-btn">
           <span class="aar-icon" aria-hidden="true">📅</span><span class="aar-label">Year in Review</span><span class="aar-chevron prem-lock" aria-label="Grizzly feature">🔒</span>
         </button>
@@ -747,6 +761,8 @@
           <button class="more-menu-item" data-more="fortune">Fortune Cookie</button>
           <button class="more-menu-item" data-more="moodcal">Mood Calendar</button>
           <button class="more-menu-item" data-more="feedbear">Feed the Bear!</button>
+          <button class="more-menu-item" data-more="cave-shop">Cave Shop</button>
+          <a class="more-menu-item" href="https://feedthebear.printful.me/" target="_blank" rel="noopener noreferrer">Merch Store</a>
           <button class="more-menu-item" data-more="passport">Foodie Passport</button>
           <button class="more-menu-item" data-more="worldmap">Cuisine World Map</button>
           <div class="more-menu-section">Track</div>
@@ -1187,6 +1203,10 @@
           <img id="my-cave-home-img" src="/assets/caves/scene-cozy-3d.jpg" alt="My cave" loading="lazy" />
           <span class="my-cave-home-body"><b id="my-cave-home-title">My Bear Cave</b><span id="my-cave-home-meta"></span><span id="my-cave-home-badges" class="cave-badges hidden"></span></span>
         </button>
+        <div class="my-cave-shop-row">
+          <button id="my-cave-shop-btn" type="button" class="btn-primary" onclick="openCaveShop()">Cave Shop</button>
+          <a id="my-cave-merch-btn" class="btn-secondary" href="https://feedthebear.printful.me/" target="_blank" rel="noopener noreferrer">Merch Store</a>
+        </div>
         <button id="my-cave-makes-btn" type="button" class="btn-secondary" style="width:100%;margin-top:8px" onclick="openMakesShowcase()">I Made This - my home cooking</button>
         <button id="my-cave-cities-btn" type="button" class="btn-secondary" style="width:100%;margin-top:8px" onclick="openCityCaves()">City Caves - your shelves by city</button>
         <p class="my-cave-sync sync-status-text" role="status"></p>
@@ -1350,7 +1370,7 @@
     <div class="app-footer-legal">
       <span>A product in the NyxCollective LLC line.</span>
       <span>Feed The Bear&trade; &copy; 2026 NyxCollective LLC. All rights reserved.</span>
-      <span><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="delete-account.html">Delete account</a> · <a href="mailto:support@feed-the-bear.com">Support</a></span>
+      <span><a href="https://feedthebear.printful.me/" target="_blank" rel="noopener noreferrer">Merch</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="delete-account.html">Delete account</a> · <a href="mailto:support@feed-the-bear.com">Support</a></span>
     </div>
   </footer>
 
