@@ -47,14 +47,14 @@ function initMap () {
   const container = document.getElementById('map-container');
   if (!container) return;
   state.mapLeaflet = L.map(container, { center: [39.8283, -98.5795], zoom: 4 });
-  // ftb-v275: CARTO's dark basemap instead of the default pale OSM tiles,
-  // so the map sits in the same dark forest world as the rest of the app.
-  // The tile pane gets a green tint in style.css (.leaflet-tile-pane).
-  // Free with attribution, no API key; credit stays visible in the corner.
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '\u00a9 <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> contributors \u00a9 <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains: 'abcd',
-    maxZoom: 20,
+  // ftb-v286: back to the standard OpenStreetMap tiles that worked at
+  // v274. The CARTO dark tiles tried in v275 served blank tiles stamped
+  // "API KEY REQUIRED" on the live site, so the map showed no streets.
+  // The dark forest look now comes from the tile-pane filter in
+  // style.css (.leaflet-tile-pane), not from the tile source.
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '\u00a9 <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19,
   }).addTo(state.mapLeaflet);
   state.mapLeaflet.on('zoomend', drawMapPins);
   window.__ftbOpenDetail = id => openDetailModal(id);

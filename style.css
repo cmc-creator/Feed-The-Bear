@@ -12630,11 +12630,13 @@ body:not(.light-mode) .list-search-input {
 body:not(.light-mode) .filter-bar #search-input::placeholder { color: rgba(240,226,203,.45); }
 body:not(.light-mode) .filter-bar .filter-select option { background: #2a1d12; color: #f6ecdc; }
 
-/* The map: CARTO dark tiles (map.js) under a green tint, so the
-   basemap reads as dark forest floor instead of pale street paper.
-   Only the tile pane is filtered - pins, clusters and popups keep
-   their own colours, and roads/labels stay light on dark. */
-.leaflet-tile-pane { filter: sepia(.30) hue-rotate(48deg) saturate(.55) brightness(.95); }
+/* The map: standard OSM tiles (map.js) under the dark treatment -
+   invert plus hue-rotate turns the pale street paper into a dark
+   basemap while labels stay readable, and brightness/contrast keep
+   it soft. The filter sits on the tile pane only; Leaflet keeps
+   pins, clusters, popups and controls in separate panes, so they
+   keep their own colours. */
+.leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(0.92) contrast(0.92); }
 
 /* Owned textures, turned up: the wood under the home modules and
    restaurant cards was there all along, just buried. The scrim
