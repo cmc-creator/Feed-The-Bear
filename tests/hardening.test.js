@@ -356,5 +356,8 @@ const { ROOT, check, finish } = require('./lib');
     check(fs.existsSync(path.join(ROOT, 'assets', 'merch', m)), `Printful merch photo assets/merch/${m} exists on disk`);
   }
 
+  // 36. Public Cave Page (api/creator.js) HD wood, PNG cutouts, cuisine filters, and Swipe Together CTA
+  check(creatorSrc.includes('cave-cutout-item') && creatorSrc.includes('cave-picks-filters') && creatorSrc.includes("assets/textures/wood.jpg") && creatorSrc.includes('action=swipe'), 'api/creator.js uses HD wood texture, PNG cutouts, cuisine filters, and Swipe Together CTA');
+
   finish('hardening');
 })();

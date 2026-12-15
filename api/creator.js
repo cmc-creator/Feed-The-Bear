@@ -275,77 +275,61 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .cave-scene { position: relative; aspect-ratio: 4 / 3; margin-top: 16px; border-radius: 20px; overflow: hidden;
       background: var(--card);
       background-size: cover; background-position: center 30%;
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 0 -40px 80px rgba(0,0,0,.45), 0 12px 30px rgba(0,0,0,.35);
+      border: 1px solid rgba(243, 206, 138, .40);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 0 -40px 80px rgba(0,0,0,.45), 0 14px 34px rgba(0,0,0,.45);
     }
-    /* Christmas caves come alive: a muted looping video of the bear
-       fills the scene frame over the still scene photo, which stays
-       underneath as the fallback (and serves as the video's poster)
-       whenever the video cannot play. A room tab still wins over the
-       video, exactly like it wins over the decor, and reduced motion
-       keeps the still. */
     .cave-scene-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
     body[data-cave-room] .cave-scene-video { display: none; }
     @media (prefers-reduced-motion: reduce) { .cave-scene-video { display: none; } }
-    .cave-decor { position: absolute; inset: 0; }
-    /* Room tabs under the scene: Living Room + every room the owner has
-       earned. Tapping one swaps the scene to that room's 3D picture. */
+    .cave-decor { position: absolute; inset: 0; pointer-events: none; }
     .cave-room-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .cave-room-tab { border: 1px solid rgba(255,255,255,.18); background: transparent; color: var(--text); border-radius: 999px; padding: 7px 14px; font-size: .85rem; cursor: pointer; }
-    .cave-room-tab.on { background: var(--accent); border-color: transparent; color: #1b130b; font-weight: 800; }
-    /* The scene is a room, not a row: big pieces take a third each
-       (fireplace left, couch centre, bed right), small pieces sit on the
-       floor in front of them, and z-index is the depth — the rug is the
-       floor (0), wall and back pieces sit behind (1), the furniture
-       sits mid-room (2), small floor pieces sit in front (3), and
-       hanging lights sit above it all (4). The slight darkening blends
-       each photo into the cave's moody light. */
-    .cave-decor-item { position: absolute; object-fit: cover; border-radius: 14px; box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4); filter: brightness(.92) saturate(1.05); }
-    .decor-lights { left: 15%; top: 3%; width: 70%; height: 12%; z-index: 4; border-radius: 999px; }
-    .decor-chandelier { left: 37%; top: 0; width: 26%; height: 16%; z-index: 4; }
-    .decor-lantern { left: 44%; top: 2%; width: 13%; aspect-ratio: 1; z-index: 4; }
-    .decor-shelf { right: 5%; top: 20%; width: 30%; aspect-ratio: 1; z-index: 1; }
-    .decor-posters { left: 5%; top: 18%; width: 28%; aspect-ratio: 1; z-index: 1; }
-    .decor-trophy { right: 4%; bottom: 30%; width: 25%; aspect-ratio: 1; z-index: 1; }
-    .decor-plant { left: 30%; bottom: 2%; width: 12%; aspect-ratio: 1; z-index: 3; }
-    .decor-fireplace { left: 2%; bottom: 10%; width: 30%; aspect-ratio: 1; z-index: 1; }
-    .decor-throne { left: 35%; bottom: 12%; width: 30%; aspect-ratio: 1; z-index: 1; }
-    .decor-barcart { right: 4%; bottom: 4%; width: 24%; aspect-ratio: 1; z-index: 2; }
-    .decor-campfire { left: 69%; bottom: 2%; width: 16%; aspect-ratio: 1; z-index: 3; }
+    .cave-room-tab { border: 1px solid rgba(243,206,138,.28); background: rgba(28,18,11,.72); color: var(--text); border-radius: 999px; padding: 7px 14px; font-size: .85rem; cursor: pointer; }
+    .cave-room-tab.on { background: linear-gradient(180deg, #ffedb5, #f5b942); border-color: transparent; color: #2a180a; font-weight: 800; }
+    .cave-decor-item, .cave-cutout-item { position: absolute; object-fit: contain; border-radius: 0; box-shadow: none; background: transparent; filter: drop-shadow(0 6px 12px rgba(0,0,0,.72)) brightness(.94) contrast(1.04); }
+    .decor-lights { left: 4%; top: 0; width: 92%; height: 22%; object-fit: cover; z-index: 4; mix-blend-mode: screen; filter: drop-shadow(0 0 8px rgba(255,200,90,.65)); }
+    .decor-chandelier { left: 38%; top: 0; width: 24%; height: 22%; z-index: 4; }
+    .decor-lantern { left: 44%; top: 1%; width: 12%; aspect-ratio: 1; z-index: 4; }
+    .decor-shelf { right: 4%; top: 16%; width: 24%; aspect-ratio: 1; z-index: 1; }
+    .decor-posters { left: 4%; top: 16%; width: 22%; aspect-ratio: 1; z-index: 1; }
+    .decor-trophy { right: 4%; bottom: 32%; width: 20%; aspect-ratio: 1; z-index: 1; }
+    .decor-plant { left: 2%; bottom: 2%; width: 16%; aspect-ratio: 1; z-index: 3; }
+    .decor-fireplace { left: 2%; bottom: 6%; width: 26%; aspect-ratio: 1; z-index: 1; }
+    .decor-throne { left: 36%; bottom: 8%; width: 26%; aspect-ratio: 1; z-index: 1; }
+    .decor-barcart { right: 3%; bottom: 3%; width: 20%; aspect-ratio: 1; z-index: 2; }
+    .decor-campfire { left: 72%; bottom: 2%; width: 16%; aspect-ratio: 1; z-index: 3; }
     .decor-crystal { left: 86%; bottom: 1%; width: 12%; aspect-ratio: 1; z-index: 3; }
-    .decor-candle { left: 62%; bottom: 1%; width: 9%; aspect-ratio: 1; z-index: 3; }
-    .decor-honeypot { left: 17%; bottom: 1%; width: 11%; aspect-ratio: 1; z-index: 3; }
+    .decor-candle { left: 63%; bottom: 1%; width: 9%; aspect-ratio: 1; z-index: 3; }
+    .decor-honeypot { left: 19%; bottom: 1%; width: 11%; aspect-ratio: 1; z-index: 3; }
     .decor-mushroom { left: 3%; bottom: 1%; width: 12%; aspect-ratio: 1; z-index: 3; }
-    .decor-picnic { left: 70%; bottom: 1%; width: 24%; height: 12%; z-index: 3; }
-    .decor-rug { left: 15%; bottom: 0; width: 70%; height: 8%; z-index: 0; }
-    .furn-couch { left: 35%; bottom: 6%; width: 30%; aspect-ratio: 4 / 3; z-index: 2; }
-    .furn-bed { right: 2%; bottom: 6%; width: 30%; aspect-ratio: 4 / 3; z-index: 2; }
+    .decor-picnic { left: 72%; bottom: 1%; width: 22%; height: 14%; z-index: 3; }
+    .decor-rug { left: 18%; bottom: 0; width: 64%; height: 11%; z-index: 0; }
+    .furn-couch { left: 35%; bottom: 4%; width: 28%; aspect-ratio: 4 / 3; z-index: 2; }
+    .furn-bed { right: 2%; bottom: 4%; width: 28%; aspect-ratio: 4 / 3; z-index: 2; }
     .furn-table { left: 40%; bottom: 1%; width: 20%; aspect-ratio: 4 / 3; z-index: 3; }
-    .furn-lamp { right: 7%; bottom: 32%; width: 14%; aspect-ratio: 1; z-index: 4; }
-    .furn-fridge { right: 2%; bottom: 5%; width: 20%; aspect-ratio: 3 / 4; z-index: 2; }
-    .furn-sink { left: 3%; bottom: 4%; width: 22%; aspect-ratio: 4 / 3; z-index: 2; }
+    .furn-lamp { right: 6%; bottom: 28%; width: 14%; aspect-ratio: 1; z-index: 4; }
+    .furn-fridge { right: 2%; bottom: 4%; width: 18%; aspect-ratio: 3 / 4; z-index: 2; }
+    .furn-sink { left: 3%; bottom: 3%; width: 20%; aspect-ratio: 4 / 3; z-index: 2; }
     .cave-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 10px; }
     .cave-theme { color: var(--dim); font-size: .85rem; }
     .cave-points { color: var(--gold); font-weight: 800; font-size: .9rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
     .cave-vote { text-align: center; margin-top: 14px; }
     .cave-vote button { border: 0; border-radius: 999px; padding: 10px 18px; background: var(--accent); color: #1b130b; font-weight: 800; font-size: .95rem; cursor: pointer; }
     .cave-vote-count { color: var(--dim); font-size: .82rem; margin-top: 6px; }
-    /* Leave a gift: a visitor picks one small gift for the cave owner —
-       a food for their pantry or a decor piece for their cave. One gift
-       per visitor per day, free, no account needed. */
     .cave-gift { text-align: center; margin-top: 14px; }
     .cave-gift h2 { font-size: 1rem; margin: 0 0 4px; }
     .cave-gift p { color: var(--dim); font-size: .85rem; margin: 0 0 10px; }
     .cave-gift-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-    .cave-gift-chip { border: 1px solid rgba(255,255,255,.14); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 12px 5px 5px; font-size: .85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .cave-gift-chip { border: 1px solid rgba(243,206,138,.28); background: linear-gradient(160deg, rgba(48,31,20,.90), rgba(24,15,10,.95)), url('/assets/textures/wood.jpg') center/cover; color: var(--text); border-radius: 999px; padding: 5px 12px 5px 5px; font-size: .85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .cave-gift-chip img { width: 28px; height: 28px; object-fit: cover; border-radius: 8px; }
     .cave-gift-chip:disabled { opacity: .55; cursor: default; }
     .cave-gift-note { color: var(--dim); font-size: .82rem; margin-top: 8px; }
+    .cave-picks-filters { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 12px; padding-bottom: 2px; scrollbar-width: none; }
+    .cave-picks-filters::-webkit-scrollbar { display: none; }
+    .cave-filter-pill { flex-shrink: 0; border: 1px solid rgba(243,206,138,.28); background: rgba(28,18,11,.72); color: var(--dim); border-radius: 999px; padding: 6px 12px; font-size: .8rem; font-weight: 700; cursor: pointer; }
+    .cave-filter-pill.on { background: linear-gradient(180deg, #ffedb5, #f5b942); color: #2a180a; border-color: transparent; font-weight: 800; }
     .makes { margin-top: 26px; }
     .makes h2 { font-size: 1.25rem; margin: 0 0 2px; }
     .makes-sub { color: var(--dim); font-size: .88rem; margin: 0 0 12px; }
-    /* Want to Try: her list of places she has not been to yet, shared so
-       a friend can put the same place on their own list. The add button
-       is a quiet gold outline pill - the section is a list, not an ad. */
     .wants { margin-top: 26px; }
     .wants h2 { font-size: 1.25rem; margin: 0 0 2px; }
     .wants-sub { color: var(--dim); font-size: .88rem; margin: 0 0 12px; }
@@ -364,8 +348,8 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .make-notes { font-size: .84rem; margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .make-link { font-size: .84rem; font-weight: 700; color: var(--gold); }
     .spots { display: grid; gap: 10px; }
-    .spot { display: flex; gap: 12px; align-items: center; background: var(--card); border-radius: 14px; padding: 12px; }
-    .ph { width: 56px; height: 56px; flex-shrink: 0; border-radius: 10px; background: rgba(255,255,255,.06); display: grid; place-items: center; font-size: 1.6rem; overflow: hidden; }
+    .spot { display: flex; gap: 12px; align-items: center; background: linear-gradient(160deg, rgba(46,30,20,.90), rgba(22,14,9,.95)), url('/assets/textures/wood.jpg') center/cover; border: 1px solid rgba(243,206,138,.26); border-radius: 14px; padding: 12px; box-shadow: 0 6px 16px rgba(0,0,0,.32); }
+    .ph { width: 56px; height: 56px; flex-shrink: 0; border-radius: 10px; background: rgba(243,206,138,.10); border: 1px solid rgba(243,206,138,.22); color: var(--gold); display: grid; place-items: center; overflow: hidden; }
     .ph img { width: 100%; height: 100%; object-fit: cover; }
     .body { min-width: 0; flex: 1; }
     .name { font-weight: 800; overflow-wrap: anywhere; }
@@ -374,7 +358,7 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .get { font-size: .84rem; margin-top: 3px; }
     .get b { color: var(--gold); }
     .skip { font-size: .8rem; color: var(--dim); }
-    .empty { background: var(--card); border-radius: 14px; padding: 16px; text-align: center; color: var(--dim); }
+    .empty { background: linear-gradient(160deg, rgba(46,30,20,.90), rgba(22,14,9,.95)), url('/assets/textures/wood.jpg') center/cover; border: 1px solid rgba(243,206,138,.26); border-radius: 14px; padding: 16px; text-align: center; color: var(--dim); }
     .cta { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--bg) 30%); }
     .cta a { display: block; max-width: 520px; margin: 0 auto; padding: 16px; border-radius: 16px; background: var(--accent); color: #1b130b; font-weight: 800; font-size: 1.05rem; text-align: center; text-decoration: none; }
     .cta small { display: block; text-align: center; color: var(--dim); font-size: .78rem; margin-top: 6px; }
@@ -518,8 +502,10 @@ module.exports = async function handler (req, res) {
     // furniture on top would rebuild the collage. Graded shop themes
     // still show the placed pieces.
     const is3dScene = CAVE_3D_SCENES.has(cave.theme);
-    const decorRow = is3dScene ? '' : cave.decor.map(id => `<img class="cave-decor-item decor-${id}" src="/assets/caves/${CAVE_DECOR_PHOTOS[id]}" alt="${esc(CAVE_DECOR_LABELS[id])}" onerror="this.remove()" />`).join('');
-    const furnitureRow = is3dScene ? '' : (cave.furniture || []).map(id => `<img class="cave-decor-item furn-${id}" src="/assets/caves/${CAVE_FURNITURE_PHOTOS[id]}" alt="${esc(CAVE_FURNITURE_LABELS[id])}" onerror="this.remove()" />`).join('');
+    const cutoutSrc = f => '/assets/caves/cutouts/' + String(f || '').replace(/\.jpg$/i, '.png');
+    const itemCls = is3dScene ? 'cave-cutout-item' : 'cave-decor-item';
+    const decorRow = cave.decor.map(id => `<img class="${itemCls} decor-${id}" src="${cutoutSrc(CAVE_DECOR_PHOTOS[id])}" alt="${esc(CAVE_DECOR_LABELS[id])}" onerror="this.remove()" />`).join('');
+    const furnitureRow = (cave.furniture || []).map(id => `<img class="${itemCls} furn-${id}" src="${cutoutSrc(CAVE_FURNITURE_PHOTOS[id])}" alt="${esc(CAVE_FURNITURE_LABELS[id])}" onerror="this.remove()" />`).join('');
     // Christmas only: the hero scene comes alive as a muted looping
     // video laid over the still scene photo. The still stays in place
     // underneath (the theme's background-image) and doubles as the
@@ -720,10 +706,16 @@ document.addEventListener('DOMContentLoaded', function () {
     const ownerEditHref = (action, list, n, a) => `/app.html?action=${action}&list=${list}&name=${encodeURIComponent(n)}${a ? `&addr=${encodeURIComponent(a)}` : ''}`;
     const ownerEditRow = (list, n, a) => `<div class="owner-edit-row" style="display:none"><a class="owner-edit-btn" href="${esc(ownerEditHref('edit', list, n, a))}">Edit</a><a class="owner-edit-btn" href="${esc(ownerEditHref('move', list, n, a))}">${list === 'been' ? 'Move to Want to Try' : 'Move to Been There'}</a><a class="owner-edit-btn owner-edit-danger" href="${esc(ownerEditHref('remove', list, n, a))}">Remove</a></div>`;
 
+    const spotSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>';
+    const panSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true"><circle cx="10" cy="12" r="7"/><path d="m15 17 5 5"/></svg>';
+    const cuisines = [...new Set(picks.map(p => p.c).filter(Boolean))].slice(0, 12);
+    const filterPills = cuisines.length >= 2
+      ? `<div class="cave-picks-filters" id="cave-picks-filters"><button type="button" class="cave-filter-pill on" data-cuisine="">All (${picks.length})</button>${cuisines.map(c => `<button type="button" class="cave-filter-pill" data-cuisine="${esc(c)}">${esc(c)}</button>`).join('')}</div>`
+      : '';
     const pickSaveHref = (n, a) => `/app.html?share-target=1&title=${encodeURIComponent(n)}${a ? `&addr=${encodeURIComponent(a)}` : ''}&src=${encodeURIComponent(handle)}${ref2}`;
     const spots = picks.length
-      ? picks.map(p => `<div class="spot">
-          <div class="ph">${p.p ? `<img src="${esc(p.p)}" alt="" loading="lazy" />` : emojiFor(p.c)}</div>
+      ? filterPills + picks.map(p => `<div class="spot" data-cuisine="${esc(p.c || '')}">
+          <div class="ph">${p.p ? `<img src="${esc(p.p)}" alt="" loading="lazy" />` : spotSvg}</div>
           <div class="body">
             <div class="name">${esc(p.n)}</div>
             <div class="meta">${esc([p.c, p.a].filter(Boolean).join(' · '))}${p.r ? ` <span class="stars">${'★'.repeat(p.r)}</span>` : ''}</div>
@@ -765,7 +757,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <p class="wants-sub">Places ${esc(name)} wants to try - they have not been to these yet. Tap one to put it on your own Want to Try list.</p>
     ${ownerAdd.want}
     <div class="spots">${wants.map(w => `<div class="spot">
-          <div class="ph">${w.p ? `<img src="${esc(w.p)}" alt="" loading="lazy" />` : emojiFor(w.c)}</div>
+          <div class="ph">${w.p ? `<img src="${esc(w.p)}" alt="" loading="lazy" />` : spotSvg}</div>
           <div class="body">
             <div class="name">${esc(w.n)}</div>
             <div class="meta">${esc([w.c, w.a].filter(Boolean).join(' · '))}</div>
@@ -786,7 +778,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <p class="makes-sub">Home cooking from ${esc(name)}'s own kitchen. Made at home, not a restaurant.</p>
     ${ownerAdd.make}
     <div class="spots">${makes.map(m => `<div class="spot">
-          <div class="ph">${m.p ? `<img src="${esc(m.p)}" alt="" loading="lazy" />` : '🍳'}</div>
+          <div class="ph">${m.p ? `<img src="${esc(m.p)}" alt="" loading="lazy" />` : panSvg}</div>
           <div class="body">
             <div class="name">${esc(m.n)}${m.again ? '<span class="make-again">Would make again</span>' : ''}</div>
             <div class="meta">Made at home</div>
@@ -822,7 +814,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // The owner never sees it (the script at the end of the page
     // hides it for her, like the bottom bar).
     const firstName = name.trim().split(/\s+/)[0] || name;
-    const followTop = `<div class="follow-top"><a class="follow-top-btn" href="${esc(join)}">Follow ${esc(firstName)}</a></div>`;
+    const followTop = `<div class="follow-top"><a class="follow-top-btn" href="${esc(join)}">Follow ${esc(firstName)}</a></div><div style="text-align:center;margin:-10px 0 18px"><a class="pick-save" href="/app.html?action=swipe">Swipe Together</a></div>`;
 
     const description = picks.length
       ? `${picks.length} spots${orders ? ` and ${orders} go-to orders` : ''} from ${name}. Save them to your own list on Feed The Bear, free.`
@@ -985,6 +977,19 @@ document.addEventListener('DOMContentLoaded', function () {
     } else {
       fallbackCopy();
     }
+  });
+})();
+(function () {
+  var bar = document.getElementById('cave-picks-filters');
+  if (!bar) return;
+  bar.addEventListener('click', function (e) {
+    var pill = e.target.closest('[data-cuisine]');
+    if (!pill) return;
+    var want = pill.getAttribute('data-cuisine') || '';
+    bar.querySelectorAll('.cave-filter-pill').forEach(function (b) { b.classList.toggle('on', b === pill); });
+    document.querySelectorAll('#where-i-ate .spot[data-cuisine]').forEach(function (card) {
+      card.style.display = (!want || card.getAttribute('data-cuisine') === want) ? '' : 'none';
+    });
   });
 })();
 </script>`,
