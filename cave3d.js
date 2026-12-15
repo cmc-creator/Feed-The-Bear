@@ -49,18 +49,16 @@
     if (loadingPromise) return loadingPromise;
     loadingPromise = (async () => {
       try {
-        const [T, O, G, D, E] = await Promise.all([
+        const [T, O, G, D] = await Promise.all([
           import(`${THREE_CDN}`),
           import(`${THREE_CDN}/examples/jsm/controls/OrbitControls.js`),
           import(`${THREE_CDN}/examples/jsm/loaders/GLTFLoader.js`),
           import(`${THREE_CDN}/examples/jsm/loaders/DRACOLoader.js`),
-          import(`${THREE_CDN}/examples/jsm/environments/RoomEnvironment.js`),
         ]);
         threeMod = T;
         orbitMod = O;
         gltfMod = G;
         dracoMod = D;
-        envMod = E;
         return true;
       } catch (err) {
         console.warn('[Cave3D] Three.js load failed:', err && err.message ? err.message : err);
@@ -922,6 +920,7 @@
     scene.add(weatherPoints);
 
     let rafId = 0;
+    let throttleTimer = 0;
     let disposed = false;
     const startTime = performance.now();
     let lastTime = startTime;
@@ -944,7 +943,6 @@
 
     function tick(now) {
       if (disposed) return;
-      rafId = requestAnimationFrame(tick);
       const dt = Math.min((now - lastTime) * 0.001, 0.05);
       lastTime = now;
       const t = (now - startTime) * 0.001;
@@ -1115,7 +1113,18 @@
         bearModel.scale.setScalar(bearBaseScale);
       }
       controls.update();
+      const renderStart = performance.now();
       renderer.render(scene, camera);
+      const renderMs = performance.now() - renderStart;
+      if (!disposed) {
+        if (renderMs > 40) {
+          throttleTimer = setTimeout(() => {
+            if (!disposed) rafId = requestAnimationFrame(tick);
+          }, Math.min(250, Math.round(renderMs * 1.5)));
+        } else {
+          rafId = requestAnimationFrame(tick);
+        }
+      }
     }
     rafId = requestAnimationFrame(tick);
 
@@ -1123,6 +1132,7 @@
       feed: triggerFeed,
       dispose() {
         disposed = true;
+        clearTimeout(throttleTimer);
         cancelAnimationFrame(rafId);
         if (ro) ro.disconnect();
         renderer.domElement.removeEventListener('pointermove', onPointerMove);
