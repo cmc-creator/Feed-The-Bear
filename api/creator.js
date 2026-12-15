@@ -251,37 +251,44 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     * { box-sizing: border-box; }
     body { margin: 0; color: var(--text); font: 500 1rem/1.45 system-ui, -apple-system, sans-serif;
       background:
-        radial-gradient(120% 55% at 50% 0%, var(--glow), transparent 62%),
-        radial-gradient(90% 45% at 50% 108%, var(--glow2), transparent 62%),
-        linear-gradient(180deg, var(--bg), #100d0a 135%);
+        radial-gradient(120% 55% at 50% 0%, rgba(243, 206, 138, .12), transparent 62%),
+        linear-gradient(180deg, rgba(16, 11, 7, .82), rgba(10, 7, 4, .94)),
+        url('/assets/textures/wood.jpg') center top / 680px auto repeat;
+      background-color: #120c07;
     }
     body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
-      box-shadow: inset 0 0 140px rgba(0,0,0,.55);
+      box-shadow: inset 0 0 140px rgba(0,0,0,.65);
     }
-    main { max-width: 520px; margin: 0 auto; padding: 28px 16px 120px; position: relative; z-index: 1; }
-    header { text-align: center; margin-bottom: 20px; }
-    .bear { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--card), 0 10px 22px rgba(0,0,0,.5); }
-    h1 { font-size: 1.6rem; line-height: 1.2; margin: 12px 0 4px; overflow-wrap: anywhere; }
+    main { max-width: 540px; margin: 0 auto; padding: 24px 16px 120px; position: relative; z-index: 1; }
+    header {
+      text-align: center; margin-bottom: 18px; padding: 20px 16px 16px; border-radius: 20px;
+      background: linear-gradient(160deg, rgba(46, 30, 20, .92), rgba(22, 14, 9, .96)), url('/assets/textures/wood.jpg') center/cover;
+      border: 1px solid rgba(243, 206, 138, .36);
+      box-shadow: 0 16px 36px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,225,175,.14);
+    }
+    .bear { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px rgba(243, 206, 138, .55), 0 10px 22px rgba(0,0,0,.5); }
+    h1 { font-size: 1.6rem; line-height: 1.2; margin: 12px 0 4px; overflow-wrap: anywhere; color: #fff5e1; }
     .handle { color: var(--gold); font-weight: 700; }
     .lead { color: var(--dim); margin: 6px 0 0; }
-    /* The cave is a big scene now: the theme photo fills a tall 4:3 frame,
-       and each decoration is placed in it like furniture in a room —
-       grounded on the floor, hung from the top, or set on the wall. The
-       page itself stays dark so the scene is the cave. The position map
-       below is shared with the in-app preview (style.css) — keep the
-       two in sync. */
-    body[data-cave-theme] { background-image: none; }
-    .cave-scene { position: relative; aspect-ratio: 4 / 3; margin-top: 16px; border-radius: 20px; overflow: hidden;
+    body[data-cave-theme] {
+      background-image:
+        radial-gradient(120% 55% at 50% 0%, rgba(243, 206, 138, .12), transparent 62%),
+        linear-gradient(180deg, rgba(16, 11, 7, .82), rgba(10, 7, 4, .94)),
+        url('/assets/textures/wood.jpg');
+      background-size: auto, auto, 680px auto;
+      background-repeat: no-repeat, no-repeat, repeat;
+      background-attachment: scroll;
+    }
+    .cave-scene { position: relative; aspect-ratio: 4 / 3; margin-top: 16px; border-radius: 16px; overflow: hidden;
       background: var(--card);
       background-size: cover; background-position: center 30%;
-      border: 1px solid rgba(243, 206, 138, .40);
+      border: 1px solid rgba(243, 206, 138, .44);
       box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 0 -40px 80px rgba(0,0,0,.45), 0 14px 34px rgba(0,0,0,.45);
     }
-    .cave-scene-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+    .cave-scene-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; z-index: 1; }
     body[data-cave-room] .cave-scene-video { display: none; }
     @media (prefers-reduced-motion: reduce) { .cave-scene-video { display: none; } }
-    .cave-decor { position: absolute; inset: 0; pointer-events: none; }
+    .cave-decor { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
     .cave-room-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .cave-room-tab { border: 1px solid rgba(243,206,138,.28); background: rgba(28,18,11,.72); color: var(--text); border-radius: 999px; padding: 7px 14px; font-size: .85rem; cursor: pointer; }
     .cave-room-tab.on { background: linear-gradient(180deg, #ffedb5, #f5b942); border-color: transparent; color: #2a180a; font-weight: 800; }
@@ -363,36 +370,22 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .cta a { display: block; max-width: 520px; margin: 0 auto; padding: 16px; border-radius: 16px; background: var(--accent); color: #1b130b; font-weight: 800; font-size: 1.05rem; text-align: center; text-decoration: none; }
     .cta small { display: block; text-align: center; color: var(--dim); font-size: .78rem; margin-top: 6px; }
     .home { display: block; text-align: center; margin-top: 24px; color: var(--gold); }
-    .cave-home-row { text-align: left; padding-top: calc(14px + env(safe-area-inset-top, 0px)); margin-bottom: 16px; }
-    .cave-home { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 10px 20px; border-radius: 999px; background: var(--accent); color: #1b130b; font-weight: 800; font-size: 1rem; text-decoration: none; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
-    /* Two shiny gold doors under the cave header: where they ate and what
-       they cooked, so a visitor never has to hunt down the page for
-       either. Gold gradient in the page's own gold family, with a gloss
-       sweep across the top half for the shine. */
+    .cave-home-row { text-align: left; padding-top: calc(14px + env(safe-area-inset-top, 0px)); margin-bottom: 14px; }
+    .cave-home { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 10px 20px; border-radius: 999px; background: linear-gradient(180deg, #f3ce8a, #d89e4e); color: #2a180a; border: 1px solid #4d2c12; font-weight: 800; font-size: .96rem; text-decoration: none; box-shadow: 0 6px 16px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,244,214,.45); }
     html { scroll-behavior: smooth; }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-    .cave-jump { display: flex; gap: 10px; margin: 2px 0 20px; }
-    .cave-jump a { position: relative; overflow: hidden; flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 8px; border-radius: 16px; text-decoration: none; text-align: center; font-weight: 800; font-size: 1rem; color: #3a2405; white-space: nowrap;
-      background: linear-gradient(180deg, #ffedb5 0%, #ffd98a 38%, #f5b942 72%, #dd9425 100%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -2px 5px rgba(120,60,0,.35), 0 8px 20px rgba(0,0,0,.4); }
-    .cave-jump a::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.5) 48%, transparent 64%); }
+    .cave-jump { display: flex; gap: 10px; margin: 2px 0 16px; }
+    .cave-jump a { position: relative; overflow: hidden; flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 8px; border-radius: 14px; text-decoration: none; text-align: center; font-weight: 800; font-size: .95rem; color: #fff5e1; white-space: nowrap;
+      background: linear-gradient(160deg, rgba(64, 38, 18, .94), rgba(34, 20, 10, .96)), url('/assets/textures/wood.jpg') center/cover;
+      border: 1px solid rgba(243, 206, 138, .44);
+      box-shadow: inset 0 1px 0 rgba(255, 225, 175, .18), 0 6px 16px rgba(0,0,0,.38); }
     .cave-jump a:active { transform: translateY(1px); }
-    /* Three doors share the row: slightly smaller type so every label
-       still sits on one line on a phone. */
-    .cave-jump.three a { font-size: .92rem; padding: 12px 4px; }
+    .cave-jump.three a { font-size: .88rem; padding: 10px 4px; }
     #where-i-ate, #want-to-try, #what-i-cooked { scroll-margin-top: 20px; }
-    /* Share this cave: a full-width shiny gold button in the same
-       family as the doors, sitting with them under the header - the
-       cave's owner shares her page from the page itself, and a visitor
-       can pass it on the same way. The note under it confirms a copied
-       link, the way the gift note confirms a gift. */
-    .cave-share { margin: 0 0 20px; }
-    .cave-share-btn { position: relative; overflow: hidden; width: 100%; min-height: 52px; padding: 12px 8px; border: 0; border-radius: 16px; font: inherit; font-weight: 800; font-size: 1rem; color: #3a2405; cursor: pointer;
-      background: linear-gradient(180deg, #ffedb5 0%, #ffd98a 38%, #f5b942 72%, #dd9425 100%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -2px 5px rgba(120,60,0,.35), 0 8px 20px rgba(0,0,0,.4); }
-    .cave-share-btn::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.5) 48%, transparent 64%); }
+    .cave-share { margin: 0 0 18px; }
+    .cave-share-btn { position: relative; overflow: hidden; width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid #4d2c12; border-radius: 14px; font: inherit; font-weight: 800; font-size: 1rem; color: #2a180a; cursor: pointer;
+      background: linear-gradient(180deg, #f3ce8a 0%, #d89e4e 100%);
+      box-shadow: inset 0 1px 0 rgba(255,244,214,.55), 0 8px 20px rgba(0,0,0,.4); }
     .cave-share-btn:active { transform: translateY(1px); }
     .cave-share-note { text-align: center; color: var(--dim); font-size: .82rem; margin-top: 8px; }
     .cave-share-note:empty { margin-top: 0; }
