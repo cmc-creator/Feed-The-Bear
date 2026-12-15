@@ -922,7 +922,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="handle">@${esc(handle)}</div>
     <div class="cave-scene">${sceneVideo}<div class="cave-decor" aria-hidden="true">${decorRow}${furnitureRow}</div></div>
     ${roomTabs}
-    <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span><button type="button" id="cave-3d-btn" class="cave-3d-btn">View 3D</button><select id="cave-food-select" aria-label="Choose food" class="cave-3d-btn" style="padding:4px 8px"><option value="cheeseburger">Cheeseburger</option><option value="pizza">Pizza</option><option value="taco">Taco</option><option value="honeycomb">Honeycomb</option><option value="salmon">Salmon</option></select><button type="button" id="cave-feed-btn" class="cave-3d-btn">Feed Bear</button>${pointsRow}</div>
+    <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span><button type="button" id="cave-3d-btn" class="cave-3d-btn">View 3D</button><select id="cave-food-select" aria-label="Choose food" class="cave-3d-btn" style="padding:4px 8px"><option value="cheeseburger">Cheeseburger</option><option value="pizza">Pizza</option><option value="taco">Taco</option><option value="honeycomb">Honeycomb</option><option value="salmon">Salmon</option></select><button type="button" id="cave-feed-btn" class="cave-3d-btn">Feed the Bear</button>${pointsRow}</div>
     <p class="lead">Where ${esc(name)} eats and exactly what to order.</p>
   </header>
   ${followTop}
