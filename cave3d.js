@@ -278,15 +278,15 @@
       const wirePts = [];
       for (let i = 0; i < 11; i++) {
         const t = (i / 10) * 2 - 1;
-        const p = new THREE.Vector3(t * 2.0, 2.55 - 0.3 * (1 - t * t), 0.6);
+        const p = new THREE.Vector3(t * 2.75, 3.35 - 0.36 * (1 - t * t), 0.15);
         wirePts.push(p);
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), bulbMat);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), bulbMat);
         bulb.position.copy(p);
         g.add(bulb);
       }
       const wireCurve = new THREE.CatmullRomCurve3(wirePts);
       const wire = new THREE.Mesh(
-        new THREE.TubeGeometry(wireCurve, 32, 0.009, 6, false),
+        new THREE.TubeGeometry(wireCurve, 32, 0.01, 6, false),
         new THREE.MeshStandardMaterial({ color: 0x1e1812, roughness: 0.85 })
       );
       g.add(wire);
@@ -340,22 +340,22 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(pal.bg);
-    scene.fog = new THREE.FogExp2(pal.fog, 0.024);
+    scene.fog = new THREE.FogExp2(pal.fog, 0.015);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
     scene.environmentIntensity = 0.45;
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 50);
-    camera.position.set(0.18, 1.72, 4.45);
+    const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 60);
+    camera.position.set(0.22, 1.92, 5.15);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
-    controls.minDistance = 2.2;
-    controls.maxDistance = 6.5;
+    controls.minDistance = 2.4;
+    controls.maxDistance = 8.5;
     controls.minPolarAngle = Math.PI * 0.2;
     controls.maxPolarAngle = Math.PI * 0.48;
     controls.minAzimuthAngle = -Math.PI * 0.35;
@@ -573,7 +573,7 @@
             }
           }
         });
-        fitModel(THREE, root, 3.35, { x: 0, y: -0.35, z: -0.75 });
+        fitModel(THREE, root, 5.6, { x: 0, y: -0.65, z: -1.45 });
         caveRoot = root;
         scene.add(root);
         regroundAll();
