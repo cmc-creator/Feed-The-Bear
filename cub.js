@@ -602,7 +602,7 @@ window.Cub = (() => {
       if (!file || !sheet) return;
       const origHtml = scanBtn.innerHTML;
       scanBtn.disabled = true;
-      scanBtn.textContent = 'Reading image… 🐻';
+      scanBtn.textContent = 'Reading image…';
       say('Reading that screenshot for you…');
       track('quick_add_scan_started', {});
       try {

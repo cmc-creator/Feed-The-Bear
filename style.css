@@ -242,18 +242,27 @@ a.nav-btn { text-decoration: none; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid transparent;
-  color: #dfd0b8;
-  background: transparent;
-  box-shadow: none;
-  transition: transform var(--transition), background var(--transition), color var(--transition);
+  border: 2.5px solid #442916;
+  color: #221308;
+  background:
+    repeating-radial-gradient(
+      circle at 46% 48%,
+      #e6c38e 0px,
+      #e6c38e 3px,
+      #d7ad73 3.5px,
+      #d7ad73 5.5px,
+      #dfba83 6px,
+      #dfba83 8px
+    );
+  box-shadow: inset 0 0 0 1px rgba(92,58,32,.45), 0 3px 10px rgba(0,0,0,.38);
+  transition: transform var(--transition), filter var(--transition), border-color var(--transition);
 }
 @media (hover: hover) {
 #chat-toggle-btn:hover,
 #more-menu-btn:hover {
-  background: rgba(255,235,214,.09);
-  border-color: transparent;
-  color: #fff8ec;
+  filter: brightness(1.06);
+  border-color: #633c20;
+  color: #160b03;
 }
 }
 
@@ -264,7 +273,7 @@ a.nav-btn { text-decoration: none; }
 }
 
 #chat-toggle-btn {
-  color: #f6ead8;
+  color: #221308;
 }
 
 .header-add-btn {
@@ -275,21 +284,31 @@ a.nav-btn { text-decoration: none; }
   height: 36px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255,238,204,.55);
-  background: linear-gradient(135deg, #f3ce8a, #d89e4e);
-  color: #1f140a;
+  border: 2.5px solid #442916;
+  background:
+    repeating-radial-gradient(
+      circle at 30% 48%,
+      #eccb96 0px,
+      #eccb96 3px,
+      #ddb479 3.5px,
+      #ddb479 5.5px,
+      #e5c088 6px,
+      #e5c088 8px
+    );
+  color: #221308;
   font-family: inherit;
   font-size: .8rem;
   font-weight: 800;
   letter-spacing: .01em;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 12px rgba(0,0,0,.28);
-  transition: transform var(--transition), filter var(--transition), box-shadow var(--transition);
+  box-shadow: inset 0 0 0 1px rgba(92,58,32,.45), 0 3px 10px rgba(0,0,0,.38);
+  transition: transform var(--transition), filter var(--transition), border-color var(--transition);
 }
 @media (hover: hover) {
 .header-add-btn:hover {
   filter: brightness(1.06);
-  color: #1f140a;
+  border-color: #633c20;
+  color: #160b03;
 }
 }
 .header-add-btn svg { flex-shrink: 0; }
@@ -337,20 +356,33 @@ a.nav-btn { text-decoration: none; }
 .btn-primary {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 9px 18px;
-  background: linear-gradient(135deg, #e1b67c, #c99556);
-  color: #1a1310;
+  padding: 6px 18px;
+  border: 2.5px solid #442916;
+  background:
+    repeating-radial-gradient(
+      circle at 30% 48%,
+      #eccb96 0px,
+      #eccb96 3px,
+      #ddb479 3.5px,
+      #ddb479 5.5px,
+      #e5c088 6px,
+      #e5c088 8px
+    );
+  color: #221308;
   border-radius: var(--radius-xl);
   font-size: .85rem;
-  font-weight: 600;
+  font-weight: 700;
   transition: all var(--transition);
-  box-shadow: 0 8px 18px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.35);
+  box-shadow: inset 0 0 0 1px rgba(92,58,32,.45), 0 5px 14px rgba(0,0,0,.32);
 }
 @media (hover: hover) {
 .btn-primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 12px 24px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.42);
+  filter: brightness(1.06);
+  border-color: #633c20;
+  box-shadow: inset 0 0 0 1px rgba(92,58,32,.55), 0 8px 18px rgba(0,0,0,.38);
 }
 }
 .btn-primary:active { transform: translateY(0); }
@@ -448,17 +480,26 @@ button:focus-visible,
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  color: #dfd0b8;
-  border: 1px solid transparent;
-  background: transparent;
-  box-shadow: none;
+  color: #221308;
+  border: 2.5px solid #442916;
+  background:
+    repeating-radial-gradient(
+      circle at 46% 48%,
+      #e6c38e 0px,
+      #e6c38e 3px,
+      #d7ad73 3.5px,
+      #d7ad73 5.5px,
+      #dfba83 6px,
+      #dfba83 8px
+    );
+  box-shadow: inset 0 0 0 1px rgba(92,58,32,.45), 0 3px 10px rgba(0,0,0,.38);
   transition: all var(--transition);
 }
 @media (hover: hover) {
 .icon-btn:hover {
-  background: rgba(255,235,214,.09);
-  color: #fff8ec;
-  border-color: transparent;
+  filter: brightness(1.06);
+  color: #160b03;
+  border-color: #633c20;
 }
 }
 .icon-btn svg { width: 18px; height: 18px; }
@@ -2431,16 +2472,25 @@ body.celebrate-glow::before {
    the bear icon on phones so it stays visible and compact. */
 .header-cave-btn {
   display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 12px; cursor: pointer;
-  border-radius: 999px; font: inherit; font-size: .78rem; font-weight: 700; color: #f3e5cf;
-  background: linear-gradient(160deg, rgba(66,46,31,.95), rgba(40,28,19,.97));
-  border: 1px solid rgba(196,154,104,.38);
-  box-shadow: inset 0 1px 0 rgba(255,235,214,.16), 0 4px 12px rgba(0,0,0,.28);
-  transition: transform var(--transition), border-color var(--transition), background var(--transition), color var(--transition);
+  border-radius: 999px; font: inherit; font-size: .78rem; font-weight: 800; color: #221308;
+  background:
+    repeating-radial-gradient(
+      circle at 26% 48%,
+      #e6c38e 0px,
+      #e6c38e 3px,
+      #d7ad73 3.5px,
+      #d7ad73 5.5px,
+      #dfba83 6px,
+      #dfba83 8px
+    );
+  border: 2.5px solid #442916;
+  box-shadow: inset 0 0 0 1px rgba(92,58,32,.45), 0 3px 10px rgba(0,0,0,.38);
+  transition: transform var(--transition), filter var(--transition), border-color var(--transition);
 }
 @media (hover: hover) {
-.header-cave-btn:hover { background: linear-gradient(160deg, rgba(84,59,40,.96), rgba(48,34,23,.98)); border-color: rgba(232,186,120,.65); color: #fff8ec; }
+.header-cave-btn:hover { filter: brightness(1.06); border-color: #633c20; color: #160b03; }
 }
-.header-cave-btn .cave-btn-icon { font-size: .95rem; line-height: 1; }
+.header-cave-btn .cave-btn-icon { display: inline-flex; align-items: center; line-height: 1; }
 @media (max-width: 600px) {
  .header-cave-btn .cave-btn-label { display: none; } .header-cave-btn { width: auto; min-width: 36px; padding: 0 6px; justify-content: center; } 
 }
@@ -2474,8 +2524,18 @@ body.celebrate-glow::before {
 }
 .moss-core {
   position: relative; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-  background: radial-gradient(circle at 35% 30%, #fff6e2, #f3dfb8); color: #3d5a25;
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, .8), inset 0 -1px 3px rgba(90, 60, 20, .25);
+  background:
+    repeating-radial-gradient(
+      circle at 46% 48%,
+      #e6c38e 0px,
+      #e6c38e 2.5px,
+      #d7ad73 3px,
+      #d7ad73 4.5px,
+      #dfba83 5px,
+      #dfba83 6.5px
+    );
+  color: #221308;
+  box-shadow: inset 0 0 0 1px #442916, 0 1px 2px rgba(0,0,0,.35);
 }
 .moss-sparkle {
   position: absolute; width: 7px; height: 7px; pointer-events: none; opacity: 0;
@@ -4858,7 +4918,7 @@ body.guest-open #upgrade-overlay { z-index:7100; }
 @media (max-width: 768px) {
 
   .icon-btn, .chat-toggle-btn { min-width: 44px; min-height: 44px; padding: 10px; }
-  .btn-primary { padding: 10px 16px; font-size: .9rem; }
+  .btn-primary { padding: 7px 16px; font-size: .9rem; }
   .modal-card { border-radius: 20px 20px 0 0 !important; margin: auto 0 0; max-height: 92vh; overflow-y: auto; }
   .modal-overlay { align-items: flex-end; }
   .more-menu { right: -8px; width: 240px; }
@@ -8449,27 +8509,35 @@ body[data-ui-motion='playful'] .restaurant-grid.card-enter-run .restaurant-card:
   width: 36px;
   height: 36px;
   border-radius: 999px;
-  background: linear-gradient(160deg, rgba(66,46,31,.95), rgba(40,28,19,.97));
-  border: 1px solid rgba(196,154,104,.38);
+  background:
+    repeating-radial-gradient(
+      circle at 26% 48%,
+      #e6c38e 0px,
+      #e6c38e 3px,
+      #d7ad73 3.5px,
+      #d7ad73 5.5px,
+      #dfba83 6px,
+      #dfba83 8px
+    );
+  border: 2.5px solid #442916;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: .72rem;
   font-weight: 800;
   letter-spacing: .02em;
-  color: #f3e5cf;
+  color: #221308;
   cursor: pointer;
-  transition: transform .15s, box-shadow .15s, border-color .15s, background .15s, color .15s;
+  transition: transform .15s, filter .15s, border-color .15s;
   flex-shrink: 0;
-  box-shadow: inset 0 1px 0 rgba(255,235,214,.16), 0 4px 12px rgba(0,0,0,.28);
+  box-shadow: inset 0 0 0 1px rgba(92,58,32,.45), 0 3px 10px rgba(0,0,0,.38);
 }
 @media (hover: hover) {
 .account-header-btn:hover {
   transform: translateY(-1px);
-  background: linear-gradient(160deg, rgba(84,59,40,.96), rgba(48,34,23,.98));
-  border-color: rgba(232,186,120,.65);
-  color: #fff8ec;
-  box-shadow: inset 0 1px 0 rgba(255,235,214,.2), 0 6px 14px rgba(0,0,0,.32);
+  filter: brightness(1.06);
+  border-color: #633c20;
+  color: #160b03;
 }
 }
 
@@ -10702,7 +10770,7 @@ body:has(.share-nudge, #save-diary-nudge, #rate-prompt, .photo-reveal) #toast-co
 #header-avatar { width: 30px; height: 30px; flex: 0 0 auto; }
 #header-avatar .account-avatar-photo { width: 30px; height: 30px; }
 .header-user-name {
-  font-size: .8rem; font-weight: 700; color: #f4e4ca;
+  font-size: .8rem; font-weight: 800; color: #221308;
   /* ftb-v256: a fixed-width slot, not a max-width. The name lands a
      beat after first paint (profile init, then the cloud copy), and
      a pill that widens when it arrives wraps the whole header
@@ -12567,6 +12635,8 @@ body:not(.light-mode):not([data-theme-accent='midnight']) :is(.home-module, .res
     url('assets/textures/wood.jpg') center/cover no-repeat,
     radial-gradient(130% 100% at 100% 0%, rgba(126,166,96,.16), transparent 52%),
     linear-gradient(160deg, rgba(69,45,30,.96), rgba(34,22,16,.97));
+  border: 1.5px solid rgba(182,134,82,.45);
+  box-shadow: inset 0 1px 0 rgba(255,232,196,.12), 0 10px 28px rgba(0,0,0,.42);
 }
 /* Bark on the modal cards, same idea: grain visible, words safe. */
 body:not(.light-mode) .modal-card {
