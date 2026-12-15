@@ -249,13 +249,13 @@ async function fbSignOut () {
   _signingOut = true;
   window._ftbVerifyDismissed = false;
   window._ftbNeedsVerification = false;
+  try { localStorage.removeItem(LAST_ACCOUNT_KEY); } catch { /* private mode */ }
+  const em = document.getElementById('auth-email'); if (em) em.value = '';
+  const pw = document.getElementById('auth-password'); if (pw) pw.value = '';
   try {
     await _auth.signOut();
     if (window._ftbUid) _sessionTask = handleFirebaseUser(null);
     await _sessionTask;
-    try { localStorage.removeItem(LAST_ACCOUNT_KEY); } catch { /* private mode */ }
-    const em = document.getElementById('auth-email'); if (em) em.value = '';
-    const pw = document.getElementById('auth-password'); if (pw) pw.value = '';
     showToast('Signed out', 'Your diary is hidden until you sign back into this account. Your theme was kept.', 'info');
   } catch (err) {
     console.error('[FTB] Sign-out failed:', err);
@@ -2140,8 +2140,10 @@ function updateAuthUI (user) {
 
 // ─── WIRE UP LISTENERS ────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-  // Auth modal
-  document.getElementById('auth-overlay')?.addEventListener('click',   e => { if (e.target.id === 'auth-overlay') closeAuthModal(); });
+  // Auth modal (only close on backdrop click if press also started on backdrop, not drag-select from inputs)
+  let _authDownOnBackdrop = false;
+  document.getElementById('auth-overlay')?.addEventListener('pointerdown', e => { _authDownOnBackdrop = e.target.id === 'auth-overlay'; });
+  document.getElementById('auth-overlay')?.addEventListener('click', e => { if (_authDownOnBackdrop && e.target.id === 'auth-overlay') closeAuthModal(); _authDownOnBackdrop = false; });
   // Escape dismisses the sign-in sheet too, through the same
   // closeAuthModal path as its close button and the tap outside (it was
   // the one sheet that ignored the key).
