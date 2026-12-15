@@ -356,6 +356,9 @@ const CAVE_SHOP_DECOR = {
   // points (never Grizzly) so a bear who has saved up can show it off.
   // They place like any other decor on the graded themes, and never
   // paste on top of a 3D scene — the one-image rule still holds.
+  christmastree:{ label: 'Christmas Tree',     emoji: '🎄', photo: 'decor-christmastree.jpg',    price: 250,  rarity: 'Rare',      grizzly: false, seasonal: true },
+  gifts:        { label: 'Wrapped Gifts',      emoji: '🎁', photo: 'decor-gifts.jpg',            price: 150,  rarity: 'Common',    grizzly: false, seasonal: true },
+  snowman:      { label: 'Snowman',            emoji: '☃️', photo: 'decor-snowman.jpg',          price: 200,  rarity: 'Rare',      grizzly: false, seasonal: true },
   goldenbear:   { label: 'Golden Bear Statue', emoji: '🐻', photo: 'decor-lux-goldenbear.jpg',   price: 800,  rarity: 'Legendary', grizzly: false, luxury: true },
   marblehearth: { label: 'Marble Hearth',      emoji: '🏛️', photo: 'decor-lux-marblehearth.jpg', price: 1000, rarity: 'Legendary', grizzly: false, luxury: true },
   candelabra:   { label: 'Golden Candelabra',   emoji: '🕯️', photo: 'decor-lux-candelabra.jpg',   price: 750,  rarity: 'Epic',      grizzly: false, luxury: true },

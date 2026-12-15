@@ -340,6 +340,98 @@
       );
       glow.position.set(1.85, 1.32, -0.35);
       g.add(post, cap, glow);
+    } else if (id === 'christmastree') {
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b2e19, roughness: 0.9 });
+      const pineMat = new THREE.MeshStandardMaterial({ color: 0x1d4d24, roughness: 0.85 });
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.36, 12), trunkMat);
+      trunk.position.y = 0.18;
+      trunk.castShadow = true;
+      g.add(trunk);
+      const tiers = [
+        { r: 0.68, h: 0.85, y: 0.65 },
+        { r: 0.54, h: 0.72, y: 1.08 },
+        { r: 0.39, h: 0.6,  y: 1.48 },
+        { r: 0.24, h: 0.45, y: 1.82 },
+      ];
+      tiers.forEach((tr) => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(tr.r, tr.h, 16), pineMat);
+        cone.position.y = tr.y;
+        cone.castShadow = true;
+        cone.receiveShadow = true;
+        g.add(cone);
+      });
+      // Glowing gold star on top
+      const star = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.11, 0),
+        new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: new THREE.Color(0xffc436), emissiveIntensity: 1.4, roughness: 0.25 })
+      );
+      star.position.y = 2.12;
+      g.add(star);
+      // Ornaments & warm twinkling fairy lights
+      const ornColors = [0xd42b2b, 0xf2c14e, 0x2e78c7, 0xe8edf2];
+      const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffe6a3, emissive: new THREE.Color(0xffb84d), emissiveIntensity: 1.8 });
+      for (let i = 0; i < 18; i++) {
+        const p = i / 17;
+        const angle = i * 2.25;
+        const rad = 0.62 * (1 - p * 0.75);
+        const y = 0.42 + p * 1.45;
+        const isBulb = i % 2 === 0;
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(isBulb ? 0.026 : 0.042, 8, 8),
+          isBulb ? bulbMat : new THREE.MeshStandardMaterial({ color: ornColors[i % ornColors.length], roughness: 0.25, metalness: 0.45 })
+        );
+        mesh.position.set(Math.cos(angle) * rad, y, Math.sin(angle) * rad);
+        g.add(mesh);
+      }
+      g.position.set(-1.65, 0, -0.25);
+    } else if (id === 'gifts') {
+      const boxes = [
+        { x: 0,     y: 0.14, z: 0,     w: 0.34, h: 0.28, d: 0.34, col: 0xb52424, rib: 0xf2c14e, rot: 0.2 },
+        { x: 0.32,  y: 0.11, z: 0.12,  w: 0.26, h: 0.22, d: 0.26, col: 0x226634, rib: 0xe6ecf2, rot: -0.35 },
+        { x: -0.18, y: 0.09, z: 0.26,  w: 0.22, h: 0.18, d: 0.22, col: 0xd49b35, rib: 0xb52424, rot: 0.5 },
+      ];
+      boxes.forEach((b) => {
+        const bg = new THREE.Group();
+        const box = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshStandardMaterial({ color: b.col, roughness: 0.55 }));
+        box.castShadow = true;
+        box.receiveShadow = true;
+        const rMat = new THREE.MeshStandardMaterial({ color: b.rib, roughness: 0.35, metalness: 0.25 });
+        const r1 = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.01, b.h + 0.01, 0.045), rMat);
+        const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.045, b.h + 0.01, b.d + 0.01), rMat);
+        const bow = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.014, 6, 12), rMat);
+        bow.rotation.x = Math.PI / 2;
+        bow.position.y = b.h * 0.5 + 0.015;
+        bg.add(box, r1, r2, bow);
+        bg.position.set(b.x, b.y, b.z);
+        bg.rotation.y = b.rot;
+        g.add(bg);
+      });
+      g.position.set(-1.15, 0, 0.2);
+    } else if (id === 'snowman') {
+      const snowMat = new THREE.MeshStandardMaterial({ color: 0xeef4fa, roughness: 0.9 });
+      const coalMat = new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: 0.7 });
+      const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 14), snowMat);
+      b1.position.y = 0.24; b1.castShadow = true;
+      const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 14), snowMat);
+      b2.position.y = 0.62; b2.castShadow = true;
+      const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 14), snowMat);
+      b3.position.y = 0.92; b3.castShadow = true;
+      const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.032, 8, 18), new THREE.MeshStandardMaterial({ color: 0xb82820, roughness: 0.85 }));
+      scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.78;
+      const carrot = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0xf2781d, roughness: 0.6 }));
+      carrot.rotation.x = Math.PI / 2; carrot.position.set(0, 0.92, 0.18);
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 16), coalMat);
+      brim.position.y = 1.05;
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.18, 16), coalMat);
+      crown.position.y = 1.15;
+      [-0.05, 0.05].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), coalMat);
+        eye.position.set(ex, 0.96, 0.135);
+        g.add(eye);
+      });
+      g.add(b1, b2, b3, scarf, carrot, brim, crown);
+      g.position.set(1.95, 0, 0.85);
+      g.rotation.y = -0.35;
     }
     return g;
   }
@@ -779,8 +871,10 @@
       });
     }
 
-    // 3. Always show Meshy Campfire + glowing flame + equipped props
-    const equipped = [...new Set(['campfire', ...(opts.decor || []), ...(opts.furniture || [])])];
+    // 3. Always show Meshy Campfire + glowing flame + equipped props (+ holiday tree/gifts on Christmas Cave)
+    const seasonalDefaults = theme === 'christmas' ? ['christmastree', 'gifts'] : [];
+    const equipped = [...new Set(['campfire', ...seasonalDefaults, ...(opts.decor || []), ...(opts.furniture || [])])];
+    const groundMap = { christmastree: [-1.65, -0.25], gifts: [-1.15, 0.2], snowman: [1.95, 0.85] };
     equipped.forEach((id) => {
       if (id === 'campfire' && GLB_MANIFEST.campfire) {
         const campMat = makeCampfireMaterial(THREE);
@@ -834,7 +928,12 @@
           regroundAll();
         });
       } else {
-        scene.add(buildPropFallback(THREE, id));
+        const prop = buildPropFallback(THREE, id);
+        if (groundMap[id]) {
+          groundedObjects.push({ obj: prop, x: groundMap[id][0], z: groundMap[id][1] });
+        }
+        scene.add(prop);
+        regroundAll();
       }
     });
 
