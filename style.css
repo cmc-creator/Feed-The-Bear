@@ -242,21 +242,18 @@ a.nav-btn { text-decoration: none; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 2.5px solid #4a2e1a;
-  color: #231308;
-  text-shadow: 0 1px 0 rgba(255,232,196,.35);
-  background:
-    linear-gradient(rgba(238,198,142,.46), rgba(214,164,104,.52)),
-    url('assets/textures/treering.jpg') center/cover no-repeat;
-  box-shadow: inset 0 0 0 1px rgba(255,228,184,.38), 0 4px 10px rgba(0,0,0,.38), 0 0 0 1px rgba(34,19,9,.75);
-  transition: transform var(--transition), filter var(--transition), border-color var(--transition);
+  border: 1px solid transparent;
+  color: #dfd0b8;
+  background: transparent;
+  box-shadow: none;
+  transition: transform var(--transition), background var(--transition), color var(--transition);
 }
 @media (hover: hover) {
 #chat-toggle-btn:hover,
 #more-menu-btn:hover {
-  filter: brightness(1.06);
-  border-color: #6b4226;
-  color: #1a0d04;
+  background: rgba(255,235,214,.09);
+  border-color: transparent;
+  color: #fff8ec;
 }
 }
 
@@ -267,7 +264,7 @@ a.nav-btn { text-decoration: none; }
 }
 
 #chat-toggle-btn {
-  color: #231308;
+  color: #f6ead8;
 }
 
 .header-add-btn {
@@ -278,25 +275,21 @@ a.nav-btn { text-decoration: none; }
   height: 36px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 2.5px solid #4a2e1a;
-  background:
-    linear-gradient(rgba(244,206,144,.5), rgba(220,168,98,.55)),
-    url('assets/textures/treering.jpg') center/cover no-repeat;
-  color: #231308;
-  text-shadow: 0 1px 0 rgba(255,236,204,.4);
+  border: 1px solid rgba(255,238,204,.55);
+  background: linear-gradient(135deg, #f3ce8a, #d89e4e);
+  color: #1f140a;
   font-family: inherit;
   font-size: .8rem;
   font-weight: 800;
   letter-spacing: .01em;
   cursor: pointer;
-  box-shadow: inset 0 0 0 1px rgba(255,232,192,.42), 0 4px 10px rgba(0,0,0,.38), 0 0 0 1px rgba(34,19,9,.75);
-  transition: transform var(--transition), filter var(--transition), border-color var(--transition);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 12px rgba(0,0,0,.28);
+  transition: transform var(--transition), filter var(--transition), box-shadow var(--transition);
 }
 @media (hover: hover) {
 .header-add-btn:hover {
   filter: brightness(1.06);
-  border-color: #6b4226;
-  color: #1a0d04;
+  color: #1f140a;
 }
 }
 .header-add-btn svg { flex-shrink: 0; }
@@ -344,27 +337,20 @@ a.nav-btn { text-decoration: none; }
 .btn-primary {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  padding: 6px 18px;
-  border: 2.5px solid #4a2e1a;
-  background:
-    linear-gradient(rgba(244,206,144,.5), rgba(220,168,98,.55)),
-    url('assets/textures/treering.jpg') center/cover no-repeat;
-  color: #231308;
-  text-shadow: 0 1px 0 rgba(255,236,204,.4);
+  padding: 9px 18px;
+  background: linear-gradient(135deg, #e1b67c, #c99556);
+  color: #1a1310;
   border-radius: var(--radius-xl);
   font-size: .85rem;
-  font-weight: 700;
+  font-weight: 600;
   transition: all var(--transition);
-  box-shadow: inset 0 0 0 1px rgba(255,232,192,.42), 0 6px 14px rgba(0,0,0,.32), 0 0 0 1px rgba(34,19,9,.7);
+  box-shadow: 0 8px 18px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.35);
 }
 @media (hover: hover) {
 .btn-primary:hover {
   transform: translateY(-1px);
-  filter: brightness(1.06);
-  border-color: #6b4226;
-  box-shadow: inset 0 0 0 1px rgba(255,232,192,.5), 0 10px 20px rgba(0,0,0,.36), 0 0 0 1px rgba(34,19,9,.75);
+  box-shadow: 0 12px 24px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.42);
 }
 }
 .btn-primary:active { transform: translateY(0); }
@@ -462,19 +448,17 @@ button:focus-visible,
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  color: #231308;
-  border: 2.5px solid #4a2e1a;
-  background:
-    linear-gradient(rgba(238,198,142,.46), rgba(214,164,104,.52)),
-    url('assets/textures/treering.jpg') center/cover no-repeat;
-  box-shadow: inset 0 0 0 1px rgba(255,228,184,.38), 0 4px 10px rgba(0,0,0,.38), 0 0 0 1px rgba(34,19,9,.75);
+  color: #dfd0b8;
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
   transition: all var(--transition);
 }
 @media (hover: hover) {
 .icon-btn:hover {
-  filter: brightness(1.06);
-  color: #1a0d04;
-  border-color: #6b4226;
+  background: rgba(255,235,214,.09);
+  color: #fff8ec;
+  border-color: transparent;
 }
 }
 .icon-btn svg { width: 18px; height: 18px; }
@@ -2447,17 +2431,14 @@ body.celebrate-glow::before {
    the bear icon on phones so it stays visible and compact. */
 .header-cave-btn {
   display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 12px; cursor: pointer;
-  border-radius: 999px; font: inherit; font-size: .78rem; font-weight: 800; color: #231308;
-  text-shadow: 0 1px 0 rgba(255,232,196,.35);
-  background:
-    linear-gradient(rgba(238,198,142,.46), rgba(214,164,104,.52)),
-    url('assets/textures/treering.jpg') center/cover no-repeat;
-  border: 2.5px solid #4a2e1a;
-  box-shadow: inset 0 0 0 1px rgba(255,228,184,.38), 0 4px 10px rgba(0,0,0,.38), 0 0 0 1px rgba(34,19,9,.75);
-  transition: transform var(--transition), filter var(--transition), border-color var(--transition);
+  border-radius: 999px; font: inherit; font-size: .78rem; font-weight: 700; color: #f3e5cf;
+  background: linear-gradient(160deg, rgba(66,46,31,.95), rgba(40,28,19,.97));
+  border: 1px solid rgba(196,154,104,.38);
+  box-shadow: inset 0 1px 0 rgba(255,235,214,.16), 0 4px 12px rgba(0,0,0,.28);
+  transition: transform var(--transition), border-color var(--transition), background var(--transition), color var(--transition);
 }
 @media (hover: hover) {
-.header-cave-btn:hover { filter: brightness(1.06); border-color: #6b4226; color: #1a0d04; }
+.header-cave-btn:hover { background: linear-gradient(160deg, rgba(84,59,40,.96), rgba(48,34,23,.98)); border-color: rgba(232,186,120,.65); color: #fff8ec; }
 }
 .header-cave-btn .cave-btn-icon { font-size: .95rem; line-height: 1; }
 @media (max-width: 600px) {
@@ -2493,11 +2474,8 @@ body.celebrate-glow::before {
 }
 .moss-core {
   position: relative; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-  background:
-    linear-gradient(rgba(238,198,142,.46), rgba(214,164,104,.52)),
-    url('assets/textures/treering.jpg') center/cover no-repeat;
-  color: #231308;
-  box-shadow: inset 0 0 0 1px rgba(74,46,26,.65), 0 1px 2px rgba(0,0,0,.35);
+  background: radial-gradient(circle at 35% 30%, #fff6e2, #f3dfb8); color: #3d5a25;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, .8), inset 0 -1px 3px rgba(90, 60, 20, .25);
 }
 .moss-sparkle {
   position: absolute; width: 7px; height: 7px; pointer-events: none; opacity: 0;
@@ -4880,7 +4858,7 @@ body.guest-open #upgrade-overlay { z-index:7100; }
 @media (max-width: 768px) {
 
   .icon-btn, .chat-toggle-btn { min-width: 44px; min-height: 44px; padding: 10px; }
-  .btn-primary { padding: 7px 16px; font-size: .9rem; }
+  .btn-primary { padding: 10px 16px; font-size: .9rem; }
   .modal-card { border-radius: 20px 20px 0 0 !important; margin: auto 0 0; max-height: 92vh; overflow-y: auto; }
   .modal-overlay { align-items: flex-end; }
   .more-menu { right: -8px; width: 240px; }
@@ -8471,29 +8449,27 @@ body[data-ui-motion='playful'] .restaurant-grid.card-enter-run .restaurant-card:
   width: 36px;
   height: 36px;
   border-radius: 999px;
-  background:
-    linear-gradient(rgba(238,198,142,.46), rgba(214,164,104,.52)),
-    url('assets/textures/treering.jpg') center/cover no-repeat;
-  border: 2.5px solid #4a2e1a;
+  background: linear-gradient(160deg, rgba(66,46,31,.95), rgba(40,28,19,.97));
+  border: 1px solid rgba(196,154,104,.38);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: .72rem;
   font-weight: 800;
   letter-spacing: .02em;
-  color: #231308;
-  text-shadow: 0 1px 0 rgba(255,232,196,.35);
+  color: #f3e5cf;
   cursor: pointer;
-  transition: transform .15s, filter .15s, border-color .15s;
+  transition: transform .15s, box-shadow .15s, border-color .15s, background .15s, color .15s;
   flex-shrink: 0;
-  box-shadow: inset 0 0 0 1px rgba(255,228,184,.38), 0 4px 10px rgba(0,0,0,.38), 0 0 0 1px rgba(34,19,9,.75);
+  box-shadow: inset 0 1px 0 rgba(255,235,214,.16), 0 4px 12px rgba(0,0,0,.28);
 }
 @media (hover: hover) {
 .account-header-btn:hover {
   transform: translateY(-1px);
-  filter: brightness(1.06);
-  border-color: #6b4226;
-  color: #1a0d04;
+  background: linear-gradient(160deg, rgba(84,59,40,.96), rgba(48,34,23,.98));
+  border-color: rgba(232,186,120,.65);
+  color: #fff8ec;
+  box-shadow: inset 0 1px 0 rgba(255,235,214,.2), 0 6px 14px rgba(0,0,0,.32);
 }
 }
 
@@ -10726,8 +10702,7 @@ body:has(.share-nudge, #save-diary-nudge, #rate-prompt, .photo-reveal) #toast-co
 #header-avatar { width: 30px; height: 30px; flex: 0 0 auto; }
 #header-avatar .account-avatar-photo { width: 30px; height: 30px; }
 .header-user-name {
-  font-size: .8rem; font-weight: 800; color: #231308;
-  text-shadow: 0 1px 0 rgba(255,232,196,.35);
+  font-size: .8rem; font-weight: 700; color: #f4e4ca;
   /* ftb-v256: a fixed-width slot, not a max-width. The name lands a
      beat after first paint (profile init, then the cloud copy), and
      a pill that widens when it arrives wraps the whole header
