@@ -87,17 +87,17 @@
 
   function makeStoneMaterial(THREE, pal) {
     const tex = makeCanvasTexture(THREE, 512, (ctx, s) => {
-      ctx.fillStyle = '#75685a';
+      ctx.fillStyle = '#4e453b';
       ctx.fillRect(0, 0, s, s);
-      for (let i = 0; i < 5000; i++) {
+      for (let i = 0; i < 5500; i++) {
         const x = Math.random() * s;
         const y = Math.random() * s;
         const r = 1.5 + Math.random() * 6;
-        const v = 78 + Math.floor(Math.random() * 68);
-        const moss = Math.random() < 0.16;
+        const v = 52 + Math.floor(Math.random() * 58);
+        const moss = Math.random() < 0.18;
         ctx.fillStyle = moss
-          ? `rgba(${56 + (v % 26)}, ${92 + (v % 34)}, ${44 + (v % 20)}, 0.48)`
-          : `rgba(${v + 10}, ${v + 4}, ${v - 6}, 0.36)`;
+          ? `rgba(${34 + (v % 22)}, ${66 + (v % 30)}, ${26 + (v % 16)}, 0.5)`
+          : `rgba(${v + 8}, ${v + 3}, ${v - 5}, 0.42)`;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fill();
@@ -105,54 +105,108 @@
     }, 3);
     return new THREE.MeshStandardMaterial({
       map: tex,
-      color: new THREE.Color(pal.stone).lerp(new THREE.Color(0xffffff), 0.35),
-      roughness: 0.88,
+      color: new THREE.Color(pal.stone).lerp(new THREE.Color(0xd8cfc4), 0.18),
+      roughness: 0.91,
       metalness: 0.04,
       side: THREE.DoubleSide,
-      envMapIntensity: 0.85,
+      envMapIntensity: 0.55,
     });
   }
 
   function makeCampfireMaterial(THREE) {
     const tex = makeCanvasTexture(THREE, 256, (ctx, s) => {
-      ctx.fillStyle = '#4f3320';
+      ctx.fillStyle = '#b8b0a8';
       ctx.fillRect(0, 0, s, s);
       for (let i = 0; i < 1600; i++) {
         const x = Math.random() * s;
         const y = Math.random() * s;
-        const ember = Math.random() < 0.24;
-        ctx.fillStyle = ember ? 'rgba(255,110,25,0.8)' : 'rgba(42,28,18,0.55)';
+        const v = 135 + Math.floor(Math.random() * 75);
+        ctx.fillStyle = `rgba(${v},${v - 6},${v - 12},0.45)`;
         ctx.fillRect(x, y, 2 + Math.random() * 6, 2 + Math.random() * 4);
       }
     }, 2);
     return new THREE.MeshStandardMaterial({
       map: tex,
-      roughness: 0.85,
+      vertexColors: true,
+      roughness: 0.9,
       metalness: 0.05,
-      emissive: new THREE.Color(0xff5214),
-      emissiveIntensity: 0.35,
       side: THREE.DoubleSide,
     });
   }
 
   function makeFernMaterial(THREE) {
     const tex = makeCanvasTexture(THREE, 256, (ctx, s) => {
-      ctx.fillStyle = '#38702e';
+      ctx.fillStyle = '#c8cfc4';
       ctx.fillRect(0, 0, s, s);
       for (let i = 0; i < 1800; i++) {
         const x = Math.random() * s;
         const y = Math.random() * s;
-        const g = 92 + Math.floor(Math.random() * 75);
-        ctx.fillStyle = `rgba(${Math.floor(g * 0.45)}, ${g}, ${Math.floor(g * 0.38)}, 0.5)`;
+        const v = 155 + Math.floor(Math.random() * 70);
+        ctx.fillStyle = `rgba(${v - 10},${v},${v - 14},0.42)`;
         ctx.fillRect(x, y, 2 + Math.random() * 5, 2 + Math.random() * 5);
       }
     }, 2);
     return new THREE.MeshStandardMaterial({
       map: tex,
-      roughness: 0.68,
+      vertexColors: true,
+      roughness: 0.72,
       metalness: 0.02,
       side: THREE.DoubleSide,
     });
+  }
+
+  function applyCampfireVertexColors(THREE, obj) {
+    const pos = obj.geometry && obj.geometry.attributes && obj.geometry.attributes.position;
+    if (!pos) return;
+    const cols = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const r = Math.hypot(x, z);
+      let cr, cg, cb;
+      if (r > 0.52) {
+        // Outer granite stone ring
+        cr = 0.28; cg = 0.26; cb = 0.25;
+      } else if (y < -0.06 && r < 0.36) {
+        // Glowing ember bed
+        cr = 1.0; cg = 0.38; cb = 0.08;
+      } else {
+        // Charred split oak logs
+        cr = 0.36; cg = 0.2; cb = 0.12;
+      }
+      cols[i * 3] = cr;
+      cols[i * 3 + 1] = cg;
+      cols[i * 3 + 2] = cb;
+    }
+    obj.geometry.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  }
+
+  function applyFernVertexColors(THREE, obj) {
+    const pos = obj.geometry && obj.geometry.attributes && obj.geometry.attributes.position;
+    if (!pos) return;
+    const cols = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const r = Math.hypot(x, z);
+      let cr, cg, cb;
+      if (y < -0.17) {
+        // Weathered terracotta planter pot
+        cr = 0.62; cg = 0.32; cb = 0.2;
+      } else if (y < -0.05 && r < 0.32) {
+        // Dark potting soil
+        cr = 0.22; cg = 0.16; cb = 0.12;
+      } else {
+        // Lush forest fern fronds
+        cr = 0.22; cg = 0.52; cb = 0.18;
+      }
+      cols[i * 3] = cr;
+      cols[i * 3 + 1] = cg;
+      cols[i * 3 + 2] = cb;
+    }
+    obj.geometry.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   }
 
   function ensureNormalsAndUVs(THREE, obj) {
@@ -216,17 +270,26 @@
     const g = new THREE.Group();
     if (id === 'lights') {
       const bulbMat = new THREE.MeshStandardMaterial({
-        color: 0xffdf99,
-        emissive: new THREE.Color(0xffc864),
-        emissiveIntensity: 1.8,
-        roughness: 0.25,
+        color: 0xffe4a8,
+        emissive: new THREE.Color(0xffb84d),
+        emissiveIntensity: 2.0,
+        roughness: 0.2,
       });
+      const wirePts = [];
       for (let i = 0; i < 11; i++) {
         const t = (i / 10) * 2 - 1;
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), bulbMat);
-        bulb.position.set(t * 2.0, 2.55 - 0.3 * (1 - t * t), 0.6);
+        const p = new THREE.Vector3(t * 2.0, 2.55 - 0.3 * (1 - t * t), 0.6);
+        wirePts.push(p);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), bulbMat);
+        bulb.position.copy(p);
         g.add(bulb);
       }
+      const wireCurve = new THREE.CatmullRomCurve3(wirePts);
+      const wire = new THREE.Mesh(
+        new THREE.TubeGeometry(wireCurve, 32, 0.009, 6, false),
+        new THREE.MeshStandardMaterial({ color: 0x1e1812, roughness: 0.85 })
+      );
+      g.add(wire);
     } else if (id === 'couch') {
       const mat = new THREE.MeshStandardMaterial({ color: 0x6b4128, roughness: 0.85 });
       const base = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.42, 0.72), mat);
@@ -272,17 +335,17 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 1.15;
     renderer.domElement.className = 'cave3d-canvas';
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(pal.bg);
-    scene.fog = new THREE.FogExp2(pal.fog, 0.022);
+    scene.fog = new THREE.FogExp2(pal.fog, 0.024);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
-    scene.environmentIntensity = 0.65;
+    scene.environmentIntensity = 0.45;
 
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 50);
     camera.position.set(0.18, 1.72, 4.45);
@@ -299,27 +362,27 @@
     controls.maxAzimuthAngle = Math.PI * 0.35;
     controls.target.set(0, 0.95, 0);
 
-    // Rich interior + entrance lighting (so cave walls & bear are warmly lit)
-    const hemi = new THREE.HemisphereLight(pal.ambient, 0x261a10, 1.05);
+    // Rich interior + entrance lighting (cozy cavern contrast + warm campfire bounce)
+    const hemi = new THREE.HemisphereLight(pal.ambient, 0x1a110a, 0.62);
     scene.add(hemi);
 
-    const entranceLight = new THREE.PointLight(0xffd7a8, 9.5, 18, 1.15);
+    const entranceLight = new THREE.PointLight(0xffd7a8, 5.2, 16, 1.25);
     entranceLight.position.set(-0.35, 2.35, 2.65);
     scene.add(entranceLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.45);
+    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.15);
     keyLight.position.set(-1.8, 4.6, 3.8);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xa8ccff, 0.6);
+    const rimLight = new THREE.DirectionalLight(0xa8ccff, 0.48);
     rimLight.position.set(2.4, 3.0, -2.0);
     scene.add(rimLight);
 
-    const fireLight = new THREE.PointLight(pal.glow, 8.5, 11, 1.25);
-    fireLight.position.set(1.38, 0.72, 0.65);
+    const fireLight = new THREE.PointLight(pal.glow, 10.5, 11, 1.25);
+    fireLight.position.set(1.48, 0.62, 0.45);
     fireLight.castShadow = true;
     scene.add(fireLight);
 
@@ -548,29 +611,30 @@
           root.traverse((obj) => {
             if (obj.isMesh) {
               ensureNormalsAndUVs(THREE, obj);
+              applyCampfireVertexColors(THREE, obj);
               obj.castShadow = true;
               obj.receiveShadow = true;
               if (!obj.material || !obj.material.map) obj.material = campMat;
             }
           });
-          fitModel(THREE, root, 0.55, { x: 1.38, y: 0, z: 0.65 });
-          groundedObjects.push({ obj: root, x: 1.38, z: 0.65, isCampfire: true });
+          fitModel(THREE, root, 0.36, { x: 1.48, y: 0, z: 0.45 });
+          groundedObjects.push({ obj: root, x: 1.48, z: 0.45, isCampfire: true });
           scene.add(root);
 
           // Glowing animated flame core above the campfire logs
           flameGroup = new THREE.Group();
           const outerFlame = new THREE.Mesh(
-            new THREE.ConeGeometry(0.16, 0.36, 12),
-            new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.82 })
+            new THREE.ConeGeometry(0.13, 0.34, 12),
+            new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.86 })
           );
           outerFlame.position.y = 0.16;
           const innerFlame = new THREE.Mesh(
-            new THREE.ConeGeometry(0.08, 0.22, 10),
-            new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.92 })
+            new THREE.ConeGeometry(0.065, 0.2, 10),
+            new THREE.MeshBasicMaterial({ color: 0xffe478, transparent: true, opacity: 0.95 })
           );
           innerFlame.position.y = 0.11;
           flameGroup.add(outerFlame, innerFlame);
-          flameGroup.position.set(1.38, 0.14, 0.65);
+          flameGroup.position.set(1.48, 0.14, 0.45);
           scene.add(flameGroup);
 
           regroundAll();
@@ -581,6 +645,7 @@
           root.traverse((obj) => {
             if (obj.isMesh) {
               ensureNormalsAndUVs(THREE, obj);
+              applyFernVertexColors(THREE, obj);
               obj.castShadow = true;
               obj.receiveShadow = true;
               if (!obj.material || !obj.material.map) obj.material = fernMat;
@@ -597,6 +662,52 @@
     });
 
     if (pendingLoads === 0 && loadingBadge.parentNode) loadingBadge.remove();
+
+    // Pointer tracking + tap-to-pet so the bear feels alive & aware
+    let targetLookX = 0;
+    let targetLookY = 0;
+    let smoothLookX = 0;
+    let smoothLookY = 0;
+    let petBounceStart = -1;
+    let downPos = null;
+    const pointerRay = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function onPointerMove(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      targetLookX = Math.max(-1, Math.min(1, nx));
+      targetLookY = Math.max(-1, Math.min(1, ny));
+    }
+    function onPointerDown(e) {
+      downPos = { x: e.clientX, y: e.clientY };
+    }
+    function onPointerUp(e) {
+      if (!downPos || !bearModel) return;
+      const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      downPos = null;
+      if (dist > 8) return; // was an orbit drag
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.set(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      pointerRay.setFromCamera(pointerNDC, camera);
+      if (pointerRay.intersectObject(bearModel, true).length > 0) {
+        petBounceStart = performance.now();
+      }
+    }
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('pointerup', onPointerUp);
+
+    // Rising campfire ember sparks
+    const sparks = [];
+    const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.9 });
+    const sparkGeo = new THREE.SphereGeometry(0.014, 6, 6);
+    let nextSpark = 0;
 
     let rafId = 0;
     let disposed = false;
@@ -623,14 +734,57 @@
       const dt = Math.min((now - lastTime) * 0.001, 0.05);
       lastTime = now;
       const t = (now - startTime) * 0.001;
-      fireLight.intensity = 7.8 + Math.sin(t * 7.3) * 0.9 + Math.cos(t * 11.7) * 0.5;
+      fireLight.intensity = 9.5 + Math.sin(t * 7.3) * 1.1 + Math.cos(t * 11.7) * 0.6;
       if (flameGroup) {
-        flameGroup.scale.set(1 + Math.sin(t * 9.5) * 0.08, 1 + Math.cos(t * 13.1) * 0.14, 1);
+        flameGroup.scale.set(1 + Math.sin(t * 9.5) * 0.09, 1 + Math.cos(t * 13.1) * 0.16, 1);
+        if (now > nextSpark && sparks.length < 18) {
+          nextSpark = now + 140 + Math.random() * 180;
+          const sm = new THREE.Mesh(sparkGeo, sparkMat);
+          sm.position.set(
+            flameGroup.position.x + (Math.random() - 0.5) * 0.14,
+            flameGroup.position.y + 0.18,
+            flameGroup.position.z + (Math.random() - 0.5) * 0.14
+          );
+          scene.add(sm);
+          sparks.push({ mesh: sm, vx: (Math.random() - 0.5) * 0.18, vy: 0.45 + Math.random() * 0.35, life: 0, maxLife: 1.1 + Math.random() * 0.7 });
+        }
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.life += dt;
+        if (sp.life >= sp.maxLife) {
+          scene.remove(sp.mesh);
+          sparks.splice(i, 1);
+          continue;
+        }
+        sp.mesh.position.x += sp.vx * dt + Math.sin(t * 5 + i) * 0.0015;
+        sp.mesh.position.y += sp.vy * dt;
+        sp.mesh.scale.setScalar(1 - sp.life / sp.maxLife);
       }
 
-      let bearOffsetY = Math.sin(t * 1.5) * 0.01;
-      let bearRotX = 0;
-      let bearScaleMul = 1;
+      // Smooth pointer look + natural breathing + curious head tilt
+      smoothLookX += (targetLookX - smoothLookX) * Math.min(1, dt * 4.5);
+      smoothLookY += (targetLookY - smoothLookY) * Math.min(1, dt * 4.5);
+
+      const breath = Math.sin(t * 1.85);
+      let bearOffsetY = breath * 0.012;
+      let bearRotX = smoothLookY * 0.07 + Math.sin(t * 0.9) * 0.025;
+      let bearRotY = 0.1 + smoothLookX * 0.24 + Math.sin(t * 0.55) * 0.07;
+      let bearRotZ = Math.sin(t * 0.72) * 0.032 - smoothLookX * 0.04;
+      let bearScaleX = 1 + breath * 0.012;
+      let bearScaleY = 1 + breath * 0.018;
+
+      if (petBounceStart > 0) {
+        const pe = (now - petBounceStart) * 0.001;
+        if (pe < 0.75) {
+          const p = pe / 0.75;
+          bearOffsetY += Math.abs(Math.sin(p * Math.PI * 2)) * 0.09;
+          bearRotZ += Math.sin(p * Math.PI * 4) * 0.09;
+          bearScaleY *= 1 + Math.sin(p * Math.PI * 2) * 0.04;
+        } else {
+          petBounceStart = -1;
+        }
+      }
 
       if (feedAnim) {
         const elapsed = (now - feedAnim.start) * 0.001;
@@ -641,6 +795,7 @@
           feedAnim.mesh.position.y += Math.sin(p * Math.PI) * 0.65;
           feedAnim.mesh.rotation.y = p * 5.2;
           feedAnim.mesh.rotation.x = p * 0.5;
+          bearRotX -= 0.06 * p;
         } else if (elapsed < 1.28) {
           const chompP = (elapsed - 0.62) / 0.66;
           if (!feedAnim.chomped) {
@@ -650,13 +805,13 @@
           const bite = Math.max(0, 1 - chompP);
           feedAnim.mesh.position.copy(feedAnim.endPos);
           feedAnim.mesh.scale.setScalar(bite * (0.85 + 0.15 * Math.sin(chompP * 24)));
-          bearRotX = Math.sin(chompP * Math.PI * 6) * 0.12;
-          bearScaleMul = 1 + Math.sin(chompP * Math.PI * 6) * 0.035;
+          bearRotX = Math.sin(chompP * Math.PI * 6) * 0.14;
+          bearScaleY *= 1 + Math.sin(chompP * Math.PI * 6) * 0.04;
         } else if (elapsed < 1.85) {
           if (feedAnim.mesh.parent) scene.remove(feedAnim.mesh);
           const hopP = (elapsed - 1.28) / 0.57;
           bearOffsetY += Math.abs(Math.sin(hopP * Math.PI * 2)) * 0.11;
-          bearScaleMul = 1 + Math.sin(hopP * Math.PI) * 0.04;
+          bearScaleY *= 1 + Math.sin(hopP * Math.PI) * 0.045;
         } else {
           if (feedAnim.mesh.parent) scene.remove(feedAnim.mesh);
           feedAnim = null;
@@ -680,8 +835,8 @@
 
       if (bearModel) {
         bearModel.position.y = bearBaseY + bearOffsetY;
-        bearModel.rotation.x = bearRotX;
-        bearModel.scale.setScalar(bearBaseScale * bearScaleMul);
+        bearModel.rotation.set(bearRotX, bearRotY, bearRotZ);
+        bearModel.scale.set(bearBaseScale * bearScaleX, bearBaseScale * bearScaleY, bearBaseScale * bearScaleX);
       }
       controls.update();
       renderer.render(scene, camera);
@@ -694,6 +849,9 @@
         disposed = true;
         cancelAnimationFrame(rafId);
         if (ro) ro.disconnect();
+        renderer.domElement.removeEventListener('pointermove', onPointerMove);
+        renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+        renderer.domElement.removeEventListener('pointerup', onPointerUp);
         controls.dispose();
         dracoLoader.dispose();
         envTex.dispose();
