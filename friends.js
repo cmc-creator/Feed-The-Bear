@@ -3256,7 +3256,8 @@ document.addEventListener('click', e => {
     if (!frame || !btn) return;
     const existing = frame.querySelector('.cave3d-canvas');
     if (existing) {
-      existing.remove();
+      if (window.Cave3D && typeof window.Cave3D.unmount === 'function') window.Cave3D.unmount(frame);
+      else existing.remove();
       btn.textContent = 'View 3D';
     } else if (window.Cave3D && typeof window.Cave3D.mount === 'function') {
       const cave = getCave();
@@ -3264,6 +3265,40 @@ document.addEventListener('click', e => {
       btn.textContent = 'Loading 3D…';
       window.Cave3D.mount(frame, { theme, decor: cave.decor, furniture: cave.furniture }).then(ok => {
         btn.textContent = ok ? '2D View' : 'View 3D';
+      });
+    }
+    return;
+  }
+  if (e.target.closest('#my-cave-home-3d-btn')) {
+    const media = document.querySelector('#my-cave-home-card .my-cave-home-media');
+    const btn = document.getElementById('my-cave-home-3d-btn');
+    if (!media || !btn) return;
+    const existing = media.querySelector('.cave3d-canvas');
+    if (existing) {
+      if (window.Cave3D && typeof window.Cave3D.unmount === 'function') window.Cave3D.unmount(media);
+      else existing.remove();
+      btn.textContent = 'View 3D';
+    } else if (window.Cave3D && typeof window.Cave3D.mount === 'function') {
+      const cave = getCave();
+      btn.textContent = 'Loading 3D…';
+      window.Cave3D.mount(media, { theme: cave.theme, decor: cave.decor, furniture: cave.furniture }).then(ok => {
+        btn.textContent = ok ? '2D View' : 'View 3D';
+      });
+    }
+    return;
+  }
+  if (e.target.closest('#my-cave-home-feed-btn')) {
+    const media = document.querySelector('#my-cave-home-card .my-cave-home-media');
+    const btn = document.getElementById('my-cave-home-3d-btn');
+    if (!media || !window.Cave3D) return;
+    if (media.querySelector('.cave3d-canvas')) {
+      if (typeof window.Cave3D.feed === 'function') window.Cave3D.feed(media, 'cheeseburger');
+    } else if (typeof window.Cave3D.mount === 'function') {
+      const cave = getCave();
+      if (btn) btn.textContent = 'Loading 3D…';
+      window.Cave3D.mount(media, { theme: cave.theme, decor: cave.decor, furniture: cave.furniture }).then(ok => {
+        if (btn) btn.textContent = ok ? '2D View' : 'View 3D';
+        if (ok && typeof window.Cave3D.feed === 'function') window.Cave3D.feed(media, 'cheeseburger');
       });
     }
     return;
