@@ -12098,31 +12098,74 @@ body:not(.light-mode) #challenges-overlay .form-select:focus {
   box-shadow: 0 0 0 3px rgba(240,184,80,.16);
   outline: none;
 }
-/* Daily Challenge: the streak and XP counts go gold, today's
-   card takes the card recipe, and done-for-today reads as
-   earned gold instead of green. */
+/* Daily Challenge: wood-framed plaques, aligned SVG stat cards,
+   and warm gold earned state. */
+#dailychallenge-overlay .modal-card {
+  padding: 20px;
+}
 body:not(.light-mode) #dailychallenge-overlay .modal-card {
-  background: linear-gradient(180deg, rgba(34,23,15,.99), rgba(22,15,10,.99));
-  border-color: rgba(216,174,127,.30);
-  box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(216,174,127,.08) inset;
+  background:
+    linear-gradient(180deg, rgba(36,24,15,.94), rgba(22,14,9,.97)),
+    url('/assets/wood.jpg') center/cover;
+  border: 1px solid rgba(216,174,127,.40);
+  box-shadow: 0 24px 60px rgba(0,0,0,.62), 0 0 0 1px rgba(243,206,138,.10) inset;
+}
+#dailychallenge-overlay .dc-streak-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;
+}
+#dailychallenge-overlay .dc-streak-badge,
+#dailychallenge-overlay .dc-xp-badge {
+  justify-content: center; gap: 4px; padding: 14px 12px; border-radius: 14px;
 }
 body:not(.light-mode) .dc-streak-badge,
 body:not(.light-mode) .dc-xp-badge {
-  background: rgba(216,174,127,.08); border-color: rgba(216,174,127,.32);
+  background:
+    linear-gradient(160deg, rgba(52,33,20,.88), rgba(28,18,11,.94)),
+    url('/assets/wood.jpg') center/cover;
+  border: 1px solid rgba(216,174,127,.34);
+  box-shadow: inset 0 1px 0 rgba(255,225,175,.10), 0 6px 14px rgba(0,0,0,.28);
+}
+.dc-stat-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 999px; margin-bottom: 2px;
+  background: rgba(243,206,138,.12); border: 1px solid rgba(243,206,138,.28);
+  color: #f3ce8a;
 }
 body:not(.light-mode) .dc-streak-count,
-body:not(.light-mode) .dc-xp-count { color: #ffd98a; }
+body:not(.light-mode) .dc-xp-count { color: #ffd98a; font-size: 1.75rem; line-height: 1.05; }
 body:not(.light-mode) .dc-streak-label,
-body:not(.light-mode) .dc-xp-label { color: rgba(240,226,203,.6); }
+body:not(.light-mode) .dc-xp-label { color: rgba(240,226,203,.66); letter-spacing: .08em; }
+.dc-challenge-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 48px; height: 48px; border-radius: 999px; margin: 0 auto 10px;
+  background: rgba(243,206,138,.14); border: 1px solid rgba(243,206,138,.36);
+  color: #f3ce8a;
+}
+.dc-challenge-eyebrow {
+  font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+  color: rgba(243,206,138,.78); margin-bottom: 6px;
+}
 body:not(.light-mode) .dc-challenge-card {
   background:
-    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.14), transparent 56%),
-    linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
-  border-color: rgba(216,174,127,.42);
-  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
+    radial-gradient(120% 130% at 100% 0%, rgba(200,162,106,.16), transparent 56%),
+    linear-gradient(160deg, rgba(48,31,20,.92), rgba(26,17,11,.96)),
+    url('/assets/wood.jpg') center/cover;
+  border: 1px solid rgba(216,174,127,.42);
+  box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.08) inset;
+  padding: 22px 18px;
 }
-body:not(.light-mode) .dc-challenge-text { color: #f6ecdc; }
-body:not(.light-mode) .dc-challenge-desc { color: rgba(240,226,203,.7); }
+body:not(.light-mode) .dc-challenge-text { color: #fff5e1; font-size: 1.12rem; font-weight: 700; }
+body:not(.light-mode) .dc-challenge-desc { color: rgba(240,226,203,.76); }
+#dailychallenge-overlay .dc-actions { margin-bottom: 0; }
+#dailychallenge-overlay .dc-complete-btn {
+  min-height: 46px; border-radius: 12px; font-weight: 800; letter-spacing: .01em;
+  background: linear-gradient(180deg, #f3ce8a, #d89e4e);
+  color: #2a180a; border: 1px solid rgba(77,44,18,.8);
+  box-shadow: 0 4px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,244,214,.45);
+}
+#dailychallenge-overlay .dc-complete-btn:disabled {
+  opacity: .72; cursor: default;
+}
 body:not(.light-mode) .dc-completed-banner {
   color: #ffd98a; background: rgba(240,184,80,.12); border-color: rgba(231,192,145,.6);
 }

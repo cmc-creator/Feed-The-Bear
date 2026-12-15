@@ -345,5 +345,9 @@ const { ROOT, check, finish } = require('./lib');
   check(appHtml.includes('id="cave-shop-merch-card"') && appHtml.includes('https://feedthebear.printful.me/') && appHtml.includes('id="account-cave-shop-row"') && appHtml.includes('id="my-cave-shop-btn"') && appHtml.includes('data-more="cave-shop"'), 'app.html surfaces Cave Shop and Printful Merch Store across Home, Account, Game Den, Cave Shop, and Footer');
   check(appSrc.includes("'cave-shop'") && appSrc.includes("getElementById('account-cave-shop-row')"), 'app.js wires Cave Shop in TOOL_ACTIONS and Account portal');
 
+  // 34. Daily Challenge modal uses clean SVGs with no emojis
+  const dcBlock = appHtml.slice(appHtml.indexOf('id="dailychallenge-overlay"'), appHtml.indexOf('id="dish-board-overlay"'));
+  check(dcBlock.includes('dc-challenge-eyebrow') && !dcBlock.includes('🔥') && !dcBlock.includes('✅'), 'Daily Challenge modal uses clean SVGs without emojis');
+
   finish('hardening');
 })();

@@ -883,7 +883,6 @@ function _renderDailyChallenge () {
   const dc = _initDailyChallenge();
   document.getElementById('dc-streak-count').textContent = dc.streak || 0;
   document.getElementById('dc-xp-count').textContent = dc.xp || 0;
-  document.getElementById('dc-emoji').textContent = dc.emoji || '';
   document.getElementById('dc-text').textContent = dc.text || 'Challenge loading…';
   document.getElementById('dc-desc').textContent = dc.desc || '';
   const completeBtn = document.getElementById('dc-complete-btn');
@@ -892,13 +891,13 @@ function _renderDailyChallenge () {
   const skipBtn = document.getElementById('dc-skip-btn');
   if (dc.completed) {
     completeBtn.disabled = true;
-    completeBtn.textContent = '✅ Completed!';
+    completeBtn.textContent = 'Completed';
     banner.classList.remove('hidden');
     if (actionBtn) { actionBtn.classList.add('hidden'); actionBtn.onclick = null; }
     if (skipBtn) skipBtn.classList.add('hidden');
   } else {
     completeBtn.disabled = false;
-    completeBtn.textContent = '✅ Mark Complete';
+    completeBtn.textContent = 'Mark Complete';
     banner.classList.add('hidden');
     if (actionBtn) {
       const action = _dcResolveAction(dc);
@@ -915,7 +914,7 @@ function _renderDCHistory (dc) {
   const el = document.getElementById('dc-history');
   if (!hist.length) { el.innerHTML = ''; return; }
   el.innerHTML = '<div class="dc-history-title">Last 7 days</div>' +
-    hist.map(h => `<div class="dc-history-item"><span class="${h.done ? 'dc-history-done' : 'dc-history-skip'}">${h.done ? '✅' : '⏭'}</span><span>${escHtml(h.text)}</span><span style="margin-left:auto;color:var(--text2)">${h.date}</span></div>`).join('');
+    hist.map(h => `<div class="dc-history-item"><span class="${h.done ? 'dc-history-done' : 'dc-history-skip'}">${h.done ? 'Done' : 'Skipped'}</span><span>${escHtml(h.text)}</span><span style="margin-left:auto;color:var(--text2)">${h.date}</span></div>`).join('');
 }
 function completeDailyChallenge () {
   const dc = _getDCState();
