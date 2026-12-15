@@ -698,27 +698,32 @@ document.addEventListener('DOMContentLoaded', function () {
     const ownerEditRow = (list, n, a) => `<div class="owner-edit-row" style="display:none"><a class="owner-edit-btn" href="${esc(ownerEditHref('edit', list, n, a))}">Edit</a><a class="owner-edit-btn" href="${esc(ownerEditHref('move', list, n, a))}">${list === 'been' ? 'Move to Want to Try' : 'Move to Been There'}</a><a class="owner-edit-btn owner-edit-danger" href="${esc(ownerEditHref('remove', list, n, a))}">Remove</a></div>`;
 
     const panSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true"><circle cx="10" cy="12" r="7"/><path d="m15 17 5 5"/></svg>';
+    const FALLBACK_FOODS = ['steak.jpg', 'italian_pasta.jpg', 'salmon.jpg', 'tacos.jpg', 'pizza.jpg', 'fried_chicken.jpg', 'caesar_salad.jpg', 'ramen.jpg', 'seafood.jpg', 'eggs_benedict.jpg'];
     const foodPhotoFor = (c, n) => {
       const s = `${c || ''} ${n || ''}`.toLowerCase();
-      if (/taco|mexican|burrito|enchilada|quesadilla|tex/.test(s)) return '/assets/food/tacos.jpg';
+      if (/taco|mexican|burrito|enchilada|quesadilla|tex|salsa|cantina|agave/.test(s)) return '/assets/food/tacos.jpg';
       if (/pizza|pizzeria|pie/.test(s)) return '/assets/food/pizza.jpg';
       if (/sushi|japanese|omakase|poke/.test(s)) return '/assets/food/sushi.jpg';
-      if (/ramen|noodle|udon|pho|vietnamese/.test(s)) return '/assets/food/ramen.jpg';
-      if (/steak|chophouse|grill|texas roadhouse|longhorn/.test(s)) return '/assets/food/steak.jpg';
-      if (/mediterranean|greek|shawarma|kebab|falafel|gyro/.test(s)) return '/assets/food/shawarma.jpg';
+      if (/ramen|noodle|udon|pho|vietnamese|buddha|wok|asian/.test(s)) return '/assets/food/ramen.jpg';
+      if (/steak|chophouse|grill|texas roadhouse|longhorn|tinder box/.test(s)) return '/assets/food/steak.jpg';
+      if (/mediterranean|greek|shawarma|kebab|falafel|gyro|theos/.test(s)) return '/assets/food/shawarma.jpg';
       if (/italian|pasta|lasagna|gnocchi/.test(s)) return '/assets/food/italian_pasta.jpg';
       if (/thai|pad thai/.test(s)) return '/assets/food/pad_thai.jpg';
       if (/indian|curry|tikka|biryani|dosa/.test(s)) return '/assets/food/tikka_masala.jpg';
       if (/korean|bbq|bibimbap/.test(s)) return '/assets/food/korean_bbq.jpg';
       if (/chinese|dumpling|chow/.test(s)) return '/assets/food/dumplings.jpg';
       if (/seafood|fish|salmon|shrimp|crab|lobster/.test(s)) return '/assets/food/seafood.jpg';
-      if (/breakfast|brunch|pancake|waffle|egg|benedict/.test(s)) return '/assets/food/eggs_benedict.jpg';
+      if (/breakfast|brunch|pancake|waffle|egg|benedict|first watch|diner|cafe/.test(s)) return '/assets/food/eggs_benedict.jpg';
       if (/chicken|wing|raising|chick-fil/.test(s)) return '/assets/food/fried_chicken.jpg';
       if (/sub|sandwich|deli|subway|portillo|hot dog/.test(s)) return '/assets/food/hotdog.jpg';
       if (/ice cream|gelato|donut|bakery|dessert|cookie|cake/.test(s)) return '/assets/food/gelato.jpg';
       if (/salad|vegan|green/.test(s)) return '/assets/food/caesar_salad.jpg';
+      if (/winery|wine|cooper|bistro/.test(s)) return '/assets/food/pasta.jpg';
+      if (/brew|tap room|pub|bar|tavern/.test(s)) return '/assets/food/pretzel.jpg';
       if (/picnic/.test(s)) return '/assets/food/fried_chicken.jpg';
-      return '/assets/food/burger.jpg';
+      let h = 0;
+      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      return '/assets/food/' + FALLBACK_FOODS[h % FALLBACK_FOODS.length];
     };
     const cuisines = [...new Set(picks.map(p => p.c).filter(Boolean))].slice(0, 12);
     const filterPills = cuisines.length >= 2
