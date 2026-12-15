@@ -329,22 +329,19 @@
     const pal = THEME_PALETTES[theme] || THEME_PALETTES.cozy;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.18;
     renderer.domElement.className = 'cave3d-canvas';
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(pal.bg);
     scene.fog = new THREE.FogExp2(pal.fog, 0.015);
-
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTex;
-    scene.environmentIntensity = 0.45;
 
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 60);
     camera.position.set(0.22, 1.92, 5.15);
@@ -362,27 +359,27 @@
     controls.target.set(0, 0.95, 0);
 
     // Rich interior + entrance lighting (cozy cavern contrast + warm campfire bounce)
-    const hemi = new THREE.HemisphereLight(pal.ambient, 0x1a110a, 0.62);
+    const hemi = new THREE.HemisphereLight(pal.ambient, 0x1a110a, 0.85);
     scene.add(hemi);
 
-    const entranceLight = new THREE.PointLight(0xffd7a8, 5.2, 16, 1.25);
+    const entranceLight = new THREE.PointLight(0xffd7a8, 5.5, 16, 1.25);
     entranceLight.position.set(-0.35, 2.35, 2.65);
     scene.add(entranceLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.15);
+    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.25);
     keyLight.position.set(-1.8, 4.6, 3.8);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.mapSize.set(512, 512);
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xa8ccff, 0.48);
+    const rimLight = new THREE.DirectionalLight(0xa8ccff, 0.55);
     rimLight.position.set(2.4, 3.0, -2.0);
     scene.add(rimLight);
 
     const fireLight = new THREE.PointLight(pal.glow, 10.5, 11, 1.25);
     fireLight.position.set(1.48, 0.62, 0.45);
-    fireLight.castShadow = true;
+    fireLight.castShadow = false;
     scene.add(fireLight);
 
     const floorMesh = new THREE.Mesh(
@@ -547,6 +544,7 @@
           fireLight.position.set(item.x, floorY + 0.55, item.z);
         }
       }
+      renderer.shadowMap.needsUpdate = true;
     }
 
     let pendingLoads = 0;
@@ -959,8 +957,6 @@
         renderer.domElement.removeEventListener('pointerup', onPointerUp);
         controls.dispose();
         dracoLoader.dispose();
-        envTex.dispose();
-        pmrem.dispose();
         renderer.dispose();
         renderer.domElement.remove();
         if (loadingBadge.parentNode) loadingBadge.remove();
