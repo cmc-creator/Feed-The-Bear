@@ -8092,6 +8092,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('dv-start')?.addEventListener('click', () => startDinnerVote('vote'));
   document.getElementById('dv-swipe-start')?.addEventListener('click', () => startDinnerVote('swipe'));
   document.getElementById('settings-btn')?.addEventListener('click', openPersonalizeSettings);
+  document.getElementById('account-settings-row')?.addEventListener('click', () => { closeAccountModal(); openPersonalizeSettings(); });
   document.getElementById('command-palette-close-btn')?.addEventListener('click', closeCommandPalette);
   document.getElementById('command-palette-overlay')?.addEventListener('click', e => {
   if (e.target === document.getElementById('command-palette-overlay')) closeCommandPalette();

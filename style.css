@@ -10794,6 +10794,7 @@ body:has(.share-nudge, #save-diary-nudge, #rate-prompt, .photo-reveal) #toast-co
   #craving-btn, #header-invite-btn, #chat-toggle-btn { display: none; }
 
 }
+#settings-btn { display: none; }
 @media (max-width: 768px) {
 
   .header-actions { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
