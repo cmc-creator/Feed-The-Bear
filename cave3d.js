@@ -31,7 +31,6 @@
   let orbitMod = null;
   let gltfMod = null;
   let dracoMod = null;
-  let envMod = null;
   let loadingPromise = null;
   const activeInstances = new WeakMap();
 
@@ -354,7 +353,6 @@
     const { OrbitControls } = orbitMod;
     const { GLTFLoader } = gltfMod;
     const { DRACOLoader } = dracoMod;
-    const { RoomEnvironment } = envMod;
 
     const prev = activeInstances.get(container);
     if (prev && prev.dispose) prev.dispose();
