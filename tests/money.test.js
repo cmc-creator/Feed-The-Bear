@@ -23,7 +23,7 @@ async function upgradeTitle (p) {
 
   // Header pill and home card
   check(await p.locator('#grizzly-pill').isVisible(), 'free users see the Go Grizzly pill');
-  check((await p.locator('#stat-visited').textContent()).trim() === '2' && await p.locator('#stat-total').count() === 0, 'the header bar shows just the two lists, no Saved total (owner, 2026-12-05)');
+  check((await p.locator('#stat-visited').innerText()).trim() === '2' && await p.locator('#stat-total').count() === 0, 'the header bar shows just the two lists, no Saved total (owner, 2026-12-05)');
   check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the header fits the phone screen');
   await p.click('#grizzly-pill');
   check(await upgradeTitle(p) === 'Go Grizzly', 'the pill opens the upgrade screen');
