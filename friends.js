@@ -3250,6 +3250,24 @@ document.addEventListener('click', e => {
     document.getElementById('cave-shop-preview-stage')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     return;
   }
+  if (e.target.closest('#cave-shop-preview-3d')) {
+    const frame = document.querySelector('#cave-shop-preview-stage .cave-shop-preview-frame');
+    const btn = document.getElementById('cave-shop-preview-3d');
+    if (!frame || !btn) return;
+    const existing = frame.querySelector('.cave3d-canvas');
+    if (existing) {
+      existing.remove();
+      btn.textContent = 'View 3D';
+    } else if (window.Cave3D && typeof window.Cave3D.mount === 'function') {
+      const cave = getCave();
+      const theme = (_shopPreview && _shopPreview.kind === 'theme') ? _shopPreview.id : cave.theme;
+      btn.textContent = 'Loading 3D…';
+      window.Cave3D.mount(frame, { theme, decor: cave.decor, furniture: cave.furniture }).then(ok => {
+        btn.textContent = ok ? '2D View' : 'View 3D';
+      });
+    }
+    return;
+  }
   if (e.target.closest('#cave-shop-preview-reset')) {
     _shopPreview = null;
     renderCaveShop();

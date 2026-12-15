@@ -359,5 +359,8 @@ const { ROOT, check, finish } = require('./lib');
   // 36. Public Cave Page (api/creator.js) HD wood, food photo fallbacks, cuisine filters, and Swipe Together CTA
   check(creatorSrc.includes('foodPhotoFor') && creatorSrc.includes('cave-picks-filters') && creatorSrc.includes("assets/textures/wood.jpg") && creatorSrc.includes('action=swipe'), 'api/creator.js uses HD wood texture, food photo fallbacks, cuisine filters, and Swipe Together CTA');
 
+  // 37. Three.js 3D Cave Engine (cave3d.js) registered and wired
+  check(fs.existsSync(path.join(ROOT, 'cave3d.js')) && appHtml.includes('src="cave3d.js"') && swSrc.includes('./cave3d.js') && minSrc.includes("'cave3d.js'") && appHtml.includes('id="cave-shop-preview-3d"'), 'cave3d.js is registered across app.html, sw.js, and build/minify.js with View 3D toggle');
+
   finish('hardening');
 })();

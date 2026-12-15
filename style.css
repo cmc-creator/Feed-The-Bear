@@ -2923,6 +2923,8 @@ a.account-action-row, a.more-menu-item { text-decoration: none; }
   background: #1a1008;
 }
 .cave-shop-preview-frame > img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+.cave3d-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; z-index: 3; display: block; cursor: grab; }
+.cave3d-canvas:active { cursor: grabbing; }
 .cave-shop-preview-frame .cave-preview-decor { pointer-events: none; z-index: 2; }
 .cave-shop-preview-overlay {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
