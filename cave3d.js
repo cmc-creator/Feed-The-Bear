@@ -363,9 +363,16 @@
     const pal = THEME_PALETTES[theme] || THEME_PALETTES.cozy;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    let isSoftwareGL = false;
+    try {
+      const gl = renderer.getContext();
+      const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      const rName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+      isSoftwareGL = /SwiftShader|llvmpipe|Software|Mesa/i.test(rName);
+    } catch (_) {}
+    renderer.setPixelRatio(isSoftwareGL ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !isSoftwareGL;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
@@ -1115,10 +1122,11 @@
       renderer.render(scene, camera);
       const renderMs = performance.now() - renderStart;
       if (!disposed) {
-        if (renderMs > 40) {
+        if (isSoftwareGL || renderMs > 40) {
+          const delay = isSoftwareGL ? Math.max(120, Math.min(300, Math.round(renderMs * 1.5))) : Math.min(250, Math.round(renderMs * 1.5));
           throttleTimer = setTimeout(() => {
             if (!disposed) rafId = requestAnimationFrame(tick);
-          }, Math.min(250, Math.round(renderMs * 1.5)));
+          }, delay);
         } else {
           rafId = requestAnimationFrame(tick);
         }
