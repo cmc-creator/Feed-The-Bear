@@ -290,21 +290,59 @@
       );
       g.add(wire);
     } else if (id === 'couch') {
-      const mat = new THREE.MeshStandardMaterial({ color: 0x6b4128, roughness: 0.85 });
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.42, 0.72), mat);
-      base.position.set(-1.35, 0.21, -0.65);
+      const logMat = new THREE.MeshStandardMaterial({ color: 0x4f301b, roughness: 0.88 });
+      const leatherMat = new THREE.MeshStandardMaterial({ color: 0x7c4627, roughness: 0.62 });
+      const pillowMat = new THREE.MeshStandardMaterial({ color: 0x9e382b, roughness: 0.8 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.2, 0.74), logMat);
+      base.position.set(-1.35, 0.14, -0.75);
       base.castShadow = true;
       base.receiveShadow = true;
-      g.add(base);
-    } else if (id === 'rug' || id === 'jeweledrug') {
-      const mat = new THREE.MeshStandardMaterial({
-        color: id === 'jeweledrug' ? 0x6e2438 : 0x5c361e,
-        roughness: 0.95,
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.16, 0.66), leatherMat);
+      seat.position.set(-1.35, 0.3, -0.73);
+      seat.castShadow = true;
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.44, 0.18), leatherMat);
+      back.position.set(-1.35, 0.54, -1.0);
+      back.castShadow = true;
+      [-2.03, -0.67].forEach((ax) => {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.74, 12), logMat);
+        arm.rotation.x = Math.PI / 2;
+        arm.position.set(ax, 0.38, -0.75);
+        arm.castShadow = true;
+        g.add(arm);
       });
-      const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.025, 32), mat);
+      const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.12), pillowMat);
+      pillow.position.set(-1.72, 0.48, -0.82);
+      pillow.rotation.z = 0.18;
+      g.add(base, seat, back, pillow);
+    } else if (id === 'rug' || id === 'jeweledrug') {
+      const baseCol = id === 'jeweledrug' ? 0x702238 : 0x5c361e;
+      const trimCol = id === 'jeweledrug' ? 0xd9a84e : 0xb88952;
+      const rug = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.35, 1.35, 0.025, 36),
+        new THREE.MeshStandardMaterial({ color: baseCol, roughness: 0.95 })
+      );
       rug.position.set(0, 0.015, 0.25);
       rug.receiveShadow = true;
-      g.add(rug);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.95, 1.12, 36),
+        new THREE.MeshStandardMaterial({ color: trimCol, roughness: 0.9, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(0, 0.03, 0.25);
+      g.add(rug, ring);
+    } else if (id === 'lamp') {
+      const ironMat = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.55, metalness: 0.65 });
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.09, 1.35, 12), ironMat);
+      post.position.set(1.85, 0.68, -0.35);
+      post.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.14, 12), ironMat);
+      cap.position.set(1.85, 1.46, -0.35);
+      const glow = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1, 0.08, 0.2, 12),
+        new THREE.MeshStandardMaterial({ color: 0xffe4a0, emissive: new THREE.Color(0xffb444), emissiveIntensity: 1.6, roughness: 0.2 })
+      );
+      glow.position.set(1.85, 1.32, -0.35);
+      g.add(post, cap, glow);
     }
     return g;
   }
@@ -414,8 +452,87 @@
     const crumbs = [];
     const groundedObjects = [];
 
-    function buildCheeseburger(T) {
-      const burger = new T.Group();
+    function buildFoodMesh(T, foodType) {
+      const ft = String(foodType || 'cheeseburger').toLowerCase();
+      const g = new T.Group();
+      if (ft === 'pizza') {
+        const crust = new T.Mesh(
+          new T.CylinderGeometry(0.24, 0.24, 0.032, 3, 1, false, 0, Math.PI * 0.42),
+          new T.MeshStandardMaterial({ color: 0xd99442, roughness: 0.72 })
+        );
+        const cheese = new T.Mesh(
+          new T.CylinderGeometry(0.21, 0.21, 0.036, 3, 1, false, 0, Math.PI * 0.42),
+          new T.MeshStandardMaterial({ color: 0xf7c336, roughness: 0.4 })
+        );
+        cheese.position.y = 0.004;
+        const pepMat = new T.MeshStandardMaterial({ color: 0xb8281c, roughness: 0.55 });
+        [[0.08, 0.025, 0.05], [0.14, 0.025, 0.09], [0.06, 0.025, 0.13]].forEach(([px, py, pz]) => {
+          const pep = new T.Mesh(new T.CylinderGeometry(0.026, 0.026, 0.01, 12), pepMat);
+          pep.position.set(px, py, pz);
+          g.add(pep);
+        });
+        g.add(crust, cheese);
+        return g;
+      }
+      if (ft === 'taco') {
+        const shell = new T.Mesh(
+          new T.CylinderGeometry(0.16, 0.16, 0.28, 16, 1, true, 0, Math.PI),
+          new T.MeshStandardMaterial({ color: 0xe6b24c, roughness: 0.72, side: T.DoubleSide })
+        );
+        shell.rotation.z = Math.PI / 2;
+        shell.rotation.y = Math.PI / 2;
+        shell.position.y = 0.16;
+        const beef = new T.Mesh(
+          new T.CylinderGeometry(0.08, 0.08, 0.24, 12),
+          new T.MeshStandardMaterial({ color: 0x5c2c16, roughness: 0.85 })
+        );
+        beef.rotation.z = Math.PI / 2;
+        beef.position.y = 0.09;
+        const lettuce = new T.Mesh(
+          new T.BoxGeometry(0.24, 0.05, 0.09),
+          new T.MeshStandardMaterial({ color: 0x4eab34, roughness: 0.6 })
+        );
+        lettuce.position.y = 0.14;
+        const salsa = new T.Mesh(
+          new T.BoxGeometry(0.2, 0.03, 0.05),
+          new T.MeshStandardMaterial({ color: 0xd93829, roughness: 0.45 })
+        );
+        salsa.position.y = 0.17;
+        g.add(shell, beef, lettuce, salsa);
+        return g;
+      }
+      if (ft === 'honeycomb') {
+        const combMat = new T.MeshStandardMaterial({ color: 0xf2a922, roughness: 0.35, metalness: 0.08 });
+        const slab = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.1, 6), combMat);
+        slab.position.y = 0.08;
+        const drip1 = new T.Mesh(new T.SphereGeometry(0.045, 10, 10), combMat);
+        drip1.position.set(0.12, 0.03, 0.06);
+        const drip2 = new T.Mesh(new T.SphereGeometry(0.035, 10, 10), combMat);
+        drip2.position.set(-0.1, 0.02, -0.05);
+        g.add(slab, drip1, drip2);
+        return g;
+      }
+      if (ft === 'salmon') {
+        const flesh = new T.Mesh(
+          new T.BoxGeometry(0.34, 0.09, 0.18),
+          new T.MeshStandardMaterial({ color: 0xfa7852, roughness: 0.42 })
+        );
+        flesh.position.y = 0.06;
+        const skin = new T.Mesh(
+          new T.BoxGeometry(0.345, 0.02, 0.185),
+          new T.MeshStandardMaterial({ color: 0x5c6870, roughness: 0.55, metalness: 0.25 })
+        );
+        skin.position.y = 0.015;
+        const lemon = new T.Mesh(
+          new T.CylinderGeometry(0.06, 0.06, 0.018, 14),
+          new T.MeshStandardMaterial({ color: 0xf7e036, roughness: 0.45 })
+        );
+        lemon.position.set(0.05, 0.115, 0);
+        g.add(flesh, skin, lemon);
+        return g;
+      }
+
+      // Default: Cheeseburger
       const bunTex = makeCanvasTexture(T, 256, (ctx, s) => {
         ctx.fillStyle = '#d48b3b';
         ctx.fillRect(0, 0, s, s);
@@ -474,8 +591,8 @@
       topBun.scale.set(1, 0.72, 1);
       topBun.castShadow = true;
 
-      burger.add(bottomBun, patty, cheese, lettuce, tomato, topBun);
-      return burger;
+      g.add(bottomBun, patty, cheese, lettuce, tomato, topBun);
+      return g;
     }
 
     function spawnCrumbs(origin) {
@@ -495,9 +612,9 @@
       }
     }
 
-    function triggerFeed() {
+    function triggerFeed(foodType) {
       if (!bearModel) {
-        pendingFeed = true;
+        pendingFeed = foodType || 'cheeseburger';
         return true;
       }
       if (feedAnim && feedAnim.mesh) {
@@ -515,12 +632,12 @@
         bBox.max.z - bSize.z * 0.08
       );
 
-      const burger = buildCheeseburger(THREE);
+      const foodMesh = buildFoodMesh(THREE, foodType);
       const startPos = new THREE.Vector3(bCenter.x + 0.35, bBox.min.y + bSize.y * 0.65, bBox.max.z + 2.1);
-      burger.position.copy(startPos);
-      scene.add(burger);
+      foodMesh.position.copy(startPos);
+      scene.add(foodMesh);
       feedAnim = {
-        mesh: burger,
+        mesh: foodMesh,
         start: performance.now(),
         startPos,
         endPos: mouthPos,
@@ -652,8 +769,9 @@
         scene.add(root);
         regroundAll();
         if (pendingFeed) {
-          pendingFeed = false;
-          triggerFeed();
+          const queuedFood = pendingFeed;
+          pendingFeed = null;
+          triggerFeed(queuedFood);
         }
       });
     }
@@ -765,6 +883,44 @@
     const sparkGeo = new THREE.SphereGeometry(0.014, 6, 6);
     let nextSpark = 0;
 
+    // Theme-reactive 3D weather & ambiance (single Points draw call)
+    const weatherKind = (theme === 'christmas' || theme === 'winter') ? 'snow'
+      : theme === 'forest' ? 'fireflies'
+      : theme === 'ember' ? 'embers'
+      : theme === 'cosmic' ? 'stars'
+      : 'dust';
+    const wCount = weatherKind === 'snow' ? 55 : 34;
+    const wPos = new Float32Array(wCount * 3);
+    const wVel = [];
+    for (let i = 0; i < wCount; i++) {
+      wPos[i * 3] = (Math.random() - 0.5) * 6.5;
+      wPos[i * 3 + 1] = Math.random() * 3.8;
+      wPos[i * 3 + 2] = (Math.random() - 0.5) * 4.5 + 0.5;
+      wVel.push({
+        vx: (Math.random() - 0.5) * 0.16,
+        vy: weatherKind === 'snow' ? -(0.35 + Math.random() * 0.35)
+          : weatherKind === 'embers' ? (0.28 + Math.random() * 0.35)
+          : (Math.random() - 0.5) * 0.08,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    const wGeo = new THREE.BufferGeometry();
+    wGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
+    const wColor = weatherKind === 'snow' ? 0xeaf4ff
+      : weatherKind === 'fireflies' ? 0xb4ff66
+      : weatherKind === 'embers' ? 0xff7832
+      : weatherKind === 'stars' ? 0xaec4ff
+      : 0xffe4a8;
+    const wMat = new THREE.PointsMaterial({
+      color: wColor,
+      size: weatherKind === 'snow' ? 0.055 : 0.045,
+      transparent: true,
+      opacity: weatherKind === 'snow' ? 0.78 : 0.72,
+      depthWrite: false,
+    });
+    const weatherPoints = new THREE.Points(wGeo, wMat);
+    scene.add(weatherPoints);
+
     let rafId = 0;
     let disposed = false;
     const startTime = performance.now();
@@ -793,6 +949,23 @@
       lastTime = now;
       const t = (now - startTime) * 0.001;
       fireLight.intensity = 9.5 + Math.sin(t * 7.3) * 1.1 + Math.cos(t * 11.7) * 0.6;
+      // Animate theme weather particles
+      const posAttr = wGeo.attributes.position;
+      for (let i = 0; i < wCount; i++) {
+        const v = wVel[i];
+        let x = posAttr.getX(i) + (v.vx + Math.sin(t * 1.4 + v.phase) * 0.06) * dt;
+        let y = posAttr.getY(i) + v.vy * dt;
+        const z = posAttr.getZ(i);
+        if (weatherKind === 'snow' && y < 0) y = 3.8;
+        else if (weatherKind === 'embers' && y > 3.8) y = 0.05;
+        else if (y < 0.1) y = 3.5;
+        else if (y > 3.8) y = 0.15;
+        if (x < -3.3) x = 3.3;
+        if (x > 3.3) x = -3.3;
+        posAttr.setXYZ(i, x, y, z);
+      }
+      posAttr.needsUpdate = true;
+
       if (flameGroup) {
         flameGroup.scale.set(1 + Math.sin(t * 9.5) * 0.09, 1 + Math.cos(t * 13.1) * 0.16, 1);
         if (now > nextSpark && sparks.length < 18) {
@@ -957,6 +1130,8 @@
         renderer.domElement.removeEventListener('pointerup', onPointerUp);
         controls.dispose();
         dracoLoader.dispose();
+        wGeo.dispose();
+        wMat.dispose();
         renderer.dispose();
         renderer.domElement.remove();
         if (loadingBadge.parentNode) loadingBadge.remove();
@@ -965,9 +1140,9 @@
     return true;
   }
 
-  function feedCave3D(container) {
+  function feedCave3D(container, foodType) {
     const inst = activeInstances.get(container);
-    return !!(inst && inst.feed && inst.feed());
+    return !!(inst && inst.feed && inst.feed(foodType));
   }
 
   function unmountCave3D(container) {

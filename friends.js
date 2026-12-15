@@ -3290,15 +3290,16 @@ document.addEventListener('click', e => {
   if (e.target.closest('#my-cave-home-feed-btn')) {
     const media = document.querySelector('#my-cave-home-card .my-cave-home-media');
     const btn = document.getElementById('my-cave-home-3d-btn');
+    const food = document.getElementById('my-cave-home-food')?.value || 'cheeseburger';
     if (!media || !window.Cave3D) return;
     if (media.querySelector('.cave3d-canvas')) {
-      if (typeof window.Cave3D.feed === 'function') window.Cave3D.feed(media, 'cheeseburger');
+      if (typeof window.Cave3D.feed === 'function') window.Cave3D.feed(media, food);
     } else if (typeof window.Cave3D.mount === 'function') {
       const cave = getCave();
       if (btn) btn.textContent = 'Loading 3D…';
       window.Cave3D.mount(media, { theme: cave.theme, decor: cave.decor, furniture: cave.furniture }).then(ok => {
         if (btn) btn.textContent = ok ? '2D View' : 'View 3D';
-        if (ok && typeof window.Cave3D.feed === 'function') window.Cave3D.feed(media, 'cheeseburger');
+        if (ok && typeof window.Cave3D.feed === 'function') window.Cave3D.feed(media, food);
       });
     }
     return;

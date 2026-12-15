@@ -922,7 +922,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="handle">@${esc(handle)}</div>
     <div class="cave-scene">${sceneVideo}<div class="cave-decor" aria-hidden="true">${decorRow}${furnitureRow}</div></div>
     ${roomTabs}
-    <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span><button type="button" id="cave-3d-btn" class="cave-3d-btn">View 3D</button><button type="button" id="cave-feed-btn" class="cave-3d-btn">Feed Cheeseburger</button>${pointsRow}</div>
+    <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span><button type="button" id="cave-3d-btn" class="cave-3d-btn">View 3D</button><select id="cave-food-select" aria-label="Choose food" class="cave-3d-btn" style="padding:4px 8px"><option value="cheeseburger">Cheeseburger</option><option value="pizza">Pizza</option><option value="taco">Taco</option><option value="honeycomb">Honeycomb</option><option value="salmon">Salmon</option></select><button type="button" id="cave-feed-btn" class="cave-3d-btn">Feed Bear</button>${pointsRow}</div>
     <p class="lead">Where ${esc(name)} eats and exactly what to order.</p>
   </header>
   ${followTop}
@@ -1036,15 +1036,17 @@ document.addEventListener('DOMContentLoaded', function () {
   if (feedBtn) {
     feedBtn.addEventListener('click', function () {
       if (!window.Cave3D) return;
+      var foodEl = document.getElementById('cave-food-select');
+      var food = (foodEl && foodEl.value) ? foodEl.value : 'cheeseburger';
       if (scene.querySelector('.cave3d-canvas')) {
-        if (typeof window.Cave3D.feed === 'function') window.Cave3D.feed(scene, 'cheeseburger');
+        if (typeof window.Cave3D.feed === 'function') window.Cave3D.feed(scene, food);
         return;
       }
       if (typeof window.Cave3D.mount === 'function') {
         btn.textContent = 'Loading 3D…';
         window.Cave3D.mount(scene, cfg).then(function (ok) {
           btn.textContent = ok ? '2D View' : 'View 3D';
-          if (ok && typeof window.Cave3D.feed === 'function') window.Cave3D.feed(scene, 'cheeseburger');
+          if (ok && typeof window.Cave3D.feed === 'function') window.Cave3D.feed(scene, food);
         });
       }
     });
