@@ -285,6 +285,12 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
       border: 1px solid rgba(243, 206, 138, .44);
       box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 0 -40px 80px rgba(0,0,0,.45), 0 14px 34px rgba(0,0,0,.45);
     }
+    .cave-scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+      background: radial-gradient(75% 70% at 50% 85%, var(--glow, rgba(255,150,60,.26)), transparent 70%);
+      animation: cave-ambient-pulse 4.2s ease-in-out infinite alternate;
+    }
+    @keyframes cave-ambient-pulse { from { opacity: .45; } to { opacity: .95; } }
+    @media (prefers-reduced-motion: reduce) { .cave-scene::after { animation: none; } }
     .cave-scene-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; z-index: 1; }
     body[data-cave-room] .cave-scene-video { display: none; }
     @media (prefers-reduced-motion: reduce) { .cave-scene-video { display: none; } }

@@ -3008,6 +3008,9 @@ window.renderMyCaveHome = renderMyCaveHome;
    caption style. The Christmas cave carries the animated bear loop
    (the v219 cave-page pattern: video over the still, the still is
    the poster and the fallback). Reduced motion keeps the still. */
+const CAVE_LIVE_VIDEOS = {
+  christmas: 'scene-christmas-bear-live.mp4',
+};
 let _heroVideoObs = null;
 function renderHomeHero () {
   const hero = document.getElementById('home-hero');
@@ -3016,6 +3019,7 @@ function renderHomeHero () {
   const theme = caveThemeInfo(cave.theme) || {};
   const img = document.getElementById('home-hero-img');
   if (img && theme.photo) img.src = '/assets/caves/' + theme.photo;
+  hero.dataset.caveTheme = cave.theme || 'cozy';
   const heroDecor = document.getElementById('home-hero-decor');
   if (heroDecor) heroDecor.innerHTML = _caveDecorOverlayHtml(cave);
   const nameEl = document.getElementById('home-hero-name');
@@ -3025,14 +3029,14 @@ function renderHomeHero () {
   const video = document.getElementById('home-hero-video');
   if (video) {
     const reduced = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
-    const live = cave.theme === 'christmas' && !reduced;
+    const liveFile = CAVE_LIVE_VIDEOS[cave.theme] || '';
+    const live = !!liveFile && !reduced;
     video.classList.toggle('hidden', !live);
     if (live) {
-      if (!video.src && video.dataset.src) {
-        // The 1.9 MB loop loads only when a Christmas cave is
-        // actually showing (ftb-v245) - never on first paint.
-        if (video.dataset.poster) video.poster = video.dataset.poster;
-        video.src = video.dataset.src;
+      const targetSrc = '/assets/caves/' + liveFile;
+      if (video.getAttribute('src') !== targetSrc) {
+        if (theme.photo) video.poster = '/assets/caves/' + theme.photo;
+        video.src = targetSrc;
       }
       if (!_heroVideoObs && typeof IntersectionObserver === 'function') {
         _heroVideoObs = new IntersectionObserver(entries => entries.forEach(e => {

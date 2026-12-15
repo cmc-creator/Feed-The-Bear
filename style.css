@@ -2849,6 +2849,13 @@ body.celebrate-glow::before {
 .my-cave-home-eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .12em; color: var(--gold, #ffd98a); }
 .my-cave-home-card { display: block; width: 100%; padding: 0; border-radius: 16px; overflow: hidden; text-align: left; cursor: pointer; color: inherit; background: var(--card, rgba(255,255,255,.04)); border: 1px solid var(--border); font: inherit; }
 .my-cave-home-media { position: relative; display: block; width: 100%; overflow: hidden; }
+.my-cave-home-media::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(75% 70% at 50% 85%, rgba(255, 165, 75, .24), transparent 72%);
+  animation: cave-ambient-pulse 4.2s ease-in-out infinite alternate;
+}
+@keyframes cave-ambient-pulse { from { opacity: .45; } to { opacity: .95; } }
+@media (prefers-reduced-motion: reduce) { .my-cave-home-media::after { animation: none; } }
 .my-cave-home-media > img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
 .my-cave-home-body { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; }
 .my-cave-home-body b { font-size: .95rem; }
