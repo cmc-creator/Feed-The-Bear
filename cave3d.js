@@ -255,12 +255,11 @@
   function sampleFloorY(THREE, caveRoot, x, z, fallbackY) {
     if (!caveRoot) return fallbackY;
     caveRoot.updateMatrixWorld(true);
-    const ray = new THREE.Raycaster(new THREE.Vector3(x, 1.55, z), new THREE.Vector3(0, -1, 0), 0.05, 4.0);
+    const ray = new THREE.Raycaster(new THREE.Vector3(x, 2.6, z), new THREE.Vector3(0, -1, 0), 0.05, 4.2);
     const hits = ray.intersectObject(caveRoot, true);
     if (hits.length > 0) {
-      // Pick the highest floor hit below y=1.35
       for (const h of hits) {
-        if (h.point.y < 1.35) return h.point.y;
+        if (h.point.y < 2.0) return h.point.y + 0.02;
       }
     }
     return fallbackY;
@@ -387,10 +386,11 @@
     scene.add(fireLight);
 
     const floorMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(7, 48),
+      new THREE.CircleGeometry(12, 48),
       new THREE.MeshStandardMaterial({ color: pal.floor, roughness: 0.92, metalness: 0.03 })
     );
     floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.y = -0.62;
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
@@ -506,15 +506,27 @@
       if (feedAnim && feedAnim.mesh) {
         scene.remove(feedAnim.mesh);
       }
+      bearModel.updateMatrixWorld(true);
+      const bBox = new THREE.Box3().setFromObject(bearModel);
+      const bSize = new THREE.Vector3();
+      const bCenter = new THREE.Vector3();
+      bBox.getSize(bSize);
+      bBox.getCenter(bCenter);
+      const mouthPos = new THREE.Vector3(
+        bCenter.x,
+        bBox.min.y + bSize.y * 0.76,
+        bBox.max.z - bSize.z * 0.08
+      );
+
       const burger = buildCheeseburger(THREE);
-      burger.position.set(0.32, 1.25, 2.85);
+      const startPos = new THREE.Vector3(bCenter.x + 0.35, bBox.min.y + bSize.y * 0.65, bBox.max.z + 2.1);
+      burger.position.copy(startPos);
       scene.add(burger);
-      const targetY = bearBaseY + 1.15;
       feedAnim = {
         mesh: burger,
         start: performance.now(),
-        startPos: new THREE.Vector3(0.32, 1.25, 2.85),
-        endPos: new THREE.Vector3(-0.08, targetY, 0.78),
+        startPos,
+        endPos: mouthPos,
         chomped: false,
       };
       return true;
@@ -713,6 +725,8 @@
     let disposed = false;
     const startTime = performance.now();
     let lastTime = startTime;
+    let bearMood = null;
+    let nextMoodAt = startTime + 5000;
 
     const ro = typeof ResizeObserver === 'function'
       ? new ResizeObserver(() => {
@@ -773,6 +787,51 @@
       let bearRotZ = Math.sin(t * 0.72) * 0.032 - smoothLookX * 0.04;
       let bearScaleX = 1 + breath * 0.012;
       let bearScaleY = 1 + breath * 0.018;
+
+      if (feedAnim || petBounceStart > 0) {
+        bearMood = null;
+        nextMoodAt = now + 6500;
+      } else if (!bearMood && bearModel && now > nextMoodAt) {
+        const moods = [
+          { kind: 'yawn', dur: 2600 },
+          { kind: 'nap', dur: 4400 },
+          { kind: 'roar', dur: 1900 },
+          { kind: 'sniff', dur: 2100 },
+        ];
+        const pick = moods[Math.floor(Math.random() * moods.length)];
+        bearMood = { kind: pick.kind, start: now, dur: pick.dur };
+      }
+
+      if (bearMood) {
+        const me = now - bearMood.start;
+        if (me >= bearMood.dur) {
+          bearMood = null;
+          nextMoodAt = now + 5500 + Math.random() * 4500;
+        } else {
+          const p = me / bearMood.dur;
+          const env = Math.sin(p * Math.PI);
+          if (bearMood.kind === 'yawn') {
+            bearRotX -= env * 0.22;
+            bearScaleY *= 1 + env * 0.065;
+            bearScaleX *= 1 - env * 0.025;
+            if (p > 0.72) bearRotZ += Math.sin((p - 0.72) * 35) * 0.06;
+          } else if (bearMood.kind === 'nap') {
+            bearOffsetY -= env * 0.13;
+            bearRotX += env * 0.24;
+            bearRotZ += env * 0.08;
+            bearScaleY *= 1 - env * 0.035 + Math.sin(t * 1.1) * 0.015;
+          } else if (bearMood.kind === 'roar') {
+            bearOffsetY += env * 0.11;
+            bearRotX -= env * 0.25;
+            bearScaleY *= 1 + env * 0.07;
+            bearRotZ += Math.sin(p * Math.PI * 10) * 0.07 * env;
+            bearRotY += Math.sin(p * Math.PI * 8) * 0.09 * env;
+          } else if (bearMood.kind === 'sniff') {
+            bearRotX += env * 0.14;
+            bearRotY += Math.sin(p * Math.PI * 6) * 0.12 * env;
+          }
+        }
+      }
 
       if (petBounceStart > 0) {
         const pe = (now - petBounceStart) * 0.001;
