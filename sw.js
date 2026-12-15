@@ -3,7 +3,7 @@
    Offline-first cache strategy
    ════════════════════════════════════════════════════════════ */
 
-const CACHE = 'ftb-v290';
+const CACHE = 'ftb-v291';
 const ASSETS = [
   './',
   './index.html',

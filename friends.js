@@ -2863,9 +2863,8 @@ function renderCaveSetup () {
       if (room) {
         prev.innerHTML = `<span class="cave-preview-scene cave-room-${escHtml(caveRoomView)}"><span class="cave-preview-caption"><span>${escHtml(room.label)}</span><span>${pts.total} points</span></span></span>`;
       } else {
-        const is3d = caveHas3dScene(cave.theme);
-        const dec = is3d ? '' : cave.decor.map(id => { const d = caveDecorInfo(id); return d ? `<img class="cave-preview-decor-img decor-${escHtml(id)}" src="/assets/caves/${d.photo}" alt="${escHtml(d.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
-        const furn = is3d ? '' : cave.furniture.map(id => { const f = caveFurnitureInfo(id); return f ? `<img class="cave-preview-decor-img furn-${escHtml(id)}" src="/assets/caves/${f.photo}" alt="${escHtml(f.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
+        const dec = cave.decor.map(id => { const d = caveDecorInfo(id); return d ? `<img class="cave-preview-decor-img decor-${escHtml(id)}" src="/assets/caves/${d.photo}" alt="${escHtml(d.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
+        const furn = cave.furniture.map(id => { const f = caveFurnitureInfo(id); return f ? `<img class="cave-preview-decor-img furn-${escHtml(id)}" src="/assets/caves/${f.photo}" alt="${escHtml(f.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
         prev.innerHTML = `<span class="cave-preview-scene cave-theme-${cave.theme}"><span class="cave-preview-decor">${dec}${furn}</span><span class="cave-preview-caption"><span>${escHtml((caveThemeInfo(cave.theme) || {}).label || 'Cozy Cave')}</span><span>${pts.total} points</span></span></span>`;
       }
     }
@@ -2941,18 +2940,30 @@ function renderCaveSetup () {
 // far the next unlock is — the thing you're earning points for, on the
 // screen you see every day. Tapping it opens the Cave Shop. Rendered
 // from renderCaveSetup too, so the balance never goes stale.
-function _renderCaveWoodShelf (elId, cave) {
+const PRINTFUL_MERCH = [
+  { title: 'Unisex Champion hoodie', price: 'From $66.50', href: 'https://feedthebear.printful.me/product/unisex-champion-hoodie', photo: 'champion-hoodie.jpg' },
+  { title: 'Unisex heavy blend zip hoodie', price: 'From $48.00', href: 'https://feedthebear.printful.me/product/unisex-heavy-blend-zip-hoodie', photo: 'zip-hoodie.jpg' },
+  { title: 'Unisex oversized t-shirt', price: 'From $52.00', href: 'https://feedthebear.printful.me/product/unisex-oversized-t-shirt', photo: 'oversized-tee.jpg' },
+  { title: "Women's relaxed v-neck t-shirt", price: 'From $38.00', href: 'https://feedthebear.printful.me/product/womens-relaxed-v-neck-t-shirt', photo: 'womens-vneck.jpg' },
+  { title: 'Bucket Hat', price: 'From $25.00', href: 'https://feedthebear.printful.me/product/bucket-hat', photo: 'bucket-hat.jpg' },
+  { title: 'Dad hat', price: 'From $24.50', href: 'https://feedthebear.printful.me/product/dad-hat', photo: 'dad-hat.jpg' },
+  { title: 'Kindle Case', price: 'From $28.00', href: 'https://feedthebear.printful.me/product/kindle-case', photo: 'kindle-case.jpg' },
+  { title: 'Bubble-free stickers', price: 'From $9.00', href: 'https://feedthebear.printful.me/product/bubble-free-stickers', photo: 'stickers.jpg' },
+];
+
+function _caveDecorOverlayHtml (cave) {
+  if (!cave) return '';
+  const dec = (cave.decor || []).map(id => { const d = caveDecorInfo(id); return d ? `<img class="cave-preview-decor-img decor-${escHtml(id)}" src="/assets/caves/${d.photo}" alt="${escHtml(d.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
+  const furn = (cave.furniture || []).map(id => { const f = caveFurnitureInfo(id); return f ? `<img class="cave-preview-decor-img furn-${escHtml(id)}" src="/assets/caves/${f.photo}" alt="${escHtml(f.label)}" onerror="this.style.display='none'" />` : ''; }).join('');
+  return dec + furn;
+}
+
+function _renderMerchStrip (elId) {
   const el = document.getElementById(elId);
-  if (!el || !cave) return;
-  const items = [
-    ...(cave.decor || []).map(id => { const d = caveDecorInfo(id); return d ? { label: d.label, photo: d.photo } : null; }),
-    ...(cave.furniture || []).map(id => { const f = caveFurnitureInfo(id); return f ? { label: f.label, photo: f.photo } : null; }),
-  ].filter(Boolean);
-  if (!items.length) { el.innerHTML = ''; el.classList.add('hidden'); return; }
-  el.innerHTML = `<div class="cave-wood-shelf-label">Equipped in your cave</div><div class="cave-wood-shelf-items">${items.map(it =>
-    `<div class="cave-wood-shelf-item" title="${escHtml(it.label)}"><img src="/assets/caves/${it.photo}" alt="${escHtml(it.label)}" loading="lazy" onerror="this.style.display='none'" /><span>${escHtml(it.label)}</span></div>`
+  if (!el) return;
+  el.innerHTML = `<div class="cave-merch-strip-head"><span>Official Bear Merch</span><a href="https://feedthebear.printful.me/" target="_blank" rel="noopener noreferrer">View all</a></div><div class="cave-merch-strip-row">${PRINTFUL_MERCH.map(m =>
+    `<a class="cave-merch-mini" href="${m.href}" target="_blank" rel="noopener noreferrer"><img src="/assets/merch/${m.photo}" alt="${escHtml(m.title)}" loading="lazy" /><b>${escHtml(m.title)}</b><span>${escHtml(m.price)}</span></a>`
   ).join('')}</div>`;
-  el.classList.remove('hidden');
 }
 
 function renderMyCaveHome () {
@@ -2963,6 +2974,8 @@ function renderMyCaveHome () {
   const theme = caveThemeInfo(cave.theme) || {};
   const img = document.getElementById('my-cave-home-img');
   if (img && theme.photo) { img.src = '/assets/caves/' + theme.photo; img.alt = (theme.label || 'My cave'); }
+  const decorEl = document.getElementById('my-cave-home-decor');
+  if (decorEl) decorEl.innerHTML = _caveDecorOverlayHtml(cave);
   const title = document.getElementById('my-cave-home-title');
   if (title) title.textContent = caveDisplayName(cave);
   const streak = caveStreakInfo().streak;
@@ -2971,7 +2984,7 @@ function renderMyCaveHome () {
   if (meta) {
     meta.textContent = `${pts.balance} points to spend${streak > 0 ? ` · ${streak}-day streak` : ''}${next ? ` · ${next.points - pts.lifetime} more to ${next.label}` : ' · every decoration unlocked'}`;
   }
-  _renderCaveWoodShelf('my-cave-shelf', cave);
+  _renderMerchStrip('my-cave-merch-strip');
   renderVisitBadges();
   card.classList.remove('hidden');
 }
@@ -2991,6 +3004,8 @@ function renderHomeHero () {
   const theme = caveThemeInfo(cave.theme) || {};
   const img = document.getElementById('home-hero-img');
   if (img && theme.photo) img.src = '/assets/caves/' + theme.photo;
+  const heroDecor = document.getElementById('home-hero-decor');
+  if (heroDecor) heroDecor.innerHTML = _caveDecorOverlayHtml(cave);
   const nameEl = document.getElementById('home-hero-name');
   if (nameEl) nameEl.textContent = caveDisplayName(cave);
   const ptsEl = document.getElementById('home-hero-points');
@@ -3060,7 +3075,10 @@ function renderCaveShopPreview () {
   badge.classList.toggle('is-preview', isPreview);
   title.textContent = item.label || 'Cozy Cave';
   reset.classList.toggle('hidden', !isPreview);
-  _renderCaveWoodShelf('cave-shop-preview-shelf', cave);
+  const decorEl = document.getElementById('cave-shop-preview-decor');
+  if (decorEl) {
+    decorEl.innerHTML = (_shopPreview && _shopPreview.kind === 'room') ? '' : _caveDecorOverlayHtml(cave);
+  }
 }
 
 function _applyCaveShopTab () {
@@ -3081,6 +3099,7 @@ function renderCaveShop () {
   const overlay = document.getElementById('cave-shop-overlay');
   if (!overlay) return;
   const balanceEl = document.getElementById('cave-shop-balance');
+  const merchGrid = document.getElementById('cave-shop-merch');
   const themeGrid = document.getElementById('cave-shop-themes');
   const decorGrid = document.getElementById('cave-shop-decor');
   const furnGrid = document.getElementById('cave-shop-furniture');
@@ -3094,6 +3113,17 @@ function renderCaveShop () {
   const cave = getCave();
   renderCaveShopPreview();
   _applyCaveShopTab();
+  if (merchGrid) {
+    merchGrid.innerHTML = PRINTFUL_MERCH.map(m =>
+      `<article class="cave-shop-item cave-shop-merch-product">
+        <img src="/assets/merch/${m.photo}" alt="${escHtml(m.title)}" loading="lazy" />
+        <div class="cave-shop-item-body"><b>${escHtml(m.title)}</b>
+        <span class="cave-shop-rarity rarity-rare">Printful Store</span>
+        <span class="cave-shop-price">${escHtml(m.price)}</span></div>
+        <div class="cave-shop-card-actions"><a class="btn-sm btn-primary" href="${m.href}" target="_blank" rel="noopener noreferrer">Shop Now</a></div>
+      </article>`
+    ).join('');
+  }
   if (balanceEl) {
     balanceEl.innerHTML = `<b>${pts.balance} points to spend</b><span>${pts.lifetime} earned all time · ${pts.spent} spent</span>`
       + `<span class="cave-shop-earn">Save a spot +${CAVE_POINTS.spot} · Rate a dish +${CAVE_POINTS.dish} · Log a visit +${CAVE_POINTS.visit} · Share a list +${CAVE_POINTS.list} · Daily visit +${CAVE_STREAK_REWARDS[0]} to +${CAVE_STREAK_REWARDS[6]} (streak) · Food fight win +${CAVE_FUN_AWARDS.fightWin} · Daily challenge +${CAVE_FUN_AWARDS.challenge}</span>`;

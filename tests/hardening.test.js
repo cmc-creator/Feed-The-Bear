@@ -349,9 +349,12 @@ const { ROOT, check, finish } = require('./lib');
   const dcBlock = appHtml.slice(appHtml.indexOf('id="dailychallenge-overlay"'), appHtml.indexOf('id="dish-board-overlay"'));
   check(dcBlock.includes('dc-challenge-eyebrow') && !dcBlock.includes('🔥') && !dcBlock.includes('✅'), 'Daily Challenge modal uses clean SVGs without emojis');
 
-  // 35. Cave Shop live preview stage, category tabs, wooden shelf, and progress bars
-  check(appHtml.includes('id="cave-shop-preview-stage"') && appHtml.includes('id="cave-shop-tabs"') && appHtml.includes('id="my-cave-shelf"'), 'app.html includes Cave Shop live preview stage, category tabs, and Home wooden shelf');
-  check(friendsSrc.includes('function renderCaveShopPreview') && friendsSrc.includes('function _renderCaveWoodShelf') && friendsSrc.includes('cave-shop-progress-bar'), 'friends.js renders Cave Shop live preview, wooden shelf, and points progress bars');
+  // 35. Cave Shop live preview stage, in-scene decor overlay, and Printful merch products
+  check(appHtml.includes('id="cave-shop-preview-stage"') && appHtml.includes('id="cave-shop-tabs"') && appHtml.includes('id="my-cave-home-decor"') && appHtml.includes('id="cave-shop-merch"') && appHtml.includes('id="my-cave-merch-strip"'), 'app.html includes Cave Shop live preview stage, tabs, in-scene decor overlay, and Printful merch showcase');
+  check(friendsSrc.includes('function renderCaveShopPreview') && friendsSrc.includes('function _caveDecorOverlayHtml') && friendsSrc.includes('const PRINTFUL_MERCH') && friendsSrc.includes('cave-shop-progress-bar'), 'friends.js renders Cave Shop live preview, in-scene decor overlay, Printful merch, and progress bars');
+  for (const m of ['champion-hoodie.jpg', 'zip-hoodie.jpg', 'oversized-tee.jpg', 'womens-vneck.jpg', 'bucket-hat.jpg', 'dad-hat.jpg', 'kindle-case.jpg', 'stickers.jpg']) {
+    check(fs.existsSync(path.join(ROOT, 'assets', 'merch', m)), `Printful merch photo assets/merch/${m} exists on disk`);
+  }
 
   finish('hardening');
 })();
