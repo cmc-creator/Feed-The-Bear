@@ -10779,7 +10779,7 @@ body:has(.share-nudge, #save-diary-nudge, #rate-prompt, .photo-reveal) #toast-co
 }
 @media (min-width: 769px) {
 
-  #craving-btn, #header-invite-btn { display: none; }
+  #craving-btn, #header-invite-btn, #chat-toggle-btn { display: none; }
 
 }
 @media (max-width: 768px) {
