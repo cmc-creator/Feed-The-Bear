@@ -2962,7 +2962,7 @@ function _renderMerchStrip (elId) {
   const el = document.getElementById(elId);
   if (!el) return;
   el.innerHTML = `<div class="cave-merch-strip-head"><span>Official Bear Merch</span><a href="https://feedthebear.printful.me/" target="_blank" rel="noopener noreferrer">View all</a></div><div class="cave-merch-strip-row">${PRINTFUL_MERCH.map(m =>
-    `<a class="cave-merch-mini" href="${m.href}" target="_blank" rel="noopener noreferrer"><img src="/assets/merch/${m.photo}" alt="${escHtml(m.title)}" loading="lazy" /><b>${escHtml(m.title)}</b><span>${escHtml(m.price)}</span></a>`
+    `<a class="cave-merch-mini" href="${m.href}" target="_blank" rel="noopener noreferrer"><img src="/assets/merch/${m.photo}" alt="${escHtml(m.title)}" loading="lazy" /><span class="cave-merch-mini-text"><b>${escHtml(m.title)}</b><span>${escHtml(m.price)}</span></span></a>`
   ).join('')}</div>`;
 }
 
