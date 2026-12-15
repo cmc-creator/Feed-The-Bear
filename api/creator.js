@@ -922,7 +922,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="handle">@${esc(handle)}</div>
     <div class="cave-scene">${sceneVideo}<div class="cave-decor" aria-hidden="true">${decorRow}${furnitureRow}</div></div>
     ${roomTabs}
-    <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span><button type="button" id="cave-3d-btn" class="cave-3d-btn">View 3D</button>${pointsRow}</div>
+    <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span><button type="button" id="cave-3d-btn" class="cave-3d-btn">View 3D</button><button type="button" id="cave-feed-btn" class="cave-3d-btn">Feed Cheeseburger</button>${pointsRow}</div>
     <p class="lead">Where ${esc(name)} eats and exactly what to order.</p>
   </header>
   ${followTop}
@@ -1014,12 +1014,18 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 (function () {
   var btn = document.getElementById('cave-3d-btn');
+  var feedBtn = document.getElementById('cave-feed-btn');
   var scene = document.querySelector('.cave-scene');
   if (!btn || !scene) return;
   var cfg = ${JSON.stringify({ theme: cave.theme, decor: cave.decor, furniture: cave.furniture || [] })};
   btn.addEventListener('click', function () {
     var existing = scene.querySelector('.cave3d-canvas');
-    if (existing) { existing.remove(); btn.textContent = 'View 3D'; return; }
+    if (existing) {
+      if (window.Cave3D && typeof window.Cave3D.unmount === 'function') window.Cave3D.unmount(scene);
+      else existing.remove();
+      btn.textContent = 'View 3D';
+      return;
+    }
     if (window.Cave3D && typeof window.Cave3D.mount === 'function') {
       btn.textContent = 'Loading 3D…';
       window.Cave3D.mount(scene, cfg).then(function (ok) {
@@ -1027,6 +1033,22 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     }
   });
+  if (feedBtn) {
+    feedBtn.addEventListener('click', function () {
+      if (!window.Cave3D) return;
+      if (scene.querySelector('.cave3d-canvas')) {
+        if (typeof window.Cave3D.feed === 'function') window.Cave3D.feed(scene, 'cheeseburger');
+        return;
+      }
+      if (typeof window.Cave3D.mount === 'function') {
+        btn.textContent = 'Loading 3D…';
+        window.Cave3D.mount(scene, cfg).then(function (ok) {
+          btn.textContent = ok ? '2D View' : 'View 3D';
+          if (ok && typeof window.Cave3D.feed === 'function') window.Cave3D.feed(scene, 'cheeseburger');
+        });
+      }
+    });
+  }
 })();
 </script>
 <script defer src="/cave3d.js"></script>`,

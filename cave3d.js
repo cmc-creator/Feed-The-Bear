@@ -327,8 +327,115 @@
     let caveRoot = null;
     let bearModel = null;
     let bearBaseY = 0;
+    let bearBaseScale = 1;
     let flameGroup = null;
+    let pendingFeed = null;
+    let feedAnim = null;
+    const crumbs = [];
     const groundedObjects = [];
+
+    function buildCheeseburger(T) {
+      const burger = new T.Group();
+      const bunTex = makeCanvasTexture(T, 256, (ctx, s) => {
+        ctx.fillStyle = '#d48b3b';
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 650; i++) {
+          ctx.fillStyle = 'rgba(180,105,35,0.3)';
+          ctx.fillRect(Math.random() * s, Math.random() * s, 3, 3);
+        }
+        ctx.fillStyle = '#f8e6be';
+        for (let i = 0; i < 48; i++) {
+          ctx.beginPath();
+          ctx.ellipse(Math.random() * s, Math.random() * s, 3.2, 1.8, Math.random() * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }, 1);
+      const bunMat = new T.MeshStandardMaterial({ map: bunTex, roughness: 0.62, metalness: 0.02 });
+      const bottomBun = new T.Mesh(new T.CylinderGeometry(0.16, 0.15, 0.06, 22), bunMat);
+      bottomBun.position.y = 0.03;
+      bottomBun.castShadow = true;
+
+      const pattyTex = makeCanvasTexture(T, 128, (ctx, s) => {
+        ctx.fillStyle = '#4c2414';
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 400; i++) {
+          ctx.fillStyle = Math.random() < 0.35 ? 'rgba(28,12,6,0.55)' : 'rgba(98,50,28,0.4)';
+          ctx.fillRect(Math.random() * s, Math.random() * s, 4, 3);
+        }
+      }, 1);
+      const patty = new T.Mesh(
+        new T.CylinderGeometry(0.168, 0.168, 0.06, 22),
+        new T.MeshStandardMaterial({ map: pattyTex, roughness: 0.78 })
+      );
+      patty.position.y = 0.088;
+      patty.castShadow = true;
+
+      const cheese = new T.Mesh(
+        new T.BoxGeometry(0.28, 0.018, 0.28),
+        new T.MeshStandardMaterial({ color: 0xf7b228, roughness: 0.34, metalness: 0.04 })
+      );
+      cheese.position.y = 0.125;
+      cheese.rotation.y = 0.42;
+
+      const lettuce = new T.Mesh(
+        new T.CylinderGeometry(0.178, 0.172, 0.024, 18),
+        new T.MeshStandardMaterial({ color: 0x4eab34, roughness: 0.55 })
+      );
+      lettuce.position.y = 0.145;
+
+      const tomato = new T.Mesh(
+        new T.CylinderGeometry(0.145, 0.145, 0.024, 20),
+        new T.MeshStandardMaterial({ color: 0xd93829, roughness: 0.38 })
+      );
+      tomato.position.y = 0.168;
+
+      const topBun = new T.Mesh(new T.SphereGeometry(0.164, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), bunMat);
+      topBun.position.y = 0.175;
+      topBun.scale.set(1, 0.72, 1);
+      topBun.castShadow = true;
+
+      burger.add(bottomBun, patty, cheese, lettuce, tomato, topBun);
+      return burger;
+    }
+
+    function spawnCrumbs(origin) {
+      const crumbMat = new THREE.MeshStandardMaterial({ color: 0xe3a857, roughness: 0.7 });
+      for (let i = 0; i < 16; i++) {
+        const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.022 + Math.random() * 0.016, 0), crumbMat);
+        mesh.position.copy(origin);
+        scene.add(mesh);
+        crumbs.push({
+          mesh,
+          vx: (Math.random() - 0.5) * 1.9,
+          vy: 0.9 + Math.random() * 1.4,
+          vz: 0.4 + Math.random() * 1.3,
+          life: 0,
+          maxLife: 0.7 + Math.random() * 0.4,
+        });
+      }
+    }
+
+    function triggerFeed() {
+      if (!bearModel) {
+        pendingFeed = true;
+        return true;
+      }
+      if (feedAnim && feedAnim.mesh) {
+        scene.remove(feedAnim.mesh);
+      }
+      const burger = buildCheeseburger(THREE);
+      burger.position.set(0.32, 1.25, 2.85);
+      scene.add(burger);
+      const targetY = bearBaseY + 1.15;
+      feedAnim = {
+        mesh: burger,
+        start: performance.now(),
+        startPos: new THREE.Vector3(0.32, 1.25, 2.85),
+        endPos: new THREE.Vector3(-0.08, targetY, 0.78),
+        chomped: false,
+      };
+      return true;
+    }
 
     function regroundAll() {
       for (const item of groundedObjects) {
@@ -336,7 +443,10 @@
         const box = new THREE.Box3().setFromObject(item.obj);
         const delta = floorY - box.min.y;
         item.obj.position.y += delta;
-        if (item.isBear) bearBaseY = item.obj.position.y;
+        if (item.isBear) {
+          bearBaseY = item.obj.position.y;
+          bearBaseScale = item.obj.scale.x;
+        }
         if (item.isCampfire && flameGroup) {
           flameGroup.position.set(item.x, floorY + 0.14, item.z);
           fireLight.position.set(item.x, floorY + 0.55, item.z);
@@ -397,9 +507,14 @@
         });
         fitModel(THREE, root, 1.65, { x: -0.08, y: 0, z: 0.25, rotY: 0.1 });
         bearModel = root;
+        bearBaseScale = root.scale.x;
         groundedObjects.push({ obj: root, x: -0.08, z: 0.25, isBear: true });
         scene.add(root);
         regroundAll();
+        if (pendingFeed) {
+          pendingFeed = false;
+          triggerFeed();
+        }
       });
     }
 
@@ -463,6 +578,7 @@
     let rafId = 0;
     let disposed = false;
     const startTime = performance.now();
+    let lastTime = startTime;
 
     const ro = typeof ResizeObserver === 'function'
       ? new ResizeObserver(() => {
@@ -481,13 +597,68 @@
     function tick(now) {
       if (disposed) return;
       rafId = requestAnimationFrame(tick);
+      const dt = Math.min((now - lastTime) * 0.001, 0.05);
+      lastTime = now;
       const t = (now - startTime) * 0.001;
       fireLight.intensity = 7.8 + Math.sin(t * 7.3) * 0.9 + Math.cos(t * 11.7) * 0.5;
       if (flameGroup) {
         flameGroup.scale.set(1 + Math.sin(t * 9.5) * 0.08, 1 + Math.cos(t * 13.1) * 0.14, 1);
       }
+
+      let bearOffsetY = Math.sin(t * 1.5) * 0.01;
+      let bearRotX = 0;
+      let bearScaleMul = 1;
+
+      if (feedAnim) {
+        const elapsed = (now - feedAnim.start) * 0.001;
+        if (elapsed < 0.62) {
+          const p = elapsed / 0.62;
+          const ease = 1 - Math.pow(1 - p, 2);
+          feedAnim.mesh.position.lerpVectors(feedAnim.startPos, feedAnim.endPos, ease);
+          feedAnim.mesh.position.y += Math.sin(p * Math.PI) * 0.65;
+          feedAnim.mesh.rotation.y = p * 5.2;
+          feedAnim.mesh.rotation.x = p * 0.5;
+        } else if (elapsed < 1.28) {
+          const chompP = (elapsed - 0.62) / 0.66;
+          if (!feedAnim.chomped) {
+            feedAnim.chomped = true;
+            spawnCrumbs(feedAnim.endPos);
+          }
+          const bite = Math.max(0, 1 - chompP);
+          feedAnim.mesh.position.copy(feedAnim.endPos);
+          feedAnim.mesh.scale.setScalar(bite * (0.85 + 0.15 * Math.sin(chompP * 24)));
+          bearRotX = Math.sin(chompP * Math.PI * 6) * 0.12;
+          bearScaleMul = 1 + Math.sin(chompP * Math.PI * 6) * 0.035;
+        } else if (elapsed < 1.85) {
+          if (feedAnim.mesh.parent) scene.remove(feedAnim.mesh);
+          const hopP = (elapsed - 1.28) / 0.57;
+          bearOffsetY += Math.abs(Math.sin(hopP * Math.PI * 2)) * 0.11;
+          bearScaleMul = 1 + Math.sin(hopP * Math.PI) * 0.04;
+        } else {
+          if (feedAnim.mesh.parent) scene.remove(feedAnim.mesh);
+          feedAnim = null;
+        }
+      }
+
+      for (let i = crumbs.length - 1; i >= 0; i--) {
+        const c = crumbs[i];
+        c.life += dt;
+        if (c.life >= c.maxLife) {
+          scene.remove(c.mesh);
+          crumbs.splice(i, 1);
+          continue;
+        }
+        c.vy -= 4.8 * dt;
+        c.mesh.position.x += c.vx * dt;
+        c.mesh.position.y += c.vy * dt;
+        c.mesh.position.z += c.vz * dt;
+        c.mesh.scale.setScalar(1 - c.life / c.maxLife);
+      }
+
       if (bearModel) {
-        bearModel.position.y = bearBaseY + Math.sin(t * 1.5) * 0.01;
+        bearModel.position.y = bearBaseY + bearOffsetY;
+        bearModel.rotation.x = bearRotX;
+        bearModel.scale.setScalar(bearBaseScale * bearScaleMul);
       }
       controls.update();
       renderer.render(scene, camera);
@@ -495,6 +666,7 @@
     rafId = requestAnimationFrame(tick);
 
     activeInstances.set(container, {
+      feed: triggerFeed,
       dispose() {
         disposed = true;
         cancelAnimationFrame(rafId);
@@ -511,5 +683,20 @@
     return true;
   }
 
-  window.Cave3D = { mount: mountCave3D, manifest: GLB_MANIFEST };
+  function feedCave3D(container) {
+    const inst = activeInstances.get(container);
+    return !!(inst && inst.feed && inst.feed());
+  }
+
+  function unmountCave3D(container) {
+    const inst = activeInstances.get(container);
+    if (inst && inst.dispose) {
+      inst.dispose();
+      activeInstances.delete(container);
+      return true;
+    }
+    return false;
+  }
+
+  window.Cave3D = { mount: mountCave3D, feed: feedCave3D, unmount: unmountCave3D, manifest: GLB_MANIFEST };
 })();
