@@ -542,9 +542,46 @@
     fireLight.castShadow = false;
     scene.add(fireLight);
 
+    const floorTex = makeCanvasTexture(THREE, 512, (ctx, s) => {
+      ctx.fillStyle = '#241c15';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 6000; i++) {
+        const x = Math.random() * s;
+        const y = Math.random() * s;
+        const rx = 2 + Math.random() * 14;
+        const ry = 1.5 + Math.random() * 8;
+        const v = 24 + Math.floor(Math.random() * 44);
+        const warm = Math.random() < 0.25;
+        ctx.fillStyle = warm
+          ? `rgba(${v + 24}, ${v + 12}, ${v}, 0.36)`
+          : `rgba(${v + 4}, ${v + 2}, ${v}, 0.42)`;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, Math.random() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(10, 8, 6, 0.45)';
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 45; i++) {
+        let cx = Math.random() * s;
+        let cy = Math.random() * s;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        for (let k = 0; k < 4; k++) {
+          cx += (Math.random() - 0.5) * 48;
+          cy += (Math.random() - 0.5) * 32;
+          ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+      }
+    }, 6);
     const floorMesh = new THREE.Mesh(
       new THREE.CircleGeometry(12, 48),
-      new THREE.ShadowMaterial({ opacity: 0.48 })
+      new THREE.MeshStandardMaterial({
+        map: floorTex,
+        color: 0xd8cec2,
+        roughness: 0.94,
+        metalness: 0.04,
+      })
     );
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.position.y = -0.62;
