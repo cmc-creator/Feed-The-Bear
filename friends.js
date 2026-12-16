@@ -313,6 +313,8 @@ function saveCave (cave) {
   if (typeof saveUserProfile === 'function') saveUserProfile({ ...profile, cave: next, caveLifetime: cavePoints().lifetime });
   // Friends see the new look: the live profile republishes (it dedupes itself).
   if (state.settings.shareLive && typeof fbPublishFriendProfile === 'function') fbPublishFriendProfile();
+  if (typeof renderMyCaveHome === 'function') renderMyCaveHome();
+  if (typeof renderHomeHero === 'function') renderHomeHero();
   return next;
 }
 
@@ -2980,6 +2982,89 @@ function _renderMerchStrip (elId) {
   ).join('')}</div>`;
 }
 
+const _caveLiveFxState = new WeakMap();
+function _bindCaveParallax (host, targetImg) {
+  if (!host || !targetImg || host.dataset.parallaxBound) return;
+  host.dataset.parallaxBound = '1';
+  host.addEventListener('pointermove', e => {
+    if (typeof prefersReducedMotion === 'function' && prefersReducedMotion()) return;
+    if (host.querySelector('.cave3d-canvas')) return;
+    const r = host.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    targetImg.style.transform = `scale(1.06) rotateY(${(nx * 2.8).toFixed(2)}deg) rotateX(${(-ny * 2.2).toFixed(2)}deg) translate3d(${(-nx * 6).toFixed(1)}px, ${(-ny * 4).toFixed(1)}px, 0)`;
+  });
+  host.addEventListener('pointerleave', () => {
+    targetImg.style.transform = '';
+  });
+}
+
+function _syncCaveLiveFx (canvas, themeId) {
+  if (!canvas) return;
+  const reduced = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+  let st = _caveLiveFxState.get(canvas);
+  if (reduced) {
+    if (st && st.raf) cancelAnimationFrame(st.raf);
+    _caveLiveFxState.delete(canvas);
+    const ctx = canvas.getContext('2d');
+    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    return;
+  }
+  const kind = (themeId === 'christmas' || themeId === 'winter') ? 'snow'
+    : (themeId === 'forest' || themeId === 'jungle' || themeId === 'elf') ? 'fireflies'
+    : (themeId === 'cosmic' || themeId === 'witchy' || themeId === 'neon' || themeId === 'grotto') ? 'stars'
+    : 'embers';
+  if (st && st.kind === kind) return;
+  if (st && st.raf) cancelAnimationFrame(st.raf);
+
+  const count = kind === 'snow' ? 26 : 18;
+  const pts = Array.from({ length: count }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: kind === 'snow' ? (1.2 + Math.random() * 2.0) : (1.1 + Math.random() * 1.9),
+    vx: (Math.random() - 0.5) * 0.04,
+    vy: kind === 'snow' ? (0.08 + Math.random() * 0.12) : kind === 'embers' ? -(0.07 + Math.random() * 0.11) : (Math.random() - 0.5) * 0.03,
+    phase: Math.random() * Math.PI * 2,
+  }));
+  st = { kind, pts, raf: 0, last: performance.now() };
+  _caveLiveFxState.set(canvas, st);
+
+  const draw = now => {
+    if (_caveLiveFxState.get(canvas) !== st) return;
+    if (!canvas.isConnected) { st.raf = 0; return; }
+    const dt = Math.min((now - st.last) * 0.001, 0.05);
+    st.last = now;
+    const w = canvas.clientWidth || 320;
+    const h = canvas.clientHeight || 180;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, w, h);
+      const t = now * 0.001;
+      for (const p of st.pts) {
+        p.x += (p.vx + Math.sin(t * 1.3 + p.phase) * 0.015) * dt;
+        p.y += p.vy * dt;
+        if (p.y < -0.05) p.y = 1.05;
+        if (p.y > 1.05) p.y = -0.05;
+        if (p.x < -0.05) p.x = 1.05;
+        if (p.x > 1.05) p.x = -0.05;
+        const alpha = kind === 'snow' ? 0.62 : (0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.4 + p.phase)));
+        ctx.fillStyle = kind === 'snow' ? `rgba(235, 246, 255, ${alpha})`
+          : kind === 'fireflies' ? `rgba(195, 255, 115, ${alpha})`
+          : kind === 'stars' ? `rgba(175, 205, 255, ${alpha})`
+          : `rgba(255, 172, 72, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    st.raf = requestAnimationFrame(draw);
+  };
+  st.raf = requestAnimationFrame(draw);
+}
+
+let _lastCave3dSig = '';
 function renderMyCaveHome () {
   const card = document.getElementById('my-cave-home');
   if (!card) return;
@@ -2988,6 +3073,26 @@ function renderMyCaveHome () {
   const theme = caveThemeInfo(cave.theme) || {};
   const img = document.getElementById('my-cave-home-img');
   if (img && theme.photo) { img.src = '/assets/caves/' + theme.photo; img.alt = (theme.label || 'My cave'); }
+  const media = document.querySelector('#my-cave-home-card .my-cave-home-media');
+  if (media && img) _bindCaveParallax(media, img);
+  const video = document.getElementById('my-cave-home-video');
+  if (video) {
+    const reduced = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+    const liveFile = CAVE_LIVE_VIDEOS[cave.theme] || '';
+    const live = !!liveFile && !reduced;
+    video.classList.toggle('hidden', !live);
+    if (live) {
+      const targetSrc = '/assets/caves/' + liveFile;
+      if (video.getAttribute('src') !== targetSrc) {
+        if (theme.photo) video.poster = '/assets/caves/' + theme.photo;
+        video.src = targetSrc;
+      }
+      video.play?.().catch(() => {});
+    } else {
+      video.pause?.();
+    }
+  }
+  _syncCaveLiveFx(document.getElementById('my-cave-home-fx'), cave.theme);
   const decorEl = document.getElementById('my-cave-home-decor');
   if (decorEl) decorEl.innerHTML = _caveDecorOverlayHtml(cave);
   const title = document.getElementById('my-cave-home-title');
@@ -2999,6 +3104,11 @@ function renderMyCaveHome () {
     const eq = _caveEquippedSummary(cave);
     meta.textContent = `${pts.balance} points to spend${streak > 0 ? ` · ${streak}-day streak` : ''}${next ? ` · ${next.points - pts.lifetime} more to ${next.label}` : ' · every decoration unlocked'}${eq ? ` · ${eq}` : ''}`;
   }
+  const sig = JSON.stringify({ t: cave.theme, d: cave.decor, f: cave.furniture });
+  if (media && media.querySelector('.cave3d-canvas') && sig !== _lastCave3dSig && window.Cave3D && typeof window.Cave3D.mount === 'function') {
+    window.Cave3D.mount(media, { theme: cave.theme, decor: cave.decor, furniture: cave.furniture });
+  }
+  _lastCave3dSig = sig;
   _renderMerchStrip('my-cave-merch-strip');
   renderVisitBadges();
   card.classList.remove('hidden');
@@ -3022,7 +3132,9 @@ function renderHomeHero () {
   const theme = caveThemeInfo(cave.theme) || {};
   const img = document.getElementById('home-hero-img');
   if (img && theme.photo) img.src = '/assets/caves/' + theme.photo;
+  if (img) _bindCaveParallax(hero, img);
   hero.dataset.caveTheme = cave.theme || 'cozy';
+  _syncCaveLiveFx(document.getElementById('home-hero-fx'), cave.theme);
   const heroDecor = document.getElementById('home-hero-decor');
   if (heroDecor) heroDecor.innerHTML = _caveDecorOverlayHtml(cave);
   const nameEl = document.getElementById('home-hero-name');
@@ -3343,6 +3455,7 @@ document.addEventListener('click', e => {
     renderCaveShop();
     if (typeof renderCaveSetup === 'function') renderCaveSetup();
     if (typeof renderMyCaveHome === 'function') renderMyCaveHome();
+    if (typeof renderHomeHero === 'function') renderHomeHero();
     return;
   }
   // A room you own: walk straight into it from the shop.

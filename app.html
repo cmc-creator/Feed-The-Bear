@@ -850,6 +850,7 @@
   <section class="home-hero" id="home-hero" aria-label="Your cave">
     <img class="home-hero-scene" id="home-hero-img" src="/assets/caves/scene-cozy-3d.jpg" alt="" />
     <video class="home-hero-video hidden" id="home-hero-video" muted loop playsinline preload="none" data-src="/assets/caves/scene-christmas-bear-live.mp4" data-poster="/assets/caves/scene-christmas-bear-3d.jpg" aria-hidden="true"></video>
+    <canvas class="cave-live-fx" id="home-hero-fx" aria-hidden="true"></canvas>
     <span class="cave-preview-decor" id="home-hero-decor" aria-hidden="true"></span>
     <div class="home-hero-shade" aria-hidden="true"></div>
     <div class="home-hero-caption">
@@ -1230,6 +1231,8 @@
         <div id="my-cave-home-card" class="my-cave-home-card" role="button" tabindex="0" onclick="if(!event.target.closest('.cave3d-canvas'))openCaveShop()">
           <span class="my-cave-home-media">
             <img id="my-cave-home-img" src="/assets/caves/scene-cozy-3d.jpg" alt="My cave" loading="lazy" />
+            <video class="my-cave-home-video hidden" id="my-cave-home-video" muted loop playsinline preload="none" aria-hidden="true"></video>
+            <canvas class="cave-live-fx" id="my-cave-home-fx" aria-hidden="true"></canvas>
             <span class="cave-preview-decor" id="my-cave-home-decor" aria-hidden="true"></span>
           </span>
           <span class="my-cave-home-body"><b id="my-cave-home-title">My Bear Cave</b><span id="my-cave-home-meta"></span><span id="my-cave-home-badges" class="cave-badges hidden"></span></span>

@@ -17,6 +17,29 @@
     plant: '/assets/models/plant.glb',
   };
 
+  const THEME_SCENES = {
+    cozy: '/assets/caves/scene-cozy-3d.jpg',
+    forest: '/assets/caves/scene-forest-3d.jpg',
+    christmas: '/assets/caves/scene-christmas-bear-3d.jpg',
+    winter: '/assets/caves/scene-winter-3d.jpg',
+    royal: '/assets/caves/scene-cozy-3d.jpg',
+    ember: '/assets/caves/scene-cozy-3d.jpg',
+    cosmic: '/assets/caves/scene-cosmic-3d.jpg',
+    neon: '/assets/caves/scene-neon-3d.jpg',
+    pastel: '/assets/caves/scene-pastel-3d.jpg',
+    witchy: '/assets/caves/scene-witchy-3d.jpg',
+    elf: '/assets/caves/scene-elf-3d.jpg',
+    cute: '/assets/caves/scene-cute-3d.jpg',
+    mancave: '/assets/caves/scene-mancave-3d.jpg',
+    beach: '/assets/caves/scene-beach-3d.jpg',
+    jungle: '/assets/caves/scene-jungle-3d.jpg',
+    den: '/assets/caves/scene-den-3d.jpg',
+    grotto: '/assets/caves/scene-grotto-3d.jpg',
+    lookout: '/assets/caves/scene-lookout-3d.jpg',
+    arch: '/assets/caves/scene-arch-3d.jpg',
+    halloween: '/assets/caves/scene-halloween-3d.jpg',
+  };
+
   const THEME_PALETTES = {
     cozy:      { bg: 0x1c140c, fog: 0x1c140c, stone: 0x7a6c5d, floor: 0x3b2d20, glow: 0xff9438, ambient: 0xffe8cc },
     forest:    { bg: 0x101e14, fog: 0x101e14, stone: 0x5c6e5b, floor: 0x263824, glow: 0x9cff68, ambient: 0xdcf7d8 },
@@ -25,6 +48,19 @@
     royal:     { bg: 0x24180b, fog: 0x24180b, stone: 0x7a6648, floor: 0x3d2a15, glow: 0xffcf60, ambient: 0xfff2cc },
     ember:     { bg: 0x24110b, fog: 0x24110b, stone: 0x6b4b3e, floor: 0x331810, glow: 0xff6228, ambient: 0xffcfa6 },
     cosmic:    { bg: 0x0e1226, fog: 0x0e1226, stone: 0x4b5478, floor: 0x1d2238, glow: 0x96aeff, ambient: 0xd8e0ff },
+    neon:      { bg: 0x160d28, fog: 0x160d28, stone: 0x5c4f7a, floor: 0x231838, glow: 0xd966ff, ambient: 0xe6ccff },
+    pastel:    { bg: 0x261e2a, fog: 0x261e2a, stone: 0x7e7184, floor: 0x3f3245, glow: 0xffb8d9, ambient: 0xffeef7 },
+    witchy:    { bg: 0x140e22, fog: 0x140e22, stone: 0x584c6b, floor: 0x241c33, glow: 0xb678ff, ambient: 0xe2d0ff },
+    elf:       { bg: 0x0e2016, fog: 0x0e2016, stone: 0x536b58, floor: 0x1f3624, glow: 0x88ffb0, ambient: 0xd9ffe5 },
+    cute:      { bg: 0x261822, fog: 0x261822, stone: 0x806374, floor: 0x3d2834, glow: 0xff9ec4, ambient: 0xffe4f0 },
+    mancave:   { bg: 0x1a140e, fog: 0x1a140e, stone: 0x6e5c4c, floor: 0x362a1e, glow: 0xff9838, ambient: 0xffe0bd },
+    beach:     { bg: 0x102229, fog: 0x102229, stone: 0x6b7c7d, floor: 0x5e4d34, glow: 0xffd278, ambient: 0xfff0cc },
+    jungle:    { bg: 0x0c1c0f, fog: 0x0c1c0f, stone: 0x4f664b, floor: 0x1e331c, glow: 0xa6ff5c, ambient: 0xdaf7cc },
+    den:       { bg: 0x1c140d, fog: 0x1c140d, stone: 0x756352, floor: 0x3b2c1f, glow: 0xffa042, ambient: 0xffe6c7 },
+    grotto:    { bg: 0x0d1c1b, fog: 0x0d1c1b, stone: 0x4f6b69, floor: 0x1b3331, glow: 0x66ffe8, ambient: 0xd0fff8 },
+    lookout:   { bg: 0x161d24, fog: 0x161d24, stone: 0x636f7a, floor: 0x2c343d, glow: 0xffb866, ambient: 0xe6f0fa },
+    arch:      { bg: 0x211810, fog: 0x211810, stone: 0x856a52, floor: 0x473322, glow: 0xffa852, ambient: 0xffe8cc },
+    halloween: { bg: 0x1c1008, fog: 0x1c1008, stone: 0x69503d, floor: 0x2e1e12, glow: 0xff7315, ambient: 0xffd6b0 },
   };
 
   let threeMod = null;
@@ -474,7 +510,29 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(pal.bg);
-    scene.fog = new THREE.FogExp2(pal.fog, 0.015);
+    scene.fog = new THREE.FogExp2(pal.fog, 0.012);
+
+    const backdropUrl = THEME_SCENES[theme] || THEME_SCENES.cozy;
+    if (backdropUrl) {
+      const texLoader = new THREE.TextureLoader();
+      texLoader.load(backdropUrl, (tex) => {
+        if (disposed) { tex.dispose(); return; }
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const panGeo = new THREE.CylinderGeometry(8.8, 8.8, 6.8, 48, 1, true, Math.PI * 0.58, Math.PI * 0.84);
+        const panMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false });
+        const panMesh = new THREE.Mesh(panGeo, panMat);
+        panMesh.position.set(0, 1.85, -1.6);
+        scene.add(panMesh);
+        try {
+          tex.mapping = THREE.EquirectangularReflectionMapping;
+          const pmrem = new THREE.PMREMGenerator(renderer);
+          const envRT = pmrem.fromEquirectangular(tex);
+          scene.environment = envRT.texture;
+          scene.environmentIntensity = 0.72;
+          pmrem.dispose();
+        } catch (_) {}
+      });
+    }
 
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 60);
     camera.position.set(0.22, 1.92, 5.15);
@@ -987,9 +1045,9 @@
 
     // Theme-reactive 3D weather & ambiance (single Points draw call)
     const weatherKind = (theme === 'christmas' || theme === 'winter') ? 'snow'
-      : theme === 'forest' ? 'fireflies'
-      : theme === 'ember' ? 'embers'
-      : theme === 'cosmic' ? 'stars'
+      : (theme === 'forest' || theme === 'jungle' || theme === 'elf') ? 'fireflies'
+      : (theme === 'ember' || theme === 'halloween') ? 'embers'
+      : (theme === 'cosmic' || theme === 'witchy' || theme === 'neon' || theme === 'grotto') ? 'stars'
       : 'dust';
     const wCount = weatherKind === 'snow' ? 55 : 34;
     const wPos = new Float32Array(wCount * 3);

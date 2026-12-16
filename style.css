@@ -2848,15 +2848,19 @@ body.celebrate-glow::before {
 .my-cave-home-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
 .my-cave-home-eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .12em; color: var(--gold, #ffd98a); }
 .my-cave-home-card { display: block; width: 100%; padding: 0; border-radius: 16px; overflow: hidden; text-align: left; cursor: pointer; color: inherit; background: var(--card, rgba(255,255,255,.04)); border: 1px solid var(--border); font: inherit; }
-.my-cave-home-media { position: relative; display: block; width: 100%; overflow: hidden; }
+.my-cave-home-media { position: relative; display: block; width: 100%; overflow: hidden; perspective: 900px; }
 .my-cave-home-media::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
   background: radial-gradient(75% 70% at 50% 85%, rgba(255, 165, 75, .24), transparent 72%);
   animation: cave-ambient-pulse 4.2s ease-in-out infinite alternate;
 }
 @keyframes cave-ambient-pulse { from { opacity: .45; } to { opacity: .95; } }
 @media (prefers-reduced-motion: reduce) { .my-cave-home-media::after { animation: none; } }
-.my-cave-home-media > img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+.my-cave-home-media > img,
+.my-cave-home-video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; transition: transform .22s ease-out; will-change: transform; }
+.my-cave-home-video { position: absolute; inset: 0; height: 100%; z-index: 1; }
+.my-cave-home-video.hidden { display: none; }
+.cave-live-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 .my-cave-home-body { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; }
 .my-cave-home-body b { font-size: .95rem; }
 .my-cave-home-body span { font-size: .82rem; color: var(--text-dim); }

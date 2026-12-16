@@ -1247,6 +1247,8 @@ async function handleFirebaseUser (user) {
         saveUserProfile(mergedProfile, { fromCloud: true });
         if (localNewer || keepLocalVisual) fbSaveProfileCloud(user.uid, mergedProfile);
         updateProfileVisuals(mergedProfile);
+        if (typeof renderMyCaveHome === 'function') renderMyCaveHome();
+        if (typeof renderHomeHero === 'function') renderHomeHero();
 
         const appearance = mergedProfile.appearance || null;
         if (appearance && typeof applyThemeChoice === 'function') {
