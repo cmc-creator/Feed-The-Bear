@@ -102,7 +102,7 @@ const EMAIL_VERIFY_CUTOFF = Date.parse('2026-11-10T21:00:00Z');
 // A brand-new account (made in the last 30 minutes) tells the owner once:
 // a push to the owner's phones and/or an email, as set in the owner portal
 // (config/ownerAlerts). signups/{uid} is the record, and stops repeats.
-const OWNER_EMAILS = () => [...new Set(['cmc@conniemichelleconsulting.com',
+const OWNER_EMAILS = () => [...new Set(['cmc@conniemichelleconsulting.com', 'info@nyxcollectivellc.com',
   ...(process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean)])];
 async function joined (db, fb, uid) {
   const u = await fb.auth().getUser(uid);

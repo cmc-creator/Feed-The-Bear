@@ -24,7 +24,7 @@ const { createAdminGetter  } = require('./_firebase');
 const getAdmin = createAdminGetter(admin);
 const Stripe = require('stripe');
 
-const OWNERS = ['cmc@conniemichelleconsulting.com'];
+const OWNERS = ['cmc@conniemichelleconsulting.com', 'info@nyxcollectivellc.com'];
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
 const CODE_RE = /^[A-Z0-9_-]{3,30}$/;
 const APP = 'https://www.feed-the-bear.com';

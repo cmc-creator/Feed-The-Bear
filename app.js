@@ -1770,7 +1770,7 @@ function openProfileSetup () {
 }
 
 // The owner's own account sees a way into the owner portal (owner.html; the server checks too).
-const OWNER_EMAIL = 'cmc@conniemichelleconsulting.com';
+const OWNER_EMAILS = new Set(['cmc@conniemichelleconsulting.com', 'info@nyxcollectivellc.com']);
 // Opening it from the app hands over this sign-in, so the portal never asks again.
 async function openOwnerPortal () {
   try {
@@ -1790,7 +1790,7 @@ document.addEventListener('click', e => {
 function openAccountModal () {
   const overlay = document.getElementById('account-overlay');
   if (!overlay) return;
-  document.getElementById('account-owner-row')?.classList.toggle('hidden', String(window._ftbUserEmail || '').toLowerCase() !== OWNER_EMAIL);
+  document.getElementById('account-owner-row')?.classList.toggle('hidden', !OWNER_EMAILS.has(String(window._ftbUserEmail || '').toLowerCase()));
   // Gifts are sold on the website only (the Android app follows Google Play's billing rules).
   document.getElementById('account-gift-row')?.classList.toggle('hidden', !!window.Capacitor?.isNativePlatform?.());
   const profile = loadUserProfile() || { name: 'Foodie', avatar: DEFAULT_AVATAR, joinDate: new Date().toISOString() };
@@ -2026,7 +2026,7 @@ function renderSettingsAccount () {
 function openPersonalizeSettings () {
   const overlay = document.getElementById('personalize-overlay');
   if (!overlay) return;
-  document.getElementById('settings-owner-row')?.classList.toggle('hidden', String(window._ftbUserEmail || '').toLowerCase() !== OWNER_EMAIL);
+  document.getElementById('settings-owner-row')?.classList.toggle('hidden', !OWNER_EMAILS.has(String(window._ftbUserEmail || '').toLowerCase()));
   renderSettingsAccount();
 
   const themeSel = document.getElementById('personalize-theme-select');
