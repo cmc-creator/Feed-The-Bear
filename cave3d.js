@@ -20,8 +20,8 @@
   const THEME_SCENES = {
     cozy: '/assets/caves/scene-cozy-3d.jpg',
     forest: '/assets/caves/scene-forest-3d.jpg',
-    christmas: '/assets/caves/scene-christmas-bear-3d.jpg',
-    winter: '/assets/caves/scene-winter-3d.jpg',
+    christmas: '/assets/caves/bg-christmas-3d.jpg',
+    winter: '/assets/caves/bg-christmas-3d.jpg',
     royal: '/assets/caves/scene-cozy-3d.jpg',
     ember: '/assets/caves/scene-cozy-3d.jpg',
     cosmic: '/assets/caves/scene-cosmic-3d.jpg',
@@ -495,10 +495,10 @@
       texLoader.load(backdropUrl, (tex) => {
         if (disposed) { tex.dispose(); return; }
         tex.colorSpace = THREE.SRGBColorSpace;
-        const panGeo = new THREE.CylinderGeometry(7.2, 7.2, 5.2, 40, 1, true, Math.PI * 0.56, Math.PI * 0.88);
+        const panGeo = new THREE.CylinderGeometry(7.8, 7.8, 6.8, 48, 1, true, Math.PI * 0.45, Math.PI * 1.1);
         const panMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false });
         const panMesh = new THREE.Mesh(panGeo, panMat);
-        panMesh.position.set(0, 1.35, 0.25);
+        panMesh.position.set(0, 1.45, 0.4);
         scene.add(panMesh);
       });
     }
@@ -544,7 +544,7 @@
 
     const floorMesh = new THREE.Mesh(
       new THREE.CircleGeometry(12, 48),
-      new THREE.MeshStandardMaterial({ color: pal.floor, roughness: 0.92, metalness: 0.03 })
+      new THREE.ShadowMaterial({ opacity: 0.48 })
     );
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.position.y = -0.62;
@@ -931,8 +931,8 @@
               if (!obj.material || !obj.material.map) obj.material = fernMat;
             }
           });
-          fitModel(THREE, root, 0.85, { x: -1.42, y: 0, z: 0.72 });
-          groundedObjects.push({ obj: root, x: -1.42, z: 0.72 });
+          fitModel(THREE, root, 0.78, { x: 2.15, y: 0, z: -0.25 });
+          groundedObjects.push({ obj: root, x: 2.15, z: -0.25 });
           scene.add(root);
           regroundAll();
         });
