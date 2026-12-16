@@ -6,7 +6,7 @@ const { check, finish } = require('./lib');
 // A fake Firestore, Firebase Auth and Stripe.
 const docs = {};
 const users = { 'friend@example.com': 'uidFriend', 'cmc@conniemichelleconsulting.com': 'uidOwner' };
-const tokens = { owner: { email: 'cmc@conniemichelleconsulting.com', email_verified: true }, stranger: { email: 'someone@example.com', email_verified: true } };
+const tokens = { owner: { email: 'cmc@conniemichelleconsulting.com', email_verified: true }, ownerInfo: { email: 'info@nyxcollectivellc.com', email_verified: true }, ownerInfoUnverified: { email: 'info@nyxcollectivellc.com', email_verified: false }, stranger: { email: 'someone@example.com', email_verified: true }, strangerUnverified: { email: 'someone@example.com', email_verified: false }, envAdmin: { email: 'helper@example.com', email_verified: true }, envAdminUnverified: { email: 'helper@example.com', email_verified: false } };
 const merge = (a, b) => { const o = { ...(a || {}) }; for (const [k, v] of Object.entries(b)) { if (v === '__delete__') delete o[k]; else o[k] = v; } return o; };
 const ref = path => ({ id: path.split('/').pop(), path,
   get: async () => ({ exists: !!docs[path], data: () => docs[path] }),
@@ -53,6 +53,13 @@ const call = (token, method, body) => new Promise(resolve => {
 
 (async () => {
   check((await call('stranger', 'GET')).status === 403 && (await call(null, 'GET')).status === 401, 'only the owner gets in');
+  check((await call('ownerInfo', 'GET')).status === 200, 'the second owner address (info@) gets in');
+  check((await call('ownerInfoUnverified', 'GET')).status === 200, 'a listed owner gets in even when the token email is unverified (admin-changed address)');
+  check((await call('strangerUnverified', 'GET')).status === 403, 'an unverified stranger stays out');
+  process.env.ADMIN_EMAILS = 'helper@example.com';
+  check((await call('envAdmin', 'GET')).status === 200, 'a verified ADMIN_EMAILS address gets in');
+  check((await call('envAdminUnverified', 'GET')).status === 403, 'an unverified ADMIN_EMAILS address stays out');
+  delete process.env.ADMIN_EMAILS;
   const g = await call('owner', 'GET');
   check(g.signups?.total === 2 && g.signups.today === 1 && g.signups.recent[0].email === 'jo@example.com' && g.signups.recent[0].via === 'Google', `sign-ups, newest first, with counts (${JSON.stringify(g.signups?.recent?.[0])})`);
   check(g.alerts?.push === true && g.alerts.email === true, 'sign-up alerts start on');

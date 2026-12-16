@@ -1,8 +1,13 @@
 /* ════════════════════════════════════════════════════════════
    Feed The Bear - Vercel Serverless: owner portal (/owner.html)
    ════════════════════════════════════════════════════════════
-   Owner only: a Firebase ID token whose verified email is an owner
-   (ADMIN_EMAILS plus OWNERS below).
+   Owner only: a Firebase ID token whose email is an owner (ADMIN_EMAILS
+   plus OWNERS below). Addresses from ADMIN_EMAILS also need a verified
+   email on the token. The hardcoded OWNERS do not: Firebase allows one
+   account per email in a project, so a token carrying an OWNERS address
+   can only be that owner's account - and an owner whose address was
+   changed for them by an admin never gets a verification click, so their
+   token can carry email_verified false through no fault of their own.
 
    GET                                   → { vips, codes }
    POST { action: 'grant', email, months, note }   free Grizzly (months 0 = for good)
@@ -184,7 +189,8 @@ module.exports = async function handler (req, res) {
     if (!token) return res.status(401).json({ error: 'Sign in first.' });
     const decoded = await fb.auth().verifyIdToken(token);
     me = String(decoded.email || '').toLowerCase();
-    if (!decoded.email_verified || !owners().has(me)) return res.status(403).json({ error: 'This account is not an owner.' });
+    const isListedOwner = OWNERS.some(e => e.toLowerCase() === me);
+    if (!owners().has(me) || (!isListedOwner && !decoded.email_verified)) return res.status(403).json({ error: 'This account is not an owner.' });
   } catch {
     return res.status(401).json({ error: 'Your sign-in expired. Sign in again.' });
   }
