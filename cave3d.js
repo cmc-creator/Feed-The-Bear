@@ -377,87 +377,48 @@
       glow.position.set(1.85, 1.32, -0.35);
       g.add(post, cap, glow);
     } else if (id === 'christmastree') {
-      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b2e19, roughness: 0.9 });
-      const pineTex = makeCanvasTexture(THREE, 256, (ctx, s) => {
-        ctx.fillStyle = '#14381a';
-        ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 2200; i++) {
-          const x = Math.random() * s;
-          const y = Math.random() * s;
-          const len = 6 + Math.random() * 10;
-          const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.3;
-          ctx.strokeStyle = Math.random() < 0.22 ? '#2e6b38' : Math.random() < 0.1 ? '#9ec4a8' : '#1b4a22';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
-          ctx.stroke();
-        }
-      }, 2);
-      const pineMat = new THREE.MeshStandardMaterial({ map: pineTex, roughness: 0.88 });
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.36, 12), trunkMat);
-      trunk.position.y = 0.18;
-      trunk.castShadow = true;
-      g.add(trunk);
-      const tiers = [
-        { r: 0.68, h: 0.85, y: 0.65 },
-        { r: 0.54, h: 0.72, y: 1.08 },
-        { r: 0.39, h: 0.6,  y: 1.48 },
-        { r: 0.24, h: 0.45, y: 1.82 },
-      ];
-      tiers.forEach((tr) => {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(tr.r, tr.h, 16), pineMat);
-        cone.position.y = tr.y;
-        cone.castShadow = true;
-        cone.receiveShadow = true;
-        g.add(cone);
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-christmastree.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        transparent: true,
+        alphaTest: 0.2,
+        roughness: 0.72,
+        emissive: new THREE.Color(0x2a1b08),
+        emissiveIntensity: 0.45,
+        side: THREE.DoubleSide,
       });
-      // Glowing gold star on top
-      const star = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.11, 0),
-        new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: new THREE.Color(0xffc436), emissiveIntensity: 1.4, roughness: 0.25 })
-      );
-      star.position.y = 2.12;
-      g.add(star);
-      // Ornaments & warm twinkling fairy lights
-      const ornColors = [0xd42b2b, 0xf2c14e, 0x2e78c7, 0xe8edf2];
-      const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffe6a3, emissive: new THREE.Color(0xffb84d), emissiveIntensity: 1.8 });
-      for (let i = 0; i < 18; i++) {
-        const p = i / 17;
-        const angle = i * 2.25;
-        const rad = 0.62 * (1 - p * 0.75);
-        const y = 0.42 + p * 1.45;
-        const isBulb = i % 2 === 0;
-        const mesh = new THREE.Mesh(
-          new THREE.SphereGeometry(isBulb ? 0.026 : 0.042, 8, 8),
-          isBulb ? bulbMat : new THREE.MeshStandardMaterial({ color: ornColors[i % ornColors.length], roughness: 0.25, metalness: 0.45 })
-        );
-        mesh.position.set(Math.cos(angle) * rad, y, Math.sin(angle) * rad);
-        g.add(mesh);
-      }
+      const geo = new THREE.PlaneGeometry(1.65, 2.2);
+      const p1 = new THREE.Mesh(geo, mat);
+      p1.position.y = 1.08;
+      p1.rotation.y = 0.35;
+      p1.castShadow = true;
+      const p2 = new THREE.Mesh(geo, mat);
+      p2.position.y = 1.08;
+      p2.rotation.y = -0.42;
+      const treeLight = new THREE.PointLight(0xffbe5c, 2.4, 3.8, 1.5);
+      treeLight.position.set(0, 1.25, 0.35);
+      g.add(p1, p2, treeLight);
       g.position.set(-1.65, 0, -0.25);
     } else if (id === 'gifts') {
-      const boxes = [
-        { x: 0,     y: 0.14, z: 0,     w: 0.34, h: 0.28, d: 0.34, col: 0xb52424, rib: 0xf2c14e, rot: 0.2 },
-        { x: 0.32,  y: 0.11, z: 0.12,  w: 0.26, h: 0.22, d: 0.26, col: 0x226634, rib: 0xe6ecf2, rot: -0.35 },
-        { x: -0.18, y: 0.09, z: 0.26,  w: 0.22, h: 0.18, d: 0.22, col: 0xd49b35, rib: 0xb52424, rot: 0.5 },
-      ];
-      boxes.forEach((b) => {
-        const bg = new THREE.Group();
-        const box = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshStandardMaterial({ color: b.col, roughness: 0.55 }));
-        box.castShadow = true;
-        box.receiveShadow = true;
-        const rMat = new THREE.MeshStandardMaterial({ color: b.rib, roughness: 0.35, metalness: 0.25 });
-        const r1 = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.01, b.h + 0.01, 0.045), rMat);
-        const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.045, b.h + 0.01, b.d + 0.01), rMat);
-        const bow = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.014, 6, 12), rMat);
-        bow.rotation.x = Math.PI / 2;
-        bow.position.y = b.h * 0.5 + 0.015;
-        bg.add(box, r1, r2, bow);
-        bg.position.set(b.x, b.y, b.z);
-        bg.rotation.y = b.rot;
-        g.add(bg);
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-gifts.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        transparent: true,
+        alphaTest: 0.2,
+        roughness: 0.55,
+        side: THREE.DoubleSide,
       });
+      const geo = new THREE.PlaneGeometry(1.05, 0.78);
+      const p1 = new THREE.Mesh(geo, mat);
+      p1.position.y = 0.38;
+      p1.rotation.y = 0.22;
+      p1.castShadow = true;
+      const p2 = new THREE.Mesh(geo, mat);
+      p2.position.y = 0.38;
+      p2.rotation.y = -0.35;
+      g.add(p1, p2);
       g.position.set(-1.15, 0, 0.2);
     } else if (id === 'snowman') {
       const snowMat = new THREE.MeshStandardMaterial({ color: 0xeef4fa, roughness: 0.9 });
