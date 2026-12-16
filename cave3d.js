@@ -378,7 +378,23 @@
       g.add(post, cap, glow);
     } else if (id === 'christmastree') {
       const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b2e19, roughness: 0.9 });
-      const pineMat = new THREE.MeshStandardMaterial({ color: 0x1d4d24, roughness: 0.85 });
+      const pineTex = makeCanvasTexture(THREE, 256, (ctx, s) => {
+        ctx.fillStyle = '#14381a';
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 2200; i++) {
+          const x = Math.random() * s;
+          const y = Math.random() * s;
+          const len = 6 + Math.random() * 10;
+          const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.3;
+          ctx.strokeStyle = Math.random() < 0.22 ? '#2e6b38' : Math.random() < 0.1 ? '#9ec4a8' : '#1b4a22';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+          ctx.stroke();
+        }
+      }, 2);
+      const pineMat = new THREE.MeshStandardMaterial({ map: pineTex, roughness: 0.88 });
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.36, 12), trunkMat);
       trunk.position.y = 0.18;
       trunk.castShadow = true;
@@ -518,10 +534,10 @@
       texLoader.load(backdropUrl, (tex) => {
         if (disposed) { tex.dispose(); return; }
         tex.colorSpace = THREE.SRGBColorSpace;
-        const panGeo = new THREE.CylinderGeometry(8.8, 8.8, 6.8, 32, 1, true, Math.PI * 0.58, Math.PI * 0.84);
+        const panGeo = new THREE.CylinderGeometry(7.2, 7.2, 5.2, 40, 1, true, Math.PI * 0.56, Math.PI * 0.88);
         const panMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false });
         const panMesh = new THREE.Mesh(panGeo, panMat);
-        panMesh.position.set(0, 1.85, -1.6);
+        panMesh.position.set(0, 1.35, 0.25);
         scene.add(panMesh);
       });
     }
@@ -831,26 +847,8 @@
       );
     }
 
-    // 1. Load Meshy Cave (pushed slightly back, never blocks lights)
-    if (GLB_MANIFEST.cave) {
-      const stoneMat = makeStoneMaterial(THREE, pal);
-      loadGLB(GLB_MANIFEST.cave, (root) => {
-        root.traverse((obj) => {
-          if (obj.isMesh) {
-            ensureNormalsAndUVs(THREE, obj);
-            obj.castShadow = false;
-            obj.receiveShadow = true;
-            if (!obj.material || !obj.material.map) {
-              obj.material = stoneMat;
-            }
-          }
-        });
-        fitModel(THREE, root, 5.6, { x: 0, y: -0.65, z: -1.45 });
-        caveRoot = root;
-        scene.add(root);
-        regroundAll();
-      });
-    }
+    // Photorealistic theme backdrop (panMesh) provides the cavern walls;
+    // keep caveRoot null so floorMesh (-0.62) grounds all 3D models cleanly.
 
     const bearShaderUniforms = {
       uBreath: { value: 0 },
@@ -1063,12 +1061,22 @@
       : weatherKind === 'embers' ? 0xff7832
       : weatherKind === 'stars' ? 0xaec4ff
       : 0xffe4a8;
+    const particleTex = makeCanvasTexture(THREE, 64, (ctx, s) => {
+      const g = ctx.createRadialGradient(s / 2, s / 2, 1, s / 2, s / 2, s / 2);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.45, 'rgba(255,255,255,0.75)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+    }, 1);
     const wMat = new THREE.PointsMaterial({
       color: wColor,
-      size: weatherKind === 'snow' ? 0.055 : 0.045,
+      map: particleTex,
+      size: weatherKind === 'snow' ? 0.095 : 0.075,
       transparent: true,
-      opacity: weatherKind === 'snow' ? 0.78 : 0.72,
+      opacity: weatherKind === 'snow' ? 0.85 : 0.78,
       depthWrite: false,
+      alphaTest: 0.01,
     });
     const weatherPoints = new THREE.Points(wGeo, wMat);
     scene.add(weatherPoints);
