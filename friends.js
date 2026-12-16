@@ -3387,17 +3387,20 @@ document.addEventListener('click', e => {
   if (e.target.closest('#my-cave-home-3d-btn')) {
     const media = document.querySelector('#my-cave-home-card .my-cave-home-media');
     const btn = document.getElementById('my-cave-home-3d-btn');
+    const homeSec = document.getElementById('my-cave-home');
     if (!media || !btn) return;
     const existing = media.querySelector('.cave3d-canvas');
     if (existing) {
       if (window.Cave3D && typeof window.Cave3D.unmount === 'function') window.Cave3D.unmount(media);
       else existing.remove();
       btn.textContent = 'View 3D';
+      if (homeSec) homeSec.classList.remove('cave-3d-open');
     } else if (window.Cave3D && typeof window.Cave3D.mount === 'function') {
       const cave = getCave();
       btn.textContent = 'Loading 3D…';
       window.Cave3D.mount(media, { theme: cave.theme, decor: cave.decor, furniture: cave.furniture }).then(ok => {
         btn.textContent = ok ? '2D View' : 'View 3D';
+        if (homeSec) homeSec.classList.toggle('cave-3d-open', !!ok);
       });
     }
     return;
@@ -3405,6 +3408,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('#my-cave-home-feed-btn')) {
     const media = document.querySelector('#my-cave-home-card .my-cave-home-media');
     const btn = document.getElementById('my-cave-home-3d-btn');
+    const homeSec = document.getElementById('my-cave-home');
     const food = document.getElementById('my-cave-home-food')?.value || 'cheeseburger';
     if (!media || !window.Cave3D) return;
     if (media.querySelector('.cave3d-canvas')) {
@@ -3414,6 +3418,7 @@ document.addEventListener('click', e => {
       if (btn) btn.textContent = 'Loading 3D…';
       window.Cave3D.mount(media, { theme: cave.theme, decor: cave.decor, furniture: cave.furniture }).then(ok => {
         if (btn) btn.textContent = ok ? '2D View' : 'View 3D';
+        if (homeSec) homeSec.classList.toggle('cave-3d-open', !!ok);
         if (ok && typeof window.Cave3D.feed === 'function') window.Cave3D.feed(media, food);
       });
     }
