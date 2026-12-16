@@ -12706,7 +12706,7 @@ body:not(.light-mode) .modal-card .form-group textarea::placeholder { color: rgb
 .collection-item-maps { opacity: .85; color: var(--primary); font-size: .78rem; font-weight: 700; background: none; border: 1px solid rgba(var(--primary-rgb), .4); border-radius: 999px; cursor: pointer; padding: 3px 10px; flex-shrink: 0; }
 .dish-item-again { border: 1px solid var(--border); background: none; border-radius: 999px; color: var(--text-dim); cursor: pointer; font-size: .72rem; font-weight: 700; padding: 4px 10px; flex-shrink: 0; }
 .dish-item-again.active { color: var(--primary); border-color: rgba(var(--primary-rgb), .5); background: rgba(var(--primary-rgb), .12); }
-.city-caves-body { display: flex; flex-direction: column; gap: 18px; max-height: 70vh; overflow-y: auto; }
+.city-caves-body { display: flex; flex-direction: column; gap: 18px; max-height: 70vh; overflow-y: auto; padding: 4px 16px 12px; }
 .cc-city-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .cc-city-head h3 { margin: 0; font-size: 1.05rem; }
 .cc-score { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--primary); white-space: nowrap; }

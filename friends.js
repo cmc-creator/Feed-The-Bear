@@ -3193,10 +3193,18 @@ function renderCaveShopPreview () {
   let item = activeTheme;
   let isPreview = false;
   if (_shopPreview) {
-    const candidate = _shopPreview.kind === 'room' ? caveRoomInfo(_shopPreview.id) : caveThemeInfo(_shopPreview.id);
-    if (candidate && candidate.photo) {
-      item = candidate;
-      isPreview = true;
+    if (_shopPreview.kind === 'room') {
+      const candidate = caveRoomInfo(_shopPreview.id);
+      if (candidate && candidate.photo) { item = candidate; isPreview = true; }
+    } else if (_shopPreview.kind === 'theme') {
+      const candidate = caveThemeInfo(_shopPreview.id);
+      if (candidate && candidate.photo) { item = candidate; isPreview = true; }
+    } else {
+      const candidate = _shopPreview.kind === 'furniture' ? caveFurnitureInfo(_shopPreview.id) : caveDecorInfo(_shopPreview.id);
+      if (candidate) {
+        item = { ...activeTheme, label: candidate.label };
+        isPreview = true;
+      }
     }
   }
   img.src = '/assets/caves/' + (item.photo || 'scene-cozy-3d.jpg');
@@ -3208,7 +3216,12 @@ function renderCaveShopPreview () {
   reset.classList.toggle('hidden', !isPreview);
   const decorEl = document.getElementById('cave-shop-preview-decor');
   if (decorEl) {
-    decorEl.innerHTML = (_shopPreview && _shopPreview.kind === 'room') ? '' : _caveDecorOverlayHtml(cave);
+    const previewCave = (_shopPreview && _shopPreview.kind === 'decor')
+      ? { ...cave, decor: [...new Set([...(cave.decor || []), _shopPreview.id])] }
+      : (_shopPreview && _shopPreview.kind === 'furniture')
+        ? { ...cave, furniture: [...new Set([...(cave.furniture || []), _shopPreview.id])] }
+        : cave;
+    decorEl.innerHTML = (_shopPreview && _shopPreview.kind === 'room') ? '' : _caveDecorOverlayHtml(previewCave);
   }
 }
 
@@ -3273,7 +3286,7 @@ function renderCaveShop () {
     const max = isFurniture ? CAVE_MAX_FURNITURE : CAVE_MAX_DECOR;
     const count = isFurniture ? cave.furniture.length : cave.decor.length;
     const full = !isTheme && !isRoom && !active && count >= max;
-    const canPreview = isTheme || isRoom;
+    const canPreview = true;
     const isPreviewing = canPreview && _shopPreview && _shopPreview.kind === kind && _shopPreview.id === id;
     let progress = '';
     if (!owned && !item.grizzly && item.price > 0 && pts.balance < item.price) {
