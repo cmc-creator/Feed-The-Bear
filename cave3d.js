@@ -584,7 +584,7 @@
       })
     );
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.y = -0.62;
+    floorMesh.position.y = 0;
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
