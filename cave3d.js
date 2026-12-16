@@ -518,19 +518,11 @@
       texLoader.load(backdropUrl, (tex) => {
         if (disposed) { tex.dispose(); return; }
         tex.colorSpace = THREE.SRGBColorSpace;
-        const panGeo = new THREE.CylinderGeometry(8.8, 8.8, 6.8, 48, 1, true, Math.PI * 0.58, Math.PI * 0.84);
+        const panGeo = new THREE.CylinderGeometry(8.8, 8.8, 6.8, 32, 1, true, Math.PI * 0.58, Math.PI * 0.84);
         const panMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false });
         const panMesh = new THREE.Mesh(panGeo, panMat);
         panMesh.position.set(0, 1.85, -1.6);
         scene.add(panMesh);
-        try {
-          tex.mapping = THREE.EquirectangularReflectionMapping;
-          const pmrem = new THREE.PMREMGenerator(renderer);
-          const envRT = pmrem.fromEquirectangular(tex);
-          scene.environment = envRT.texture;
-          scene.environmentIntensity = 0.72;
-          pmrem.dispose();
-        } catch (_) {}
       });
     }
 
