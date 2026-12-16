@@ -347,18 +347,16 @@
       rug.receiveShadow = true;
       g.add(rug);
     } else if (id === 'lamp') {
-      const ironMat = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.55, metalness: 0.65 });
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.09, 1.35, 12), ironMat);
-      post.position.set(1.85, 0.68, -0.35);
-      post.castShadow = true;
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.14, 12), ironMat);
-      cap.position.set(1.85, 1.46, -0.35);
-      const glow = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.1, 0.08, 0.2, 12),
-        new THREE.MeshStandardMaterial({ color: 0xffe4a0, emissive: new THREE.Color(0xffb444), emissiveIntensity: 1.6, roughness: 0.2 })
-      );
-      glow.position.set(1.85, 1.32, -0.35);
-      g.add(post, cap, glow);
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-lamp.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.65, emissive: new THREE.Color(0x3a2408), emissiveIntensity: 0.4, side: THREE.DoubleSide });
+      const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.28), mat);
+      p1.position.set(1.85, 0.64, -0.35);
+      p1.rotation.y = -0.25;
+      p1.castShadow = true;
+      const lLight = new THREE.PointLight(0xffc970, 2.2, 4.2, 1.5);
+      lLight.position.set(1.85, 0.95, -0.2);
+      g.add(p1, lLight);
     } else if (id === 'christmastree') {
       const tex = new THREE.TextureLoader().load('/assets/caves/prop-christmastree.png');
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -476,6 +474,75 @@
       p1.position.set(-1.45, 0.82, -0.65);
       p1.rotation.y = 0.28;
       p1.castShadow = true;
+      g.add(p1);
+    } else if (id === 'candle') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-candle.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.65, emissive: new THREE.Color(0x3a2008), emissiveIntensity: 0.4, side: THREE.DoubleSide });
+      const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), mat);
+      p1.position.set(0.85, 0.31, 0.68);
+      p1.castShadow = true;
+      g.add(p1);
+    } else if (id === 'lantern') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-lantern.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.55, emissive: new THREE.Color(0x3a2408), emissiveIntensity: 0.4, side: THREE.DoubleSide });
+      const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.74), mat);
+      p1.position.set(1.05, 0.37, -0.35);
+      p1.castShadow = true;
+      g.add(p1);
+    } else if (id === 'crystal') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-crystal.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.35, emissive: new THREE.Color(0x281448), emissiveIntensity: 0.45, side: THREE.DoubleSide });
+      const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85), mat);
+      p1.position.set(-2.15, 0.42, 0.45);
+      p1.rotation.y = 0.28;
+      p1.castShadow = true;
+      g.add(p1);
+    } else if (id === 'mushroom') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-mushroom.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.7, emissive: new THREE.Color(0x143328), emissiveIntensity: 0.4, side: THREE.DoubleSide });
+      const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.88), mat);
+      p1.position.set(1.92, 0.42, 0.95);
+      p1.rotation.y = -0.32;
+      p1.castShadow = true;
+      g.add(p1);
+    } else if (id === 'barcart') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-barcart.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.55, side: THREE.DoubleSide });
+      const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.08), mat);
+      p1.position.set(1.75, 0.54, -0.75);
+      p1.rotation.y = -0.25;
+      p1.castShadow = true;
+      g.add(p1);
+    } else if (id === 'picnic') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-picnic.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.78, side: THREE.DoubleSide });
+      const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.3), mat);
+      p1.position.set(-1.55, 0.64, 0.65);
+      p1.rotation.y = 0.22;
+      p1.castShadow = true;
+      g.add(p1);
+    } else if (id === 'trophy') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-trophy.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.35, metalness: 0.35, side: THREE.DoubleSide });
+      const p1 = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.82), mat);
+      p1.position.set(-0.95, 0.41, -0.65);
+      p1.rotation.y = 0.16;
+      p1.castShadow = true;
+      g.add(p1);
+    } else if (id === 'shelf') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-shelf.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.78, side: THREE.DoubleSide });
+      const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.12), mat);
+      p1.position.set(1.15, 1.45, -1.05);
+      p1.rotation.y = -0.18;
       g.add(p1);
     }
     return g;
@@ -848,16 +915,90 @@
       return true;
     }
 
+    let sfxCtx = null;
+    let sfxMuted = false;
+    try { sfxMuted = localStorage.getItem('ftb_cave3d_mute') === '1'; } catch (_) {}
+    function playCaveSfx(kind) {
+      if (sfxMuted) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!sfxCtx) sfxCtx = new AC();
+        if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
+        const nowT = sfxCtx.currentTime;
+        const g = sfxCtx.createGain();
+        g.connect(sfxCtx.destination);
+        if (kind === 'roar') {
+          const osc = sfxCtx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(115, nowT);
+          osc.frequency.exponentialRampToValueAtTime(58, nowT + 0.55);
+          const filt = sfxCtx.createBiquadFilter();
+          filt.type = 'lowpass';
+          filt.frequency.setValueAtTime(340, nowT);
+          g.gain.setValueAtTime(0.001, nowT);
+          g.gain.exponentialRampToValueAtTime(0.18, nowT + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, nowT + 0.65);
+          osc.connect(filt); filt.connect(g);
+          osc.start(nowT); osc.stop(nowT + 0.68);
+        } else if (kind === 'yawn') {
+          const osc = sfxCtx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(240, nowT);
+          osc.frequency.exponentialRampToValueAtTime(120, nowT + 0.7);
+          g.gain.setValueAtTime(0.001, nowT);
+          g.gain.exponentialRampToValueAtTime(0.1, nowT + 0.15);
+          g.gain.exponentialRampToValueAtTime(0.001, nowT + 0.75);
+          osc.connect(g);
+          osc.start(nowT); osc.stop(nowT + 0.78);
+        } else if (kind === 'chomp') {
+          const osc = sfxCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(380, nowT);
+          osc.frequency.exponentialRampToValueAtTime(620, nowT + 0.14);
+          g.gain.setValueAtTime(0.12, nowT);
+          g.gain.exponentialRampToValueAtTime(0.001, nowT + 0.22);
+          osc.connect(g);
+          osc.start(nowT); osc.stop(nowT + 0.24);
+        } else if (kind === 'pet') {
+          const osc = sfxCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, nowT);
+          osc.frequency.exponentialRampToValueAtTime(554, nowT + 0.18);
+          g.gain.setValueAtTime(0.08, nowT);
+          g.gain.exponentialRampToValueAtTime(0.001, nowT + 0.25);
+          osc.connect(g);
+          osc.start(nowT); osc.stop(nowT + 0.28);
+        }
+      } catch (_) {}
+    }
+    const sfxBtn = document.createElement('button');
+    sfxBtn.type = 'button';
+    sfxBtn.className = 'cave3d-sfx-btn';
+    sfxBtn.textContent = sfxMuted ? 'Sound: Off' : 'Sound: On';
+    sfxBtn.style.cssText = 'position:absolute;top:10px;right:10px;z-index:7;padding:4px 10px;border-radius:999px;background:rgba(16,12,8,0.78);color:#f7d58b;font-size:11px;font-weight:700;border:1px solid rgba(247,213,139,0.3);cursor:pointer;';
+    sfxBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      sfxMuted = !sfxMuted;
+      sfxBtn.textContent = sfxMuted ? 'Sound: Off' : 'Sound: On';
+      try { localStorage.setItem('ftb_cave3d_mute', sfxMuted ? '1' : '0'); } catch (_) {}
+      if (!sfxMuted) playCaveSfx('pet');
+    });
+    container.querySelectorAll('.cave3d-sfx-btn').forEach((el) => el.remove());
+    container.appendChild(sfxBtn);
+
     function triggerMood(moodName) {
       const m = String(moodName || '').toLowerCase();
       if (m === 'pet') {
         petBounceStart = performance.now();
+        playCaveSfx('pet');
         return true;
       }
       const durs = { roar: 1900, nap: 4400, yawn: 2600, sniff: 2100 };
       if (!durs[m]) return false;
       bearMood = { kind: m, start: performance.now(), dur: durs[m] };
       nextMoodAt = performance.now() + durs[m] + 5500;
+      if (m === 'roar' || m === 'yawn') playCaveSfx(m);
       return true;
     }
 
@@ -1286,6 +1427,7 @@
           if (!feedAnim.chomped) {
             feedAnim.chomped = true;
             spawnCrumbs(feedAnim.endPos);
+            playCaveSfx('chomp');
           }
           const bite = Math.max(0, 1 - chompP);
           feedAnim.mesh.position.copy(feedAnim.endPos);
@@ -1363,6 +1505,7 @@
         renderer.dispose();
         renderer.domElement.remove();
         if (loadingBadge.parentNode) loadingBadge.remove();
+        if (sfxBtn.parentNode) sfxBtn.remove();
       },
     });
     return true;
