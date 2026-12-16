@@ -573,7 +573,7 @@
         <span class="craving-demo-step" id="craving-demo-step">Round 1 of 3</span>
       </div>
       <h2 class="craving-demo-title" id="craving-demo-title">What are you actually craving tonight?</h2>
-      <p class="craving-demo-sub" id="craving-demo-sub">Tap what looks better right now — 3 quick picks, instant verdict.</p>
+      <p class="craving-demo-sub" id="craving-demo-sub">Tap what looks better right now: 3 quick picks, instant verdict.</p>
       <div class="craving-matchup" id="craving-matchup">
         <button type="button" class="craving-choice" data-pick="0">
           <img src="./assets/food/tacos.jpg" alt="Street tacos" loading="lazy" />
@@ -857,10 +857,10 @@
         ],
         [
           { name: 'Ramen', vibe: 'Warm, rich & comforting', img: './assets/food/ramen.jpg', alt: 'Steaming bowl of ramen', tag: 'umami', query: 'Ramen', copy: 'Deep, cozy broth and slurpable noodles beat everything else on your radar right now.' },
-          { name: 'Pizza', vibe: 'Crispy, cheesy & shareable', img: './assets/food/pizza.jpg', alt: 'Wood-fired pizza', tag: 'comfort', query: 'Pizza', copy: 'Crispy crust and melted cheese win the night — classic comfort with zero regrets.' },
+          { name: 'Pizza', vibe: 'Crispy, cheesy & shareable', img: './assets/food/pizza.jpg', alt: 'Wood-fired pizza', tag: 'comfort', query: 'Pizza', copy: 'Crispy crust and melted cheese win the night, classic comfort with zero regrets.' },
         ],
         [
-          { name: 'Burgers', vibe: 'Juicy, hearty & classic', img: './assets/food/burger.jpg', alt: 'Juicy burger', tag: 'comfort', query: 'Burgers', copy: 'You are firmly in hearty comfort mode — a seared burger and crispy fries are the move.' },
+          { name: 'Burgers', vibe: 'Juicy, hearty & classic', img: './assets/food/burger.jpg', alt: 'Juicy burger', tag: 'comfort', query: 'Burgers', copy: 'You are firmly in hearty comfort mode: a seared burger and crispy fries are the move.' },
           { name: 'Pad Thai', vibe: 'Sweet, tangy & aromatic', img: './assets/food/pad_thai.jpg', alt: 'Pad Thai noodles', tag: 'bold', query: 'Pad Thai', copy: 'You want bright, wok-fired sweet-savory heat with crunch in every bite.' },
         ],
       ];
@@ -883,7 +883,7 @@
         const pair = rounds[step];
         stepEl.textContent = `Round ${step + 1} of ${rounds.length}`;
         titleEl.textContent = 'What are you actually craving tonight?';
-        subEl.textContent = 'Tap what looks better right now — 3 quick picks, instant verdict.';
+        subEl.textContent = 'Tap what looks better right now: 3 quick picks, instant verdict.';
         matchup.hidden = false;
         result.hidden = true;
         const buttons = matchup.querySelectorAll('.craving-choice');
