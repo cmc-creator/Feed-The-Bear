@@ -336,21 +336,16 @@
       p2.rotation.y = -0.18;
       g.add(p1, p2);
     } else if (id === 'rug' || id === 'jeweledrug') {
-      const baseCol = id === 'jeweledrug' ? 0x702238 : 0x5c361e;
-      const trimCol = id === 'jeweledrug' ? 0xd9a84e : 0xb88952;
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-rug.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
       const rug = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.35, 1.35, 0.025, 36),
-        new THREE.MeshStandardMaterial({ color: baseCol, roughness: 0.95 })
+        new THREE.PlaneGeometry(3.1, 1.85),
+        new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.92, side: THREE.DoubleSide })
       );
-      rug.position.set(0, 0.015, 0.25);
+      rug.rotation.x = -Math.PI / 2;
+      rug.position.set(0, 0.018, 0.25);
       rug.receiveShadow = true;
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.95, 1.12, 36),
-        new THREE.MeshStandardMaterial({ color: trimCol, roughness: 0.9, side: THREE.DoubleSide })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(0, 0.03, 0.25);
-      g.add(rug, ring);
+      g.add(rug);
     } else if (id === 'lamp') {
       const ironMat = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.55, metalness: 0.65 });
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.09, 1.35, 12), ironMat);
@@ -440,6 +435,46 @@
       const p1 = new THREE.Mesh(geo, mat);
       p1.position.set(-0.78, 0.28, 0.62);
       p1.rotation.y = 0.18;
+      p1.castShadow = true;
+      g.add(p1);
+    } else if (id === 'chandelier') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-chandelier.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.65, emissive: new THREE.Color(0x3a2008), emissiveIntensity: 0.45, side: THREE.DoubleSide });
+      const geo = new THREE.PlaneGeometry(1.45, 1.45);
+      const p1 = new THREE.Mesh(geo, mat);
+      p1.position.set(0, 2.65, -0.3);
+      const chLight = new THREE.PointLight(0xffcb78, 3.2, 6.5, 1.4);
+      chLight.position.set(0, 2.35, -0.2);
+      g.add(p1, chLight);
+    } else if (id === 'candelabra') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-candelabra.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.45, emissive: new THREE.Color(0x3a2208), emissiveIntensity: 0.35, side: THREE.DoubleSide });
+      const geo = new THREE.PlaneGeometry(1.0, 1.35);
+      const p1 = new THREE.Mesh(geo, mat);
+      p1.position.set(2.05, 0.66, 0.15);
+      p1.rotation.y = -0.28;
+      p1.castShadow = true;
+      g.add(p1);
+    } else if (id === 'goldenbear') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-goldenbear.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.35, metalness: 0.35, side: THREE.DoubleSide });
+      const geo = new THREE.PlaneGeometry(0.95, 1.25);
+      const p1 = new THREE.Mesh(geo, mat);
+      p1.position.set(-1.05, 0.62, -0.85);
+      p1.rotation.y = 0.2;
+      p1.castShadow = true;
+      g.add(p1);
+    } else if (id === 'throne') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-throne.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.65, side: THREE.DoubleSide });
+      const geo = new THREE.PlaneGeometry(1.25, 1.65);
+      const p1 = new THREE.Mesh(geo, mat);
+      p1.position.set(-1.45, 0.82, -0.65);
+      p1.rotation.y = 0.28;
       p1.castShadow = true;
       g.add(p1);
     }

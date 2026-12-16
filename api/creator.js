@@ -926,7 +926,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="handle">@${esc(handle)}</div>
     <div class="cave-scene">${sceneVideo}<div class="cave-decor" aria-hidden="true">${decorRow}${furnitureRow}</div></div>
     ${roomTabs}
-    <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span><button type="button" id="cave-3d-btn" class="cave-3d-btn">View 3D</button><select id="cave-food-select" aria-label="Choose food" class="cave-3d-btn" style="padding:4px 8px"><option value="cheeseburger">Cheeseburger</option><option value="pizza">Pizza</option><option value="taco">Taco</option><option value="honeycomb">Honeycomb</option><option value="salmon">Salmon</option></select><button type="button" id="cave-feed-btn" class="cave-3d-btn">Feed the Bear</button>${pointsRow}</div>
+    <div class="cave-caption"><span class="cave-theme" id="cave-caption-label">${esc(CAVE_THEME_LABELS[cave.theme])}</span><button type="button" id="cave-3d-btn" class="cave-3d-btn">View 3D</button><select id="cave-food-select" aria-label="Choose food" class="cave-3d-btn" style="padding:4px 8px"><option value="cheeseburger">Cheeseburger</option><option value="pizza">Pizza</option><option value="taco">Taco</option><option value="honeycomb">Honeycomb</option><option value="salmon">Salmon</option></select><button type="button" id="cave-feed-btn" class="cave-3d-btn">Feed the Bear</button><button type="button" class="cave-3d-btn cave-mood-chip" data-cave-mood="roar">Roar</button><button type="button" class="cave-3d-btn cave-mood-chip" data-cave-mood="nap">Nap</button><button type="button" class="cave-3d-btn cave-mood-chip" data-cave-mood="yawn">Yawn</button><button type="button" class="cave-3d-btn cave-mood-chip" data-cave-mood="pet">Pet</button>${pointsRow}</div>
     <p class="lead">Where ${esc(name)} eats and exactly what to order.</p>
   </header>
   ${followTop}
@@ -1055,6 +1055,24 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     });
   }
+  document.querySelectorAll('[data-cave-mood]').forEach(function (mb) {
+    mb.addEventListener('click', function () {
+      if (!window.Cave3D) return;
+      var mood = mb.getAttribute('data-cave-mood');
+      if (!mood) return;
+      if (scene.querySelector('.cave3d-canvas')) {
+        if (typeof window.Cave3D.mood === 'function') window.Cave3D.mood(scene, mood);
+        return;
+      }
+      if (typeof window.Cave3D.mount === 'function') {
+        btn.textContent = 'Loading 3D…';
+        window.Cave3D.mount(scene, cfg).then(function (ok) {
+          btn.textContent = ok ? '2D View' : 'View 3D';
+          if (ok && typeof window.Cave3D.mood === 'function') window.Cave3D.mood(scene, mood);
+        });
+      }
+    });
+  });
 })();
 </script>
 <script defer src="/cave3d.js"></script>`,
