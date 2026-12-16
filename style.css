@@ -2866,6 +2866,8 @@ body.celebrate-glow::before {
 .my-cave-home-body span { font-size: .82rem; color: var(--text-dim); }
 .my-cave-shop-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .my-cave-3d-row { grid-template-columns: 1fr auto 1.25fr; }
+.my-cave-mood-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.cave-mood-btn { min-height: 32px; padding: 4px 6px; font-size: .78rem; font-weight: 700; border-radius: 10px; box-shadow: 0 2px 0 rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.2); }
 .my-cave-shop-row .btn-primary,
 .my-cave-shop-row .btn-secondary { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; min-height: 44px; text-align: center; box-shadow: 0 3px 0 rgba(0,0,0,0.45), 0 6px 14px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.28); transition: transform .12s ease, box-shadow .12s ease, filter .12s ease; }
 .my-cave-shop-row .btn-primary:hover,

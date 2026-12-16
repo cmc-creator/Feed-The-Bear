@@ -18,26 +18,26 @@
   };
 
   const THEME_SCENES = {
-    cozy: '/assets/caves/scene-cozy-3d.jpg',
-    forest: '/assets/caves/scene-forest-3d.jpg',
+    cozy: '/assets/caves/bg-cozy-3d.jpg',
+    forest: '/assets/caves/bg-forest-3d.jpg',
     christmas: '/assets/caves/bg-christmas-3d.jpg',
     winter: '/assets/caves/bg-christmas-3d.jpg',
-    royal: '/assets/caves/scene-cozy-3d.jpg',
-    ember: '/assets/caves/scene-cozy-3d.jpg',
-    cosmic: '/assets/caves/scene-cosmic-3d.jpg',
-    neon: '/assets/caves/scene-neon-3d.jpg',
-    pastel: '/assets/caves/scene-pastel-3d.jpg',
-    witchy: '/assets/caves/scene-witchy-3d.jpg',
-    elf: '/assets/caves/scene-elf-3d.jpg',
-    cute: '/assets/caves/scene-cute-3d.jpg',
-    mancave: '/assets/caves/scene-mancave-3d.jpg',
-    beach: '/assets/caves/scene-beach-3d.jpg',
-    jungle: '/assets/caves/scene-jungle-3d.jpg',
-    den: '/assets/caves/scene-den-3d.jpg',
-    grotto: '/assets/caves/scene-grotto-3d.jpg',
-    lookout: '/assets/caves/scene-lookout-3d.jpg',
-    arch: '/assets/caves/scene-arch-3d.jpg',
-    halloween: '/assets/caves/scene-halloween-3d.jpg',
+    royal: '/assets/caves/bg-cozy-3d.jpg',
+    ember: '/assets/caves/bg-cozy-3d.jpg',
+    cosmic: '/assets/caves/bg-cosmic-3d.jpg',
+    neon: '/assets/caves/bg-cosmic-3d.jpg',
+    pastel: '/assets/caves/bg-cosmic-3d.jpg',
+    witchy: '/assets/caves/bg-cosmic-3d.jpg',
+    elf: '/assets/caves/bg-forest-3d.jpg',
+    cute: '/assets/caves/bg-cozy-3d.jpg',
+    mancave: '/assets/caves/bg-cozy-3d.jpg',
+    beach: '/assets/caves/bg-beach-3d.jpg',
+    jungle: '/assets/caves/bg-forest-3d.jpg',
+    den: '/assets/caves/bg-cozy-3d.jpg',
+    grotto: '/assets/caves/bg-beach-3d.jpg',
+    lookout: '/assets/caves/bg-forest-3d.jpg',
+    arch: '/assets/caves/bg-cozy-3d.jpg',
+    halloween: '/assets/caves/bg-halloween-3d.jpg',
   };
 
   const THEME_PALETTES = {
@@ -323,30 +323,18 @@
       );
       g.add(wire);
     } else if (id === 'couch') {
-      const logMat = new THREE.MeshStandardMaterial({ color: 0x4f301b, roughness: 0.88 });
-      const leatherMat = new THREE.MeshStandardMaterial({ color: 0x7c4627, roughness: 0.62 });
-      const pillowMat = new THREE.MeshStandardMaterial({ color: 0x9e382b, roughness: 0.8 });
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.2, 0.74), logMat);
-      base.position.set(-1.35, 0.14, -0.75);
-      base.castShadow = true;
-      base.receiveShadow = true;
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.16, 0.66), leatherMat);
-      seat.position.set(-1.35, 0.3, -0.73);
-      seat.castShadow = true;
-      const back = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.44, 0.18), leatherMat);
-      back.position.set(-1.35, 0.54, -1.0);
-      back.castShadow = true;
-      [-2.03, -0.67].forEach((ax) => {
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.74, 12), logMat);
-        arm.rotation.x = Math.PI / 2;
-        arm.position.set(ax, 0.38, -0.75);
-        arm.castShadow = true;
-        g.add(arm);
-      });
-      const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.12), pillowMat);
-      pillow.position.set(-1.72, 0.48, -0.82);
-      pillow.rotation.z = 0.18;
-      g.add(base, seat, back, pillow);
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-couch.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.72, side: THREE.DoubleSide });
+      const geo = new THREE.PlaneGeometry(1.75, 1.3);
+      const p1 = new THREE.Mesh(geo, mat);
+      p1.position.set(-1.35, 0.64, -0.75);
+      p1.rotation.y = 0.25;
+      p1.castShadow = true;
+      const p2 = new THREE.Mesh(geo, mat);
+      p2.position.set(-1.35, 0.64, -0.75);
+      p2.rotation.y = -0.18;
+      g.add(p1, p2);
     } else if (id === 'rug' || id === 'jeweledrug') {
       const baseCol = id === 'jeweledrug' ? 0x702238 : 0x5c361e;
       const trimCol = id === 'jeweledrug' ? 0xd9a84e : 0xb88952;
@@ -421,30 +409,39 @@
       g.add(p1, p2);
       g.position.set(-1.15, 0, 0.2);
     } else if (id === 'snowman') {
-      const snowMat = new THREE.MeshStandardMaterial({ color: 0xeef4fa, roughness: 0.9 });
-      const coalMat = new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: 0.7 });
-      const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 14), snowMat);
-      b1.position.y = 0.24; b1.castShadow = true;
-      const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 14), snowMat);
-      b2.position.y = 0.62; b2.castShadow = true;
-      const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 14), snowMat);
-      b3.position.y = 0.92; b3.castShadow = true;
-      const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.032, 8, 18), new THREE.MeshStandardMaterial({ color: 0xb82820, roughness: 0.85 }));
-      scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.78;
-      const carrot = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0xf2781d, roughness: 0.6 }));
-      carrot.rotation.x = Math.PI / 2; carrot.position.set(0, 0.92, 0.18);
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 16), coalMat);
-      brim.position.y = 1.05;
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.18, 16), coalMat);
-      crown.position.y = 1.15;
-      [-0.05, 0.05].forEach((ex) => {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), coalMat);
-        eye.position.set(ex, 0.96, 0.135);
-        g.add(eye);
-      });
-      g.add(b1, b2, b3, scarf, carrot, brim, crown);
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-snowman.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.8, side: THREE.DoubleSide });
+      const geo = new THREE.PlaneGeometry(1.05, 1.4);
+      const p1 = new THREE.Mesh(geo, mat);
+      p1.position.y = 0.68;
+      p1.rotation.y = -0.22;
+      p1.castShadow = true;
+      const p2 = new THREE.Mesh(geo, mat);
+      p2.position.y = 0.68;
+      p2.rotation.y = -0.58;
+      g.add(p1, p2);
       g.position.set(1.95, 0, 0.85);
-      g.rotation.y = -0.35;
+    } else if (id === 'fireplace' || id === 'marblehearth') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-fireplace.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.78, emissive: new THREE.Color(0x2e1404), emissiveIntensity: 0.35, side: THREE.DoubleSide });
+      const geo = new THREE.PlaneGeometry(1.85, 1.4);
+      const p1 = new THREE.Mesh(geo, mat);
+      p1.position.set(-2.05, 0.68, -0.95);
+      p1.rotation.y = 0.35;
+      p1.castShadow = true;
+      g.add(p1);
+    } else if (id === 'honeypot') {
+      const tex = new THREE.TextureLoader().load('/assets/caves/prop-honeypot.png');
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.2, roughness: 0.45, side: THREE.DoubleSide });
+      const geo = new THREE.PlaneGeometry(0.58, 0.58);
+      const p1 = new THREE.Mesh(geo, mat);
+      p1.position.set(-0.78, 0.28, 0.62);
+      p1.rotation.y = 0.18;
+      p1.castShadow = true;
+      g.add(p1);
     }
     return g;
   }
@@ -574,10 +571,21 @@
         ctx.stroke();
       }
     }, 6);
+    const floorAlpha = makeCanvasTexture(THREE, 256, (ctx, s) => {
+      const g = ctx.createRadialGradient(s / 2, s / 2, s * 0.14, s / 2, s / 2, s * 0.49);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.55, '#ffffff');
+      g.addColorStop(0.85, '#666666');
+      g.addColorStop(1, '#000000');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+    }, 1);
     const floorMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(12, 48),
+      new THREE.CircleGeometry(9.2, 48),
       new THREE.MeshStandardMaterial({
         map: floorTex,
+        alphaMap: floorAlpha,
+        transparent: true,
         color: 0xd8cec2,
         roughness: 0.94,
         metalness: 0.04,
@@ -802,6 +810,19 @@
         endPos: mouthPos,
         chomped: false,
       };
+      return true;
+    }
+
+    function triggerMood(moodName) {
+      const m = String(moodName || '').toLowerCase();
+      if (m === 'pet') {
+        petBounceStart = performance.now();
+        return true;
+      }
+      const durs = { roar: 1900, nap: 4400, yawn: 2600, sniff: 2100 };
+      if (!durs[m]) return false;
+      bearMood = { kind: m, start: performance.now(), dur: durs[m] };
+      nextMoodAt = performance.now() + durs[m] + 5500;
       return true;
     }
 
@@ -1291,6 +1312,7 @@
 
     activeInstances.set(container, {
       feed: triggerFeed,
+      mood: triggerMood,
       dispose() {
         disposed = true;
         clearTimeout(throttleTimer);
@@ -1316,6 +1338,11 @@
     return !!(inst && inst.feed && inst.feed(foodType));
   }
 
+  function moodCave3D(container, moodName) {
+    const inst = activeInstances.get(container);
+    return !!(inst && inst.mood && inst.mood(moodName));
+  }
+
   function unmountCave3D(container) {
     const inst = activeInstances.get(container);
     if (inst && inst.dispose) {
@@ -1326,5 +1353,5 @@
     return false;
   }
 
-  window.Cave3D = { mount: mountCave3D, feed: feedCave3D, unmount: unmountCave3D, manifest: GLB_MANIFEST };
+  window.Cave3D = { mount: mountCave3D, feed: feedCave3D, mood: moodCave3D, unmount: unmountCave3D, manifest: GLB_MANIFEST };
 })();

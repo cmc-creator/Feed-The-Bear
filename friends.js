@@ -3419,6 +3419,24 @@ document.addEventListener('click', e => {
     }
     return;
   }
+  const moodBtn = e.target.closest('[data-bear-mood]');
+  if (moodBtn) {
+    const media = document.querySelector('#my-cave-home-card .my-cave-home-media');
+    const btn = document.getElementById('my-cave-home-3d-btn');
+    const mood = moodBtn.dataset.bearMood;
+    if (!media || !window.Cave3D || !mood) return;
+    if (media.querySelector('.cave3d-canvas')) {
+      if (typeof window.Cave3D.mood === 'function') window.Cave3D.mood(media, mood);
+    } else if (typeof window.Cave3D.mount === 'function') {
+      const cave = getCave();
+      if (btn) btn.textContent = 'Loading 3D…';
+      window.Cave3D.mount(media, { theme: cave.theme, decor: cave.decor, furniture: cave.furniture }).then(ok => {
+        if (btn) btn.textContent = ok ? '2D View' : 'View 3D';
+        if (ok && typeof window.Cave3D.mood === 'function') window.Cave3D.mood(media, mood);
+      });
+    }
+    return;
+  }
   if (e.target.closest('#cave-shop-preview-reset')) {
     _shopPreview = null;
     renderCaveShop();
