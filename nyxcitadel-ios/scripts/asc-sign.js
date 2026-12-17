@@ -74,10 +74,32 @@ async function makeCertificate (csr) {
   }
 }
 
+// The app ships with push notifications (aps-environment entitlement),
+// so the App ID must carry the Push Notifications capability before a
+// profile is minted: a profile made without it silently lacks the
+// entitlement and the signed app cannot register for push. Enabling a
+// capability is idempotent on Apple's side; if it is already on, the
+// list below shows it and nothing is posted.
+async function ensurePushCapability (bundleResId) {
+  const caps = await api('GET', `/v1/bundleIds/${bundleResId}/bundleIdCapabilities?limit=50`);
+  const has = (caps.data || []).some(c => c.attributes && c.attributes.capabilityType === 'PUSH_NOTIFICATIONS');
+  if (has) {
+    console.log('App ID already has the Push Notifications capability.');
+    return;
+  }
+  await api('POST', '/v1/bundleIdCapabilities', { data: {
+    type: 'bundleIdCapabilities',
+    attributes: { capabilityType: 'PUSH_NOTIFICATIONS' },
+    relationships: { bundleId: { data: { type: 'bundleIds', id: bundleResId } } },
+  } });
+  console.log('Enabled the Push Notifications capability on the App ID.');
+}
+
 async function makeProfile (dir, certId) {
   const ids = await api('GET', `/v1/bundleIds?filter[identifier]=${encodeURIComponent(bundle)}&limit=5`);
   const bundleRes = ids.data.find(b => b.attributes.identifier === bundle);
   if (!bundleRes) throw new Error(`No App ID ${bundle} in Certificates, Identifiers & Profiles. Register the bundle ID first (see PREP.md).`);
+  await ensurePushCapability(bundleRes.id);
   const name = `NyxCitadel CI ${process.env.GITHUB_RUN_NUMBER || Date.now()}`;
   const prof = await api('POST', '/v1/profiles', { data: {
     type: 'profiles',
