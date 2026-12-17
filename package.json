@@ -1,1 +1,15 @@
-{"dependencies":{"@capacitor/android":"8.5.3","@capacitor/camera":"8.2.8","@capacitor/core":"8.5.3","@capacitor/ios":"8.5.3","@capacitor/push-notifications":"8.1.3","@capgo/capacitor-native-biometric":"8.9.3"},"description":"iPhone app (and Android twin): NyxCitadel in a native shell that loads the live site (server.url with ?shell=store, which hides buying inside the store app) - the same pattern as Feed the Bear's installed app. Subscriptions are bought on nyxcitadel.com and unlock in-app after sign-in. Native features: push notifications for compliance alerts (Capacitor PushNotifications), camera evidence capture in the app (Capacitor Camera), and Face ID / Touch ID sign-in (NativeBiometric, sign-in details kept in the iOS Keychain). This pack lives with the Feed-The-Bear repo's iOS workflows because that repo's GitHub secrets hold the working App Store Connect key.","devDependencies":{"@capacitor/cli":"8.5.3"},"name":"nyxcitadel-native","private":true,"scripts":{"sync":"cap sync"},"version":"1.0.0"}
+{
+  "name": "feed-the-bear",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build/minify.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.0.0",
+    "stripe": "^16.0.0"
+  },
+  "devDependencies": {
+    "terser": "5.49.2"
+  }
+}
