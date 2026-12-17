@@ -81,7 +81,7 @@ async function makeCertificate (csr) {
 // capability is idempotent on Apple's side; if it is already on, the
 // list below shows it and nothing is posted.
 async function ensurePushCapability (bundleResId) {
-  const caps = await api('GET', `/v1/bundleIds/${bundleResId}/bundleIdCapabilities?limit=50`);
+  const caps = await api('GET', `/v1/bundleIds/${bundleResId}/bundleIdCapabilities`);
   const has = (caps.data || []).some(c => c.attributes && c.attributes.capabilityType === 'PUSH_NOTIFICATIONS');
   if (has) {
     console.log('App ID already has the Push Notifications capability.');
