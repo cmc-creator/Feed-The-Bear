@@ -1453,6 +1453,18 @@ function _requiredAuthSub () {
   return 'Create your free account to start saving the places you want to eat.';
 }
 
+// A place or post shared into the app sits in a share stash until it is
+// saved or closed on purpose (cub.js and the web share in app.js). When
+// the sign-in sheet opens over one, the user should hear that the share
+// is being held for them, not lost: it reopens by itself the moment
+// sign-in settles (the resume pass in app.js). Without the note, a share
+// that arrived signed out just looked eaten (Connie, 2026-12-17).
+function _shareWaiting () {
+  try {
+    return !!(localStorage.getItem('ftb_pending_share_v1') || localStorage.getItem('ftb_pending_webshare_v1'));
+  } catch { return false; }
+}
+
 function openAuthModal ({ forUpgrade = false, tryFirst = false } = {}) {
   _clearAfterSaveAuthTimer();
   const overlay = document.getElementById('auth-overlay');
@@ -1462,7 +1474,9 @@ function openAuthModal ({ forUpgrade = false, tryFirst = false } = {}) {
   overlay.dataset.purpose = forUpgrade ? 'upgrade' : '';
   overlay.classList.toggle('auth-required', required);
   const sub = overlay.querySelector('.auth-sub');
-  if (sub) sub.textContent = forUpgrade ? AUTH_SUB_UPGRADE : required ? _requiredAuthSub() : AUTH_SUB_DEFAULT;
+  if (sub) sub.textContent = forUpgrade ? AUTH_SUB_UPGRADE
+    : _shareWaiting() ? 'Your shared post is saved and waiting. Sign in and it opens right back up so you can save it.'
+    : required ? _requiredAuthSub() : AUTH_SUB_DEFAULT;
   overlay.classList.remove('hidden');
   document.body.classList.add('overlay-open');
   // Someone who has signed in on this phone before is signing back in, not starting over.

@@ -487,7 +487,29 @@ window.Cub = (() => {
   function moreDetails () {
     if (!pick) return;
     const p = pick;
-    close();
+    // A shared post changes custody here: the sheet hands it to the full
+    // form. The old close() deleted the Cub's share stash and nothing
+    // stashed the form, so when sign-in settling (or signing in) hid the
+    // form for the account switch, the resume pass found nothing and the
+    // share was gone for good - a Facebook share that arrived while
+    // signed out died exactly there (Connie, 2026-12-17). Move the share
+    // into the form's own stash instead, so the same resume that reopens
+    // website shares reopens this form after sign-in. Saving the form or
+    // closing it on purpose clears that stash (closeModal in app.js), so
+    // a dealt-with share never resurrects.
+    let fromShare = p.source === 'social';
+    try { if (localStorage.getItem(PENDING_SHARE_KEY)) fromShare = true; } catch { /* private mode */ }
+    if (fromShare) {
+      try {
+        localStorage.removeItem(PENDING_SHARE_KEY);
+        localStorage.setItem('ftb_pending_webshare_v1', JSON.stringify({
+          title: p.name || '', url: p.sourceUrl || p.website || '', text: '', addr: p.address || '', at: Date.now(),
+        }));
+      } catch { /* private mode */ }
+      close({ keepShare: true });
+    } else {
+      close();
+    }
     app().openAddModalPreFilled(p.name, sheet?.querySelector('.qa-cuisine')?.value || p.cuisine || '', {
       name: p.name, address: p.address || '', website: p.website || '', lat: p.lat, lon: p.lng,
       quickDish: sheet.querySelector('.qa-dish').value.trim(),
@@ -1034,12 +1056,17 @@ window.Cub = (() => {
     }
   }
 
-  // A post shared in the last few minutes that was never saved or closed
-  // (the page reloaded under it): open it again. True if it did.
+  // A post shared in the last half hour that was never saved or closed
+  // (the page reloaded under it): open it again. True if it did. The
+  // window matches the website share's: a share that lands signed out
+  // waits out the whole sign-in, and signing in can leave the app and
+  // come back (Google in Chrome) or take a password reset - at the old
+  // 5 minutes the stash quietly expired mid-sign-in and the post was
+  // lost with no word to the user (Connie, 2026-12-17).
   function resumeShare () {
     let pending = null;
     try { pending = JSON.parse(localStorage.getItem(PENDING_SHARE_KEY) || 'null'); } catch { /* bad value */ }
-    if (!pending?.text || !(Date.now() - Number(pending.at) < 5 * 60 * 1000)) {
+    if (!pending?.text || !(Date.now() - Number(pending.at) < 30 * 60 * 1000)) {
       try { localStorage.removeItem(PENDING_SHARE_KEY); } catch { /* private mode */ }
       return false;
     }

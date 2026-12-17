@@ -136,6 +136,58 @@ const vis = p => p.evaluate(() => {
   check(await cubVis(p5b), 'after sign-in settles the Cub sheet is back with the shared post');
   await p5b.close();
 
+  // 7c. Connie's Facebook share while signed out (2026-12-17): a social
+  // share whose lookup is walled ("Sign in to look places up") falls
+  // back to the full form - and that handoff used to delete the only
+  // copy of the share (moreDetails closed the sheet, eating the Cub's
+  // stash, and nothing stashed the form). Sign-in settling then hid the
+  // form for the account switch, the resume pass found nothing, and the
+  // post was gone for good. The handoff must move the share into the
+  // form's stash, and the finished switch must reopen the form with the
+  // shared link still in it.
+  const p5c = await newPage(browser, { seed });
+  await p5c.route(/overpass|nominatim|open-meteo|googleapis|firebase|gstatic/, r => r.abort());
+  await p5c.route(/\/api\/link-spot/, r => r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Sign in to look places up' }) }));
+  const fbLink = 'https://www.facebook.com/share/p/abc123/';
+  await p5c.goto(`${BASE}/app.html?text=${encodeURIComponent('Great tacos at Tacos Chiwas ' + fbLink)}`, { waitUntil: 'load' });
+  await p5c.waitForFunction(() => { const mo = document.getElementById('modal-overlay'); return !!mo && !mo.classList.contains('hidden'); }, null, { timeout: 20000 }).catch(() => {});
+  check(await vis(p5c), 'signed-out Facebook share still opens the form');
+  // The prefill lands a beat after the form opens (openAddModalPreFilled).
+  await p5c.waitForFunction(link => document.getElementById('form-website').value === link, fbLink, { timeout: 5000 }).catch(() => {});
+  check((await p5c.inputValue('#form-website')) === fbLink, 'the form kept the shared Facebook link');
+  check(await p5c.evaluate(() => !!localStorage.getItem('ftb_pending_webshare_v1')), 'the share survives the Cub-to-form handoff in the form stash');
+  check(await p5c.evaluate(() => !localStorage.getItem('ftb_pending_share_v1')), 'the Cub stash handed custody over (no double resume)');
+  await p5c.evaluate(() => {
+    document.querySelectorAll('[role="dialog"]:not(#auth-overlay)').forEach(el => el.classList.add('hidden'));
+  });
+  check(!(await vis(p5c)), 'sign-in settling hides the shared form');
+  const sw5c = await p5c.evaluate(async () => {
+    if (typeof switchAccountData !== 'function') return 'unavailable';
+    try { await switchAccountData('', () => true); return 'done'; } catch (e) { return 'threw: ' + e.message; }
+  });
+  check(sw5c === 'done', 'the account switch completes with the shared form waiting (' + sw5c + ')');
+  await p5c.waitForTimeout(300);
+  check(await vis(p5c), 'after sign-in settles the shared form is back');
+  check((await p5c.inputValue('#form-website')) === fbLink, 'the restored form kept the Facebook link');
+  await p5c.close();
+
+  // 7d. The Cub's own stash used to expire after 5 minutes: a share that
+  // landed signed out and waited out a slow sign-in (Google sign-in
+  // leaves the app and comes back) was silently discarded. It keeps the
+  // website share's 30 minutes now.
+  const p5d = await newPage(browser, { seed });
+  await p5d.route(/overpass|nominatim|open-meteo|googleapis|firebase|gstatic/, r => r.abort());
+  await p5d.route(/\/api\/link-spot/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ places: [], guess: {}, error: '' }) }));
+  await p5d.goto(`${BASE}/app.html`, { waitUntil: 'load' });
+  await p5d.waitForTimeout(1200);
+  const resumedOld = await p5d.evaluate(() => {
+    localStorage.setItem('ftb_pending_share_v1', JSON.stringify({ text: 'https://www.tiktok.com/t/OLD123/', at: Date.now() - 10 * 60 * 1000 }));
+    return window.Cub ? window.Cub.resumeShare() : 'unavailable';
+  });
+  check(resumedOld === true, 'a share stashed 10 minutes ago (a slow sign-in) still resumes');
+  check(await p5d.evaluate(() => !!localStorage.getItem('ftb_pending_share_v1')), 'the resumed share is re-stashed, not dropped');
+  await p5d.close();
+
   // 8. A short-link share carries no name at all: the form opens as
   // "Shared Place", the server follows the link, and the name it finds
   // replaces the placeholder (and is learned by the stash).
