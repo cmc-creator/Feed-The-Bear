@@ -130,6 +130,8 @@ jobs:
         run: cp icon-1024.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
       - name: Sync web shell and plugins
         run: npx cap sync ios
+      - name: Apply native feature setup (permissions, push entitlement)
+        run: node scripts/native-setup.js
       - name: Check it builds (simulator, unsigned)
         working-directory: nyxcitadel-ios/ios/App
         run: |
@@ -174,7 +176,22 @@ jobs:
           cp "$SIGN_RESTORE_DIR/key.pem" "$SIGN_RESTORE_DIR/cert.pem" "$SIGN/"
           SHARED_CERT_ID=$(sed -n 's/^CERT_ID=//p' "$SIGN_RESTORE_DIR/meta.env")
           test -n "$SHARED_CERT_ID" || { echo "Shared meta.env has no CERT_ID - refusing to guess."; exit 1; }
+          # The app now ships push notifications, so the profile must
+          # carry the aps-environment entitlement. A profile saved by an
+          # earlier run (before push) does not have it: detect that and
+          # mint a fresh profile instead of reusing the stale one. The
+          # mint path also turns on the Push Notifications capability on
+          # the App ID first (see asc-sign.js), and the save step below
+          # replaces the saved copy.
+          USE_SAVED_PROFILE=false
           if [ "${PROFILE_RESTORED:-}" = "true" ] && [ -f "$PROFILE_RESTORE_DIR/profile.mobileprovision" ]; then
+            if security cms -D -i "$PROFILE_RESTORE_DIR/profile.mobileprovision" 2>/dev/null | grep -q "aps-environment"; then
+              USE_SAVED_PROFILE=true
+            else
+              echo "The saved NyxCitadel profile predates push notifications (no aps-environment). Minting a fresh one against the shared certificate."
+            fi
+          fi
+          if [ "$USE_SAVED_PROFILE" = "true" ]; then
             cp "$PROFILE_RESTORE_DIR/profile.mobileprovision" "$SIGN/"
             cp "$PROFILE_RESTORE_DIR/meta.env" "$SIGN/out.txt"
             echo "Signing with the shared identity (cert $SHARED_CERT_ID) and the saved NyxCitadel profile."
