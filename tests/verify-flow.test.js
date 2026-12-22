@@ -36,11 +36,47 @@ const spot = (id, name) => ({ id, name, status: 'visited', tags: [], dishes: [],
     window.__loadError = false;
     window.__deferLoad = false;
     window.__verifyNow = false;
+    window.__makeUser = (uid, email, opts = {}) => {
+      const created = opts.created || new Date().toISOString();
+      const user = {
+        uid, email,
+        emailVerified: !!opts.verified,
+        metadata: { creationTime: created, lastSignInTime: created },
+        providerData: [],
+        getIdToken: async () => 'test-token',
+        sendEmailVerification: async () => {},
+        reload: async () => { if (window.__verifyNow) user.emailVerified = true; },
+      };
+      return user;
+    };
     const auth = {
       currentUser: null,
       setPersistence: async () => {},
       onAuthStateChanged (fn) { window.__observer = fn; queueMicrotask(() => fn(null)); return () => {}; },
       async signOut () { this.currentUser = null; window.__observer(null); },
+      async createUserWithEmailAndPassword (email, password) {
+        window.__accounts = window.__accounts || {};
+        if (window.__accounts[email]) throw Object.assign(new Error('The email address is already in use by another account.'), { code: 'auth/email-already-in-use' });
+        const user = window.__makeUser('uid-' + email, email, {});
+        window.__accounts[email] = user;
+        auth.currentUser = user;
+        window.__testUser = user;
+        // Live, the listener's own verify screen lands only after its
+        // account-switch work settles, so the sign-up moment belongs to
+        // the submit handler. __observerDelay holds the listener back so
+        // the test can see which of the two presents the verify screen.
+        const delay = window.__observerDelay || 0;
+        if (delay) setTimeout(() => window.__observer(user), delay); else window.__observer(user);
+        return { user };
+      },
+      async signInWithEmailAndPassword (email, password) {
+        const user = (window.__accounts || {})[email];
+        if (!user) throw Object.assign(new Error('There is no user record corresponding to this identifier.'), { code: 'auth/user-not-found' });
+        auth.currentUser = user;
+        window.__testUser = user;
+        window.__observer(user);
+        return { user };
+      },
     };
     const db = {
       doc: path => ({
@@ -62,15 +98,7 @@ const spot = (id, name) => ({ id, name, status: 'visited', tags: [], dishes: [],
     };
     window.__signIn = (uid, opts = {}) => {
       const created = opts.created || '2026-11-10T22:00:00Z'; // after the verification cutoff
-      const user = {
-        uid, email: `${uid}@example.test`,
-        emailVerified: !!opts.verified,
-        metadata: { creationTime: created, lastSignInTime: created },
-        providerData: [],
-        getIdToken: async () => 'test-token',
-        sendEmailVerification: async () => {},
-        reload: async () => { if (window.__verifyNow) user.emailVerified = true; },
-      };
+      const user = window.__makeUser(uid, `${uid}@example.test`, { ...opts, created });
       auth.currentUser = user;
       window.__testUser = user;
       window.__observer(user);
@@ -137,6 +165,40 @@ const spot = (id, name) => ({ id, name, status: 'visited', tags: [], dishes: [],
   await p.waitForFunction(() => window.__resent === true);
   check(true, 'and the button resends the verification email');
   placeInfoGate = false;
+
+  // ── 2g. Sign-up through the real form: the verify screen is the outcome ──
+  // Regression pin for the silent sign-up: the submit handler showed the
+  // verify screen and its own finally block then reset the sheet to the
+  // sign-up form, so a brand-new member got "Signing you in..." and then
+  // the untouched form back - no screen, no word. The listener is held
+  // back here, so whatever is on the sheet is what the submit itself left.
+  await p.evaluate(async () => { await fbSignOut(); });
+  await p.evaluate(() => { window.__observerDelay = 2500; openAuthModal(); _setAuthMode('signup'); });
+  await p.fill('#auth-email', 'brandnew@example.test');
+  await p.fill('#auth-password', 'password123');
+  await p.click('#auth-submit-btn');
+  await p.waitForFunction(() => document.getElementById('auth-overlay').dataset.mode === 'verify' && !document.getElementById('auth-verify').classList.contains('hidden'), null, { timeout: 1500 });
+  check(true, 'sign-up through the form lands on the verify screen, not back on the form');
+  check(await p.evaluate(() => document.getElementById('auth-verify-email').textContent === 'brandnew@example.test'), 'and the verify screen names the new account');
+  check(await p.evaluate(() => document.getElementById('auth-submit-btn').textContent === 'Create Profile'), 'and the submit button is not left sitting on Signing you in...');
+  await p.waitForTimeout(3200); // the held-back listener lands and settles
+  check(await p.evaluate(() => document.getElementById('auth-overlay').dataset.mode === 'verify' && !document.getElementById('auth-verify').classList.contains('hidden')), 'and the verify screen is still up once the listener settles');
+  await p.evaluate(() => { window.__observerDelay = 0; });
+  await p.evaluate(() => document.getElementById('auth-verify-later').click());
+  await p.waitForFunction(() => document.getElementById('auth-overlay').classList.contains('hidden'));
+  check(true, 'Continue to my diary opens the diary from the sign-up verify screen');
+
+  // ── 2h. The same email again through the form: a plain word, in place ──
+  await p.evaluate(async () => { await fbSignOut(); });
+  await p.evaluate(() => { openAuthModal(); _setAuthMode('signup'); });
+  await p.fill('#auth-email', 'brandnew@example.test');
+  await p.fill('#auth-password', 'password123');
+  await p.click('#auth-submit-btn');
+  await p.waitForFunction(() => document.getElementById('auth-error').textContent.includes('already has an account'), null, { timeout: 5000 });
+  check(true, 'signing up again with the same email says so in place');
+  check(await p.evaluate(() => document.getElementById('auth-overlay').dataset.mode === 'signup'), 'and the sheet stays on Create account (no silent flip)');
+  // Leave the new (still unverified) account signed in for the sync checks.
+  await p.evaluate(async () => { await firebase.auth().signInWithEmailAndPassword('brandnew@example.test', 'password123'); });
 
   // ── 3. Save a spot locally: no cloud sync while unverified ──
   await p.waitForFunction(() => typeof photosReadyForSync === 'function' && photosReadyForSync());

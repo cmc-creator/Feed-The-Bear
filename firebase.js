@@ -1641,13 +1641,28 @@ async function _handleAuthSubmit () {
     // to the verify screen instead of "You are in".
     if (justSignedUp && _needsEmailVerification(_auth.currentUser)) {
       _showVerifyEmail(_auth.currentUser);
+      if (overlay?.dataset.mode !== 'verify') {
+        // The reminder was already dismissed this session, so no screen
+        // came up: land in the diary with the usual word, like a sign-in.
+        closeAuthModal();
+        showToast(
+          'You are in',
+          'Your diary is opening. Backup status will appear if anything needs attention.',
+          'success'
+        );
+      }
     } else {
       closeAuthModal();
-      showToast(
-        'You are in',
-        'Your diary is opening. Backup status will appear if anything needs attention.',
-        'success'
-      );
+      // If the verify screen came up while this submit was in flight, the
+      // close above is a no-op and the diary is not opening yet, so do not
+      // announce that it is. The verify screen is the outcome.
+      if (overlay?.classList.contains('hidden')) {
+        showToast(
+          'You are in',
+          'Your diary is opening. Backup status will appear if anything needs attention.',
+          'success'
+        );
+      }
     }
   } catch (err) {
     const BAD_LOGIN = ['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/user-not-found', 'auth/email-already-in-use'];
@@ -1675,7 +1690,18 @@ async function _handleAuthSubmit () {
     }
   } finally {
     btn.disabled = false;
-    _setAuthMode(nextMode);
+    // When the verify screen is up, it is the outcome of this submit.
+    // Resetting the sheet's mode here used to run after the verify screen
+    // was shown and reversed it: the verify panel hid, "Signing you in..."
+    // turned back into the form's button, and the member was handed the
+    // sign-up form again in silence - no screen, no word about what
+    // happened. Leave the sheet as the verify step left it; every other
+    // outcome keeps the reset.
+    if (overlay?.dataset.mode === 'verify' && window._ftbNeedsVerification) {
+      btn.textContent = nextMode === 'signup' ? 'Create Profile' : 'Sign In';
+    } else {
+      _setAuthMode(nextMode);
+    }
   }
 }
 
