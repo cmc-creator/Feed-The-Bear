@@ -8,8 +8,8 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
   await p.route(/overpass|nominatim|open-meteo|place-info|wikimedia/, r => r.abort());
   let auth = '';
   const posted = [];
-  await p.route('**/api/owner', r => { auth = r.request().headers().authorization || ''; if (r.request().method() === 'POST') { posted.push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true } }); } r.fulfill({ json: { vips: [], codes: [], me: 'cmc@conniemichelleconsulting.com', partners: {}, featured: [], creators: [],
-    signups: { today: 1, week: 3, month: 9, total: 42, recent: [{ email: 'jo@example.com', name: 'Jo', via: 'Google', at: new Date().toISOString(), lastAt: '' }] },
+  await p.route('**/api/owner', r => { auth = r.request().headers().authorization || ''; if (r.request().method() === 'POST') { const b = r.request().postDataJSON(); posted.push(b); return r.fulfill({ json: { ok: true, message: b.action === 'grant' ? `${b.email} has Grizzly now.` : 'Saved.' } }); } r.fulfill({ json: { vips: [{ email: 'vip@example.com', note: '', until: null, at: new Date().toISOString(), live: true, pending: false, endedAt: null }], codes: [], me: 'cmc@conniemichelleconsulting.com', partners: {}, featured: [], creators: [],
+    signups: { today: 1, week: 3, month: 9, total: 42, recent: [{ email: 'jo@example.com', name: 'Jo', via: 'Google', at: new Date().toISOString(), lastAt: '' }, { email: 'vip@example.com', name: 'Vip', via: 'email', at: new Date().toISOString(), lastAt: '' }] },
     alerts: { push: true, email: true, phone: 0, emailReady: false } } }); });
   await p.goto(`${BASE}/app.html`);
   await p.waitForTimeout(1500);
@@ -31,6 +31,15 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
   await p.click('#alert-email');
   await p.waitForTimeout(400);
   check(posted.some(b => b.action === 'alerts' && b.email === false), 'the email switch saves');
+  check(await p.locator('#signup-list [data-upgrade="jo@example.com"]').isVisible(), 'a sign-up row offers Upgrade to Grizzly');
+  check(await p.locator('#signup-list [data-upgrade="vip@example.com"]').count() === 0 && /Grizzly/.test(await p.textContent('#signup-list')), 'a sign-up who already has Grizzly shows the label, no button');
+  await p.click('#signup-list [data-upgrade="jo@example.com"]');
+  await p.waitForTimeout(200);
+  check(!posted.some(b => b.action === 'grant'), 'the first tap only arms the upgrade');
+  check(/Tap again to give Grizzly/.test(await p.textContent('#signup-list [data-upgrade="jo@example.com"]')), 'and asks for one more tap');
+  await p.click('#signup-list [data-upgrade="jo@example.com"]');
+  await p.waitForTimeout(400);
+  check(posted.some(b => b.action === 'grant' && b.email === 'jo@example.com' && b.months === 0), 'the second tap grants Grizzly for good');
   check(!p.errors.length, `no page errors ${p.errors.join(' | ')}`);
 
   // Opened on its own with no sign-in: the Google button, no errors.

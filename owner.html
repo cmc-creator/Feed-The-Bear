@@ -89,6 +89,7 @@
         <label><input type="checkbox" id="alert-email" /> <span>Email me for each new sign-up<small id="alert-email-note"></small></span></label>
       </div>
       <p class="msg" id="alert-msg" role="status"></p>
+      <p class="msg" id="signup-msg" role="status"></p>
       <div class="rows" id="signup-list"><p class="empty">Loading…</p></div>
       <button type="button" class="btn ghost" id="signup-more" hidden>Show more</button>
     </section>
@@ -206,6 +207,9 @@ function showGate (text) { $('gate').hidden = false; $('portal').hidden = true; 
 const SEEN_KEY = 'ftb_owner_signups_seen';
 let signupShown = 15;
 let signupData = null;
+// Live VIPs by email (from the same load as the VIP list below), so a
+// sign-up row can show who already has Grizzly and who can still get it.
+let vipByEmail = new Map();
 function renderSignups (s, alerts) {
   if (s) signupData = s;
   s = signupData;
@@ -219,9 +223,14 @@ function renderSignups (s, alerts) {
   $('signup-new').hidden = !fresh;
   $('signup-new').textContent = `${fresh} new since your last look`;
   const when = iso => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  el.innerHTML = s.recent.length ? s.recent.slice(0, signupShown).map(u => `<div class="row"><div class="who"><b>${esc(u.name || u.email || 'No name')}</b>
+  el.innerHTML = s.recent.length ? s.recent.slice(0, signupShown).map(u => {
+    const vip = u.email ? vipByEmail.get(u.email.toLowerCase()) : null;
+    return `<div class="row"><div class="who"><b>${esc(u.name || u.email || 'No name')}</b>
     <small>${u.name ? `${esc(u.email)} · ` : ''}joined ${esc(when(u.at))} with ${esc(u.via)}${u.lastAt && u.lastAt !== u.at ? ` · last in ${esc(day(u.lastAt))}` : ''}</small></div>
-    ${isNew(u) ? '<span class="pill new">New</span>' : ''}</div>`).join('') : '<p class="empty">No sign-ups yet.</p>';
+    ${isNew(u) ? '<span class="pill new">New</span>' : ''}
+    ${vip ? `<span class="pill">Grizzly${vip.until ? ` until ${day(vip.until)}` : ''}</span><button type="button" class="btn ghost" data-revoke="${esc(u.email)}">End</button>`
+      : u.email ? `<button type="button" class="btn ghost" data-upgrade="${esc(u.email)}">Upgrade to Grizzly</button>` : ''}</div>`;
+  }).join('') : '<p class="empty">No sign-ups yet.</p>';
   $('signup-more').hidden = s.recent.length <= signupShown;
   try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch { /* private mode */ }
   if (alerts) {
@@ -286,6 +295,7 @@ async function load () {
     const data = await api('GET');
     $('gate').hidden = true; $('portal').hidden = false;
     $('who').textContent = `Signed in as ${data.me}`;
+    vipByEmail = new Map((data.vips || []).filter(v => v.live).map(v => [String(v.email).toLowerCase(), v]));
     try { renderSignups(data.signups, data.alerts); } catch (err) { console.warn(err); }
     renderVips(data.vips || []);
     renderFeatured(data.featured || []);
@@ -337,6 +347,17 @@ document.addEventListener('click', async e => {
   const copy = e.target.closest('[data-copy]');
   const feat = e.target.closest('[data-feat]');
   const paidBtn = e.target.closest('[data-paid]');
+  const upgrade = e.target.closest('[data-upgrade]');
+  if (upgrade) {
+    // Two taps, like End and Mark paid: the first arms it, the second grants.
+    if (upgrade.dataset.sure !== '1') { upgrade.dataset.sure = '1'; upgrade.textContent = 'Tap again to give Grizzly'; return; }
+    upgrade.disabled = true;
+    try {
+      const r = await api('POST', { action: 'grant', email: upgrade.dataset.upgrade, months: 0, note: 'From the sign-ups list' });
+      say('signup-msg', r.message); load();
+    } catch (err) { upgrade.disabled = false; upgrade.dataset.sure = ''; upgrade.textContent = 'Upgrade to Grizzly'; say('signup-msg', err.message, false); }
+    return;
+  }
   if (paidBtn) {
     if (paidBtn.dataset.sure !== '1') { paidBtn.dataset.sure = '1'; paidBtn.textContent = 'Tap again once paid'; return; }
     try { say('creator-msg', (await api('POST', { action: 'creatorPaid', uid: paidBtn.dataset.paid })).message); load(); } catch (err) { say('creator-msg', err.message, false); }
@@ -348,7 +369,8 @@ document.addEventListener('click', async e => {
   }
   if (revoke) {
     if (revoke.dataset.sure !== '1') { revoke.dataset.sure = '1'; revoke.textContent = 'Tap again to end'; return; }
-    try { say('vip-msg', (await api('POST', { action: 'revoke', email: revoke.dataset.revoke })).message); load(); } catch (err) { say('vip-msg', err.message, false); }
+    const msgId = revoke.closest('#signup-list') ? 'signup-msg' : 'vip-msg';
+    try { say(msgId, (await api('POST', { action: 'revoke', email: revoke.dataset.revoke })).message); load(); } catch (err) { say(msgId, err.message, false); }
   } else if (off) {
     if (off.dataset.sure !== '1') { off.dataset.sure = '1'; off.textContent = 'Tap again'; return; }
     try { say('code-msg', (await api('POST', { action: 'codeOff', id: off.dataset.off })).message); load(); } catch (err) { say('code-msg', err.message, false); }

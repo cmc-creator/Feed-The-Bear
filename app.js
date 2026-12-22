@@ -1213,7 +1213,17 @@ function queueUsageCount (name) {
 // GET one of our paid lookups (place info, photos), signed in (api/_guard.js).
 async function apiGet (url) {
   const headers = typeof ftbApiHeaders === 'function' ? await ftbApiHeaders() : {};
-  return fetch(url, { headers });
+  const resp = await fetch(url, { headers });
+  // The verification gate (api/_guard.js) answers a place lookup with a
+  // 403 and its own plain error. Surface that as one note with a resend
+  // button (firebase.js) instead of letting the lookup fail silently.
+  if (resp.status === 403 && typeof window.ftbNoteVerifyGate === 'function') {
+    try {
+      const data = await resp.clone().json();
+      if (/^Verify your email/.test(data?.error || '')) window.ftbNoteVerifyGate();
+    } catch { /* not the gate's JSON: nothing to add */ }
+  }
+  return resp;
 }
 
 function flushUsageCounts () {
@@ -3588,7 +3598,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v339';
+const APP_BUILD = 'ftb-v340';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.

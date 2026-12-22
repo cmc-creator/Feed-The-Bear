@@ -44,7 +44,8 @@ async function upgradeTitle (p) {
   await p.locator('.auth-tab[data-auth-mode="signup"]').click();
   check(await p.locator('#auth-forgot-btn').isHidden(), 'creating an account hides Forgot password');
 
-  // Typing an existing account under Create account signs you in instead of an error.
+  // Typing an existing account under Create account says so, right there:
+  // no silent switch to Sign in and no surprise sign-in with that password.
   await p.evaluate(() => {
     window._calls = [];
     window.fbSignUpEmail = async () => { window._calls.push('up'); const e = new Error('in use'); e.code = 'auth/email-already-in-use'; throw e; };
@@ -54,8 +55,11 @@ async function upgradeTitle (p) {
   await p.fill('#auth-password', 'password123');
   await p.locator('#auth-submit-btn').click();
   await p.waitForTimeout(300);
-  check(await p.evaluate(() => window._calls.join(',')) === 'up,in', 'an existing email under Create account signs in with that password');
-  check(await auth.evaluate(el => el.dataset.mode) === 'signin', 'and the sheet is on Sign in after');
+  check(await p.evaluate(() => window._calls.join(',')) === 'up', 'an existing email under Create account is not signed in behind the scenes');
+  check(await auth.evaluate(el => el.dataset.mode) === 'signup', 'and the sheet stays on Create account');
+  check(/already has an account/.test(await p.locator('#auth-error').innerText()), 'with a plain message saying the account exists');
+  await p.locator('.auth-error-btn').click();
+  check(await auth.evaluate(el => el.dataset.mode) === 'signin', 'its Sign in button takes them to Sign in');
 
   // A failed sign-in says exactly why, inside the sheet, with the fix.
   let why = 'none';

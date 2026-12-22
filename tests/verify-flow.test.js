@@ -14,11 +14,15 @@ const spot = (id, name) => ({ id, name, status: 'visited', tags: [], dishes: [],
   const saveSpotsCalls = [];
   const pushCalls = [];
   let saveSpotsReply = { saved: 1, skipped: 0, removed: 0, limit: 25, plan: 'free' };
+  let placeInfoGate = false;
   await p.route('**/api/**', r => {
     const url = r.request().url();
     if (url.includes('/api/save-spots')) {
       saveSpotsCalls.push(1);
       return r.fulfill({ json: saveSpotsReply });
+    }
+    if (url.includes('/api/place-info') && placeInfoGate) {
+      return r.fulfill({ status: 403, json: { error: 'Verify your email to look places up. Check your inbox for the link.' } });
     }
     if (url.includes('/api/push')) {
       try { pushCalls.push(JSON.parse(r.request().postData() || '{}').action); } catch { pushCalls.push('?'); }
@@ -87,6 +91,52 @@ const spot = (id, name) => ({ id, name, status: 'visited', tags: [], dishes: [],
   await p.evaluate(() => document.getElementById('auth-verify-later').click());
   await p.waitForFunction(() => document.getElementById('auth-overlay').classList.contains('hidden'));
   check(true, 'Continue to my diary closes the verify screen');
+
+  // ── 2b. A reload does not bring the reminder back ──
+  await p.reload();
+  await p.waitForFunction(() => typeof window.__observer === 'function' && window._ftbAuthReady === true);
+  await p.evaluate(() => { window._sessionTaskForTest = () => _sessionTask; });
+  await p.evaluate(() => window.__signIn('newbie1'));
+  await p.waitForTimeout(600);
+  check(await p.evaluate(() => document.getElementById('auth-verify').classList.contains('hidden') && document.getElementById('auth-overlay').dataset.mode !== 'verify'), 'verify reminder stays dismissed after a reload');
+  check(await p.evaluate(() => window._ftbVerifyDismissed === true), 'and the dismissal is remembered for the session');
+
+  // ── 2c. The X closes the verify screen too ──
+  await p.evaluate(async () => { await fbSignOut(); });
+  await p.evaluate(() => window.__signIn('newbie1'));
+  await p.waitForFunction(() => !document.getElementById('auth-verify').classList.contains('hidden'));
+  await p.locator('#auth-close-btn').click();
+  await p.waitForFunction(() => document.getElementById('auth-overlay').classList.contains('hidden'));
+  check(true, 'the X closes the verify screen');
+  check(await p.evaluate(() => sessionStorage.getItem('ftb_verify_dismissed_v1') === 'newbie1'), 'and that close counts as dismissing the reminder');
+
+  // ── 2d. Escape closes the verify screen too ──
+  await p.evaluate(async () => { await fbSignOut(); });
+  await p.evaluate(() => window.__signIn('newbie1'));
+  await p.waitForFunction(() => !document.getElementById('auth-verify').classList.contains('hidden'));
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(() => document.getElementById('auth-overlay').classList.contains('hidden'));
+  check(true, 'Escape closes the verify screen');
+
+  // ── 2e. A backdrop tap closes the verify screen too ──
+  await p.evaluate(async () => { await fbSignOut(); });
+  await p.evaluate(() => window.__signIn('newbie1'));
+  await p.waitForFunction(() => !document.getElementById('auth-verify').classList.contains('hidden'));
+  await p.mouse.click(5, 5);
+  await p.waitForFunction(() => document.getElementById('auth-overlay').classList.contains('hidden'));
+  check(true, 'a backdrop tap closes the verify screen');
+
+  // ── 2f. A place lookup that hits the gate explains itself, once ──
+  placeInfoGate = true;
+  await p.evaluate(() => { window.__resent = false; window.__testUser.sendEmailVerification = async () => { window.__resent = true; }; });
+  await p.evaluate(() => apiGet('/api/place-info?mode=search&q=Testaurant'));
+  await p.waitForFunction(() => document.querySelector('#toast-container')?.innerText.includes('Verify your email to unlock place lookups'), null, { timeout: 10000 });
+  check(true, 'a gated lookup shows one plain note about verifying');
+  check(await p.evaluate(() => document.querySelector('.cub-say-act')?.textContent === 'Resend the email'), 'with a Resend the email button');
+  await p.locator('.cub-say-act').click();
+  await p.waitForFunction(() => window.__resent === true);
+  check(true, 'and the button resends the verification email');
+  placeInfoGate = false;
 
   // ── 3. Save a spot locally: no cloud sync while unverified ──
   await p.waitForFunction(() => typeof photosReadyForSync === 'function' && photosReadyForSync());

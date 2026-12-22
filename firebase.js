@@ -139,11 +139,52 @@ function _needsEmailVerification (user) {
   return created >= EMAIL_VERIFY_CUTOFF;
 }
 
+// Dismissing the verify reminder lasts the rest of the browser session, so
+// a reload does not trap the member behind it again. It is keyed to the
+// account, so a different sign-in on the same phone still gets its own
+// reminder, and signing out clears it: the reminder shows once on the next
+// sign-in, like before.
+const VERIFY_DISMISSED_KEY = 'ftb_verify_dismissed_v1';
+function _verifyDismissedThisSession (user) {
+  if (!user?.uid) return !!window._ftbVerifyDismissed;
+  try { return sessionStorage.getItem(VERIFY_DISMISSED_KEY) === user.uid; } catch { return !!window._ftbVerifyDismissed; }
+}
+function _rememberVerifyDismissed (user) {
+  window._ftbVerifyDismissed = true;
+  try { if (user?.uid) sessionStorage.setItem(VERIFY_DISMISSED_KEY, user.uid); } catch { /* storage blocked: this page load only */ }
+}
+function _forgetVerifyDismissed () {
+  window._ftbVerifyDismissed = false;
+  try { sessionStorage.removeItem(VERIFY_DISMISSED_KEY); } catch { /* ignore */ }
+}
+
+// A place lookup that bounces off the verification gate (api/_guard.js)
+// used to fail silently: the member just never got the place details and
+// the app looked broken. Now it gets one plain note with a way to fix it,
+// never a blocking sheet, and only once per session - the sync line keeps
+// the "device only until verified" state visible after that.
+function _noteVerifyGate () {
+  try { if (sessionStorage.getItem('ftb_verify_gate_noted_v1')) return; } catch { /* storage blocked: note anyway */ }
+  const user = _auth?.currentUser;
+  if (!_needsEmailVerification(user)) return;
+  try { sessionStorage.setItem('ftb_verify_gate_noted_v1', '1'); } catch { /* ignore */ }
+  showToast(
+    'Verify your email to unlock place lookups',
+    'Place lookups stay off until you tap the link in the email we sent. It can land in spam.',
+    'info',
+    { label: 'Resend the email', run: () => _resendVerification() }
+  );
+}
+window.ftbNoteVerifyGate = _noteVerifyGate;
+
 // Show the sign-in sheet in "check your email" mode. It's a reminder, not a
 // wall: the diary is open behind it, and the member can continue into it and
 // verify later ("Continue to my diary").
 function _showVerifyEmail (user) {
   window._ftbNeedsVerification = true;
+  // Dismissed earlier in this session (Continue to my diary, the X, Escape
+  // or the backdrop): a reload does not bring the reminder back.
+  if (_verifyDismissedThisSession(user)) { window._ftbVerifyDismissed = true; return; }
   const overlay = document.getElementById('auth-overlay');
   if (!overlay) return;
   const em = document.getElementById('auth-verify-email');
@@ -156,11 +197,21 @@ function _showVerifyEmail (user) {
 
 // The verify screen is a reminder, not a wall: let them into the diary and
 // verify in the background. Paid lookups and cloud sync stay gated until they
-// confirm. The reminder shows again on the next sign-in until then.
+// confirm. The dismissal lasts the rest of the session (reloads included);
+// the reminder shows again on the next sign-in until they verify.
 function _continueToDiaryUnverified () {
-  window._ftbVerifyDismissed = true;
+  _rememberVerifyDismissed(_auth?.currentUser);
   closeAuthModal();
   showToast('Verify your email when you can', 'Confirm your inbox to back up your spots and unlock place lookups.', 'info');
+}
+
+// A person closing the sheet on purpose: the X, Escape or a backdrop tap.
+// On the verify screen that means the same as "Continue to my diary" - the
+// reminder is dismissed for this session and the diary opens. Anywhere else
+// in the flow it is a plain close.
+function dismissAuthModal () {
+  if (window._ftbNeedsVerification && _auth?.currentUser) _continueToDiaryUnverified();
+  else closeAuthModal();
 }
 
 // Tell the owner a real member joined — once per account, and only once the
@@ -184,10 +235,10 @@ async function _checkVerification () {
   try {
     await user.reload();
     if (_needsEmailVerification(user)) {
-      _authError('Not verified yet — tap the link in the email we sent (check spam too), then try again.');
+      _authError('Not verified yet. Tap the link in the email we sent (check spam too), then try again.');
     } else {
       window._ftbNeedsVerification = false;
-      window._ftbVerifyDismissed = false;
+      _forgetVerifyDismissed();
       // They confirmed after signing up: tell the owner they joined.
       _sendJoinedEmail(user);
       closeAuthModal();
@@ -247,7 +298,7 @@ async function fbSignUpEmail (email, password) {
 
 async function fbSignOut () {
   _signingOut = true;
-  window._ftbVerifyDismissed = false;
+  _forgetVerifyDismissed();
   window._ftbNeedsVerification = false;
   try { localStorage.removeItem(LAST_ACCOUNT_KEY); } catch { /* private mode */ }
   const em = document.getElementById('auth-email'); if (em) em.value = '';
@@ -1113,11 +1164,13 @@ async function handleFirebaseUser (user) {
       if (_needsEmailVerification(user)) {
         window._ftbNeedsVerification = true;
         // The reminder shows once per sign-in; dismissing it ("Continue to
-        // my diary") keeps it away until the next sign-in.
+        // my diary", the X, Escape or the backdrop) keeps it away for the
+        // rest of the session, reloads included, until the next sign-in.
+        if (_verifyDismissedThisSession(user)) window._ftbVerifyDismissed = true;
         if (!window._ftbVerifyDismissed) _showVerifyEmail(user);
       } else {
         window._ftbNeedsVerification = false;
-        window._ftbVerifyDismissed = false;
+        _forgetVerifyDismissed();
       }
       // A brand-new account (signed in for the first time just now), counted once for the funnel.
       try {
@@ -1505,9 +1558,10 @@ async function _handleForgotPassword () {
 function closeAuthModal () {
   _clearAfterSaveAuthTimer();
   const overlay = document.getElementById('auth-overlay');
-  // An unverified account stays on the verify screen unless they chose
-  // "Continue to my diary" — then the reminder is dismissed for this
-  // sign-in (it shows again next time until they verify).
+  // Programmatic closes respect the verify screen: code paths that finish
+  // a sign-in do not wave it away. A person closing the sheet themselves
+  // goes through dismissAuthModal, which treats the close as "Continue to
+  // my diary" and dismisses the reminder for the session.
   if (window._ftbNeedsVerification && !window._ftbVerifyDismissed) return;
   // Required mode keeps its full-screen look and its copy, but the
   // sheet is dismissible like any other (Connie, 2026-11-25): the
@@ -1571,10 +1625,14 @@ async function _handleAuthSubmit () {
         await fbSignUpEmail(email, password);
         justSignedUp = true;
       } catch (err) {
-        // Already has an account: sign them in with what they typed instead of an error.
         if (err.code !== 'auth/email-already-in-use') throw err;
-        nextMode = 'signin';
-        await fbSignInEmail(email, password);
+        // That email already has an account. Say so right here, on this
+        // tab: no silent flip to Sign in, no surprise sign-in. The button
+        // in the message takes them to Sign in if they want it, and the
+        // note covers the common case - they signed up a moment ago and
+        // the verification email is already on its way.
+        _authError('That email already has an account. Sign in with it, or check your email for the verification link if you just signed up.', { label: 'Sign in', run: () => { _setAuthMode('signin'); _authError(''); } });
+        return;
       }
     } else {
       await fbSignInEmail(email, password);
@@ -2157,16 +2215,19 @@ function updateAuthUI (user) {
 // ─── WIRE UP LISTENERS ────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   // Auth modal (only close on backdrop click if press also started on backdrop, not drag-select from inputs)
+  // A person's own close (X, Escape, backdrop tap) goes through
+  // dismissAuthModal, so on the verify screen it counts as "Continue to
+  // my diary" instead of doing nothing.
   let _authDownOnBackdrop = false;
   document.getElementById('auth-overlay')?.addEventListener('pointerdown', e => { _authDownOnBackdrop = e.target.id === 'auth-overlay'; });
-  document.getElementById('auth-overlay')?.addEventListener('click', e => { if (_authDownOnBackdrop && e.target.id === 'auth-overlay') closeAuthModal(); _authDownOnBackdrop = false; });
+  document.getElementById('auth-overlay')?.addEventListener('click', e => { if (_authDownOnBackdrop && e.target.id === 'auth-overlay') dismissAuthModal(); _authDownOnBackdrop = false; });
   // Escape dismisses the sign-in sheet too, through the same
-  // closeAuthModal path as its close button and the tap outside (it was
+  // dismissAuthModal path as its close button and the tap outside (it was
   // the one sheet that ignored the key).
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !document.getElementById('auth-overlay')?.classList.contains('hidden')) closeAuthModal();
+    if (e.key === 'Escape' && !document.getElementById('auth-overlay')?.classList.contains('hidden')) dismissAuthModal();
   });
-  document.getElementById('auth-close-btn')?.addEventListener('click', closeAuthModal);
+  document.getElementById('auth-close-btn')?.addEventListener('click', dismissAuthModal);
   // New visitors: close the sheet and look around (the 3rd saved spot asks again).
   document.getElementById('auth-try-first')?.addEventListener('click', () => {
     try { sessionStorage.setItem('ftb_try_seen', '1'); } catch { /* private mode */ }
