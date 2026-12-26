@@ -1854,6 +1854,8 @@ function openAccountModal () {
   if (btn('account-export-link-btn'))   btn('account-export-link-btn').onclick   = () => gotoAndClose(openExport2);
   if (btn('account-nearalerts-row'))    btn('account-nearalerts-row').onclick    = openNearAlerts;
   renderNearAlertsRow();
+  if (btn('account-hereprompt-row'))    btn('account-hereprompt-row').onclick    = () => window.HerePrompt?.openSettings();
+  window.HerePrompt?.renderRow();
 
   // Hide lock icons on premium features if user is Grizzly
   const prem = typeof isPremium === 'function' && isPremium();
@@ -2140,6 +2142,8 @@ function enableLocation () {
       startWatching();
       // Load home discovery strip + AI rec
       loadHomeDiscovery();
+      // Log where I am (ftb-v342): location just turned on, so guess.
+      window.HerePrompt?.check('location-on');
     },
     err => {
       if (err?.code === 1) setLocationBannerCooldown();
@@ -3598,7 +3602,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v341';
+const APP_BUILD = 'ftb-v342';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -4112,6 +4116,9 @@ function openDetailModal (id) {
       openDetailModal(id);
       showToast('✅ Checked In!', `Visit logged for ${state.restaurants[idx].name}`, 'success');
       celebrateMilestones();
+      // A finished log earns the share offer here too (ftb-v342):
+      // check-ins used to end with no offer at all.
+      if (typeof offerShareMeal === 'function') offerShareMeal({ r: state.restaurants[idx], afterSave: true });
     }
   };
 
@@ -4696,6 +4703,9 @@ function markVisited (id) {
   saveData();
   renderAll();
   celebrateVisit(state.restaurants[idx].name);
+  // Marking a place Been There is a finished log: offer the share
+  // card for it (ftb-v342). This path used to end with no offer.
+  if (typeof offerShareMeal === 'function') offerShareMeal({ r: state.restaurants[idx], afterSave: true, rememberedVisit: true });
 }
 
 // The mirror of markVisited, for a spot that goes back to Want to
@@ -4853,7 +4863,9 @@ function handleFormSubmit (e) {
   saveData();
   renderAll();
   closeModal();
-  if (isNew && typeof offerShareMeal === 'function') offerShareMeal({ r: state.restaurants.find(r => r.id === entry.id), photo: entry.photo, video: entry.video || '', media: mediaOf(entry), note: entry.notes });
+  // Every finished save earns the share offer, new spots and edits
+  // alike (ftb-v342): the card used to ride along only for new spots.
+  if (typeof offerShareMeal === 'function') offerShareMeal({ r: state.restaurants.find(r => r.id === entry.id), photo: entry.photo, video: entry.video || '', media: mediaOf(entry), note: entry.notes, afterSave: true });
   _pendingAddPrefill = null;
   _formPlace = null;
 }
@@ -7888,6 +7900,8 @@ document.addEventListener('DOMContentLoaded', () => {
       startWatching();
       renderCards();
       loadHomeDiscovery();
+      // Log where I am (ftb-v342): location restored, so guess.
+      window.HerePrompt?.check('open');
       // After sign-in has settled: the daily nudges' area sync (silent).
       // The food-event heads-up toast that used to ride along here is
       // gone - an unbidden toast on open, for an event days away, was
@@ -11422,6 +11436,9 @@ function rateHowWasIt (stars) {
   saveData();
   renderAll();
   showToast('Rated', `${t.r.name} got ${'★'.repeat(stars)}.`, 'success');
+  // Rating the visit is finishing that log: offer the share card
+  // for the place (ftb-v342). This path used to end with no offer.
+  if (typeof offerShareMeal === 'function') offerShareMeal({ r: t.r, afterSave: true, rememberedVisit: true });
 }
 window.rateHowWasIt = rateHowWasIt;
 

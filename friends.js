@@ -1924,22 +1924,40 @@ function openFoodiePlan (restaurantId = '', friendKey = '') {
 
 /* ── Share moments: right after you log a meal ── */
 function offerShareMeal (opts) {
-  let { r, dish = '', verdict = '', photo = '', video = '', note = '', media, rememberedVisit = false } = opts || {};
+  let { r, dish = '', verdict = '', photo = '', video = '', note = '', media, rememberedVisit = false, afterSave = false } = opts || {};
   if (!r || !window.StoryCard) return;
-  // Not after every meal: at most once a day, and only when nothing else
-  // unbidden has used this session's slot (Connie, 2026-12-07: the card
-  // after every single log was part of the popup pile-up).
-  try { if (localStorage.getItem('ftb_share_offer_day_v1') === new Date().toDateString()) return; } catch { /* private mode */ }
-  if (typeof window !== 'undefined' && window.claimCalmSlot && !window.claimCalmSlot()) {
-    // The calm slot also refuses while the open is still settling, and
-    // that refusal stamps nothing - so a meal logged in the first
-    // seconds asks again once the open has settled instead of the
-    // offer being dropped for the day.
+  if (afterSave) {
+    // A save or log she just finished ALWAYS earns this offer (Connie,
+    // 2026-12-12: "I logged a place but it didn't offer for me to
+    // share!!!", and again 2026-12-26 after logging Wildflower). The
+    // once-a-day and calm-slot gates below kept swallowing it: any
+    // earlier log that day, or any other surface that had claimed the
+    // calm slot in the last 4 hours, and the offer silently never
+    // appeared. A save-triggered offer skips both gates. It is still
+    // one tap to dismiss (Done) and never blocks the save flow. The
+    // one wait it keeps is the open-settle window, retried like
+    // before, so it does not land in the first seconds of an open.
     if (typeof window.ftbSettled === 'function' && !window.ftbSettled()) {
       const wait = Math.max(150, 4150 - (Date.now() - (window._ftbOpenAt || Date.now())));
       setTimeout(() => offerShareMeal(opts), wait);
+      return;
     }
-    return;
+  } else {
+    // Not after every meal: at most once a day, and only when nothing else
+    // unbidden has used this session's slot (Connie, 2026-12-07: the card
+    // after every single log was part of the popup pile-up).
+    try { if (localStorage.getItem('ftb_share_offer_day_v1') === new Date().toDateString()) return; } catch { /* private mode */ }
+    if (typeof window !== 'undefined' && window.claimCalmSlot && !window.claimCalmSlot()) {
+      // The calm slot also refuses while the open is still settling, and
+      // that refusal stamps nothing - so a meal logged in the first
+      // seconds asks again once the open has settled instead of the
+      // offer being dropped for the day.
+      if (typeof window.ftbSettled === 'function' && !window.ftbSettled()) {
+        const wait = Math.max(150, 4150 - (Date.now() - (window._ftbOpenAt || Date.now())));
+        setTimeout(() => offerShareMeal(opts), wait);
+      }
+      return;
+    }
   }
   try { localStorage.setItem('ftb_share_offer_day_v1', new Date().toDateString()); } catch { /* storage full */ }
   const momentMedia = media ?? mediaOf(r.visits?.at(-1) || r);

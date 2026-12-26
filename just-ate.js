@@ -170,7 +170,7 @@ function suggestJustAteHere () {
   syncJustAteSave();
 }
 
-function openJustAte (restaurantId = null) {
+function openJustAte (restaurantId = null, foundPlace = null) {
   invalidateFoodMedia();
   const overlay = document.getElementById('just-ate-overlay');
   if (!overlay) return;
@@ -190,10 +190,36 @@ function openJustAte (restaurantId = null) {
   b.classList.remove('active'); b.setAttribute('aria-checked', 'false');
   });
   renderJustAtePlaces();
-  if (!preset) suggestJustAteHere();
+  if (!preset && !foundPlace) suggestJustAteHere();
+  // A place handed in by the "you are here" prompt (ftb-v342): picked and
+  // confirmed the same way suggestJustAteHere picks one, so Log it is one
+  // tap and the standing-here strip names it.
+  if (foundPlace && !preset) {
+    _justAte.found = {
+      name: foundPlace.name, kind: foundPlace.kind || '',
+      address: foundPlace.address || '',
+      lat: Number.isFinite(foundPlace.lat) ? foundPlace.lat : null,
+      lng: Number.isFinite(foundPlace.lng) ? foundPlace.lng : null,
+      rating: foundPlace.rating || 0, reviews: foundPlace.reviews || 0,
+      priceLevel: foundPlace.priceLevel || 0, placeId: foundPlace.placeId || '',
+    };
+    _justAte.confirmed = true;
+    const input = document.getElementById('just-ate-place');
+    renderJustAtePlaces();
+    if (input) input.value = foundPlace.name;
+    const strip = document.getElementById('just-ate-here');
+    const hereName = document.getElementById('just-ate-here-name');
+    if (strip && hereName) {
+      hereName.textContent = Number.isFinite(foundPlace.distM)
+        ? `${foundPlace.name} · ${fmtDist(foundPlace.distM)} away`
+        : foundPlace.name;
+      strip.classList.remove('hidden');
+    }
+    syncJustAteSave();
+  }
   overlay.classList.remove('hidden');
   document.body.classList.add('overlay-open');
-  trackProductEvent('just_ate_opened', { hasPreset: !!preset });
+  trackProductEvent('just_ate_opened', { hasPreset: !!preset, fromHerePrompt: !!foundPlace });
   setTimeout(() => document.getElementById(preset || _justAte.confirmed ? 'just-ate-dish' : 'just-ate-place')?.focus(), 60);
 }
 
@@ -333,7 +359,7 @@ function saveJustAte () {
   [stars ? '★'.repeat(stars) : '', dishName ? `${DISH_VERDICT_LABEL[verdict]}: ${dishName}` : ''].filter(Boolean).join(' · ') || 'Find it any time under Lists.',
   'success', { label: 'Share', run: () => sharePlace(r) });
   if (typeof celebrateMilestones === 'function') celebrateMilestones();
-  offerShareMeal({ r, dish: dishName, verdict: dishName ? verdict : '', photo, video: media[0]?.video || '', media, note });
+  offerShareMeal({ r, dish: dishName, verdict: dishName ? verdict : '', photo, video: media[0]?.video || '', media, note, afterSave: true });
 }
 
 // "At The Mission get the guacamole, skip the churros" — the text a friend

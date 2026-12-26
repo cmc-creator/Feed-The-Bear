@@ -1863,6 +1863,31 @@ body.light-mode .proximity-alert.craving {
 #proximity-content { flex: 1; }
 #proximity-content strong { display: block; font-size: .9rem; color: var(--text); }
 #proximity-content span { font-size: .78rem; color: var(--text-muted); }
+/* Log where I am prompt (ftb-v342): same card family as the proximity
+   alert, with room for the plaza picks and a two-button action row. */
+.here-prompt { flex-wrap: wrap; top: 150px; }
+.here-prompt-icon { font-size: 1.6rem; flex-shrink: 0; }
+.here-prompt-content { flex: 1 1 180px; min-width: 0; }
+.here-prompt-content strong { display: block; font-size: .92rem; color: var(--text); }
+.here-prompt-content span { font-size: .78rem; color: var(--text-muted); }
+.here-prompt-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.here-prompt-picks { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; flex-basis: 100%; }
+.here-prompt-picks .here-pick {
+  text-align: left; padding: 9px 12px; border-radius: 10px; cursor: pointer;
+  background: rgba(255,255,255,.08); color: var(--text);
+  border: 1px solid rgba(var(--primary-rgb),.35); font-size: .85rem; font-weight: 600;
+}
+body.light-mode .here-prompt-picks .here-pick { background: rgba(0,0,0,.05); }
+#here-prompt-close {
+  color: var(--text-dim); background: none; border: none; cursor: pointer;
+  font-size: 1rem; padding: 4px; flex-shrink: 0; align-self: flex-start;
+  position: absolute; top: 6px; right: 8px;
+}
+@media (max-width: 480px) {
+  .here-prompt { top: 132px; padding: 12px 14px; gap: 10px; }
+  .here-prompt-actions { flex-basis: 100%; }
+  .here-prompt-actions button { flex: 1; }
+}
 #proximity-close {
   color: var(--text-dim);
   font-size: .9rem;

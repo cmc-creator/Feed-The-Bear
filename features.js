@@ -106,6 +106,9 @@ function _saveVisitLogEntry () {
   document.getElementById('vl-spend').value = '';
   _setVlStars(0);
   showToast('Visit logged', `Logged your trip to ${escHtml(r.name)}.`, 'success');
+  // A finished visit log earns the share offer here too (ftb-v342):
+  // the Visit Log used to end with no offer at all.
+  if (typeof offerShareMeal === 'function') offerShareMeal({ r, dish, afterSave: true, rememberedVisit: true });
 }
 function _invalidateSpendCache () { _spendCacheValid = false; }
 

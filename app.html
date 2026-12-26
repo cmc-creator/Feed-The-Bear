@@ -273,6 +273,9 @@
         <button class="account-action-row" id="account-nearalerts-row">
           <span class="aar-icon" aria-hidden="true">📍</span><span class="aar-label">Nearby Want to Try alerts<small id="account-nearalerts-state" class="aar-sub">Off</small></span><span class="aar-chevron">›</span>
         </button>
+        <button class="account-action-row" id="account-hereprompt-row">
+          <span class="aar-icon" aria-hidden="true">🧭</span><span class="aar-label">Log where I am<small id="account-hereprompt-state" class="aar-sub">Off. Tap to be asked about logging where you are.</small></span><span class="aar-chevron">›</span>
+        </button>
         <button class="account-action-row" id="account-personalize-btn">
           <span class="aar-icon" aria-hidden="true">🎨</span><span class="aar-label">Themes &amp; Personalize</span><span class="aar-chevron">›</span>
         </button>
@@ -452,6 +455,22 @@
           <button type="button" data-when="closed">Even when the app is closed<small>Needs location "Allow all the time".</small></button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ── Log where I am (ftb-v342) ─────────────────────────── -->
+  <div id="hereprompt-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="hereprompt-title">
+    <div class="modal-card nearalerts-card">
+      <div class="modal-header">
+        <h2 id="hereprompt-title">Log where I am</h2>
+        <button id="hereprompt-close" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <p class="security-note">When you open Feed The Bear at a restaurant, cafe or bakery, it can guess the place and ask if you want to log it. One tap on Log it and the place is picked for you.</p>
+      <div id="hereprompt-choices" class="nearalerts-choices">
+        <button type="button" data-here="on">On</button>
+        <button type="button" data-here="off">Off</button>
+      </div>
+      <p class="security-note">Your location stays on your phone. The only thing sent is a nearby places lookup, the same kind Log it search already uses, so the closest places can be found. It only runs while the app is open, and it never asks about a place you already logged today.</p>
     </div>
   </div>
 
@@ -712,6 +731,23 @@
     </div>
     <button id="proximity-directions" class="btn-sm btn-orange">Directions</button>
     <button id="proximity-close" aria-label="Dismiss">✕</button>
+  </div>
+
+  <!-- You are here log prompt (ftb-v342): a guess at the place you are
+       standing in, with a one-tap Log it. Separate from the Want to
+       Try proximity alert above. -->
+  <div id="here-prompt" class="proximity-alert here-prompt hidden" role="alert">
+    <span class="here-prompt-icon" aria-hidden="true">📍</span>
+    <div class="here-prompt-content">
+      <strong id="here-prompt-title"></strong>
+      <span id="here-prompt-msg"></span>
+      <div id="here-prompt-picks" class="here-prompt-picks hidden"></div>
+    </div>
+    <div class="here-prompt-actions">
+      <button type="button" id="here-prompt-log" class="btn-sm btn-orange">Log it</button>
+      <button type="button" id="here-prompt-not" class="btn-ghost btn-sm">Not here</button>
+    </div>
+    <button type="button" id="here-prompt-close" aria-label="Dismiss">✕</button>
   </div>
 
   <!-- ── Header ────────────────────────────────────────────── -->
@@ -3403,6 +3439,7 @@
   <script defer src="media-drop.js"></script>
   <script defer src="tonight.js"></script>
   <script defer src="just-ate.js"></script>
+  <script defer src="here-prompt.js"></script>
   <script defer src="decision.js"></script>
   <script defer src="discovery.js"></script>
   <script defer src="map.js"></script>
