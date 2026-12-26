@@ -3602,7 +3602,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v342';
+const APP_BUILD = 'ftb-v343';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -7148,9 +7148,6 @@ function setupEvents () {
   toggleRegular(state.detailId);
   openDetailModal(state.detailId);
   });
-  // ftb-v250 - City Caves overlay close.
-  document.getElementById('city-caves-close-btn')?.addEventListener('click', closeCityCaves);
-  document.getElementById('city-caves-overlay')?.addEventListener('click', e => { if (e.target === document.getElementById('city-caves-overlay')) closeCityCaves(); });
   // Your Order: log a dish with one tap, or press Enter for the default
   // (want to try for a place you haven't been, fine otherwise).
   document.querySelector('#your-order .your-order-verdicts')?.addEventListener('click', e => {
@@ -7754,82 +7751,6 @@ function clearFilters () {
   if (_homeDiscCache) renderHomeDiscovery(_homeDiscCache);
 }
 
-let _bearRoarAudioCtx = null;
-
-function playBearRoarSfx () {
-  const ACtx = window.AudioContext || window.webkitAudioContext;
-  if (!ACtx) return;
-
-  if (!_bearRoarAudioCtx) {
-  _bearRoarAudioCtx = new ACtx();
-  }
-
-  const ctx = _bearRoarAudioCtx;
-  if (ctx.state === 'suspended') {
-  ctx.resume().catch(() => {});
-  }
-
-  const now = ctx.currentTime;
-  const duration = 0.34;
-  const noiseBuffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
-  const data = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) {
-  data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-  }
-
-  const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
-  const noiseFilter = ctx.createBiquadFilter();
-  noiseFilter.type = 'lowpass';
-  noiseFilter.frequency.setValueAtTime(520, now);
-  noiseFilter.Q.setValueAtTime(0.9, now);
-
-  const bodyOsc = ctx.createOscillator();
-  bodyOsc.type = 'sawtooth';
-  bodyOsc.frequency.setValueAtTime(95, now);
-  bodyOsc.frequency.exponentialRampToValueAtTime(62, now + duration);
-
-  const growlOsc = ctx.createOscillator();
-  growlOsc.type = 'triangle';
-  growlOsc.frequency.setValueAtTime(160, now);
-  growlOsc.frequency.exponentialRampToValueAtTime(75, now + duration * 0.9);
-
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.14, now + 0.04);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-  const limiter = ctx.createDynamicsCompressor();
-  limiter.threshold.setValueAtTime(-20, now);
-  limiter.knee.setValueAtTime(14, now);
-  limiter.ratio.setValueAtTime(8, now);
-
-  noise.connect(noiseFilter);
-  noiseFilter.connect(gain);
-  bodyOsc.connect(gain);
-  growlOsc.connect(gain);
-  gain.connect(limiter);
-  limiter.connect(ctx.destination);
-
-  noise.start(now);
-  noise.stop(now + duration);
-  bodyOsc.start(now);
-  bodyOsc.stop(now + duration);
-  growlOsc.start(now);
-  growlOsc.stop(now + duration);
-}
-
-function initBearRoarInteractions () {
-  document.querySelectorAll('img.bear-mark').forEach(el => {
-  if (el.dataset.roarBound === '1') return;
-  el.dataset.roarBound = '1';
-  el.title = el.title || 'Tap for a bear roar';
-  el.addEventListener('click', () => {
-    playBearRoarSfx();
-    hapticTap('light');
-  });
-  });
-}
 
 /* ════════════════════════════════════════════════════════════
    INIT
@@ -7883,7 +7804,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('partner-close')?.addEventListener('click', closePartnerSheet);
   document.getElementById('partner-overlay')?.addEventListener('click', e => { if (e.target.id === 'partner-overlay') closePartnerSheet(); });
   document.getElementById('nearalerts-overlay')?.addEventListener('click', e => { if (e.target.id === 'nearalerts-overlay') closeNearAlerts(); });
-  initBearRoarInteractions();
   checkAndNudge();
   checkAchievements();
   // Restore travel mode state on load
@@ -11277,11 +11197,11 @@ function renderBearPickTonight () {
 }
 
 /* ── ftb-v250: Trip Plan, Open in Maps, How Was It, Order Again,
-   Regulars rotation, City Caves ─────────────────────────────── */
+   Regulars rotation ─────────────────────────────────────────── */
 
 /* City of a place: places carry their city inside the address
    string (a few carry a city field from discovery). Pull it out
-   the same way everywhere, so Trip Plan, City Caves and friends
+   the same way everywhere, so Trip Plan and friends
    agree on what city a place belongs to. No city on the place
    means no city claimed - never invent one. */
 function cityOfPlace (r) {
@@ -11667,66 +11587,6 @@ function renderRoadTrip (t) {
 }
 window.renderRoadTrip = renderRoadTrip;
 
-/* ── City Caves ─────────────────────────────────────────────────
-   Your cave, split by city: every city your places live in gets
-   its own shelf and its own cave score, counted with the same
-   points the cave itself uses (10 a spot, 5 a dish, 5 a visit).
-   Shelves lead with the places you have been to and loved - the
-   only ones the bear calls recommendations - then your other
-   visits, then your wants, labeled as wants. A place with no
-   city in its address stays out rather than being guessed in. */
-function cityCavesData () {
-  const pts = (typeof CAVE_POINTS !== 'undefined' && CAVE_POINTS) || { spot: 10, dish: 5, visit: 5 };
-  const byCity = new Map();
-  (state.restaurants || []).filter(isAvailableSpot).forEach(r => {
-  const city = cityOfPlace(r);
-  if (!city) return;
-  if (!byCity.has(city)) byCity.set(city, []);
-  byCity.get(city).push(r);
-  });
-  const groups = [...byCity.entries()].map(([city, places]) => {
-  let dishCount = 0, visitCount = 0;
-  places.forEach(r => {
-    dishCount += dishesOf(r).filter(d => (Number(d.rating) || 0) > 0 || d.verdict === 'again' || d.verdict === 'skip').length;
-    visitCount += (r.visits || []).length;
-  });
-  const loved = places.filter(r => r.status === 'visited' && (r.myRating || 0) >= 4).sort((a, b) => (b.myRating || 0) - (a.myRating || 0));
-  const been = places.filter(r => r.status === 'visited' && (r.myRating || 0) < 4);
-  const wants = places.filter(r => r.status === 'want-to-try');
-  return { city, places, loved, been, wants, score: places.length * pts.spot + dishCount * pts.dish + visitCount * pts.visit };
-  });
-  return groups.sort((a, b) => b.score - a.score || a.city.localeCompare(b.city));
-}
-window.cityCavesData = cityCavesData;
-
-function renderCityCaves () {
-  const body = document.getElementById('city-caves-body');
-  if (!body) return;
-  const groups = cityCavesData();
-  if (!groups.length) {
-  body.innerHTML = '<p class="cc-empty">No city shelves yet. Save places with a city in their address and each city gets its own cave shelf here.</p>';
-  return;
-  }
-  const placeRow = (r, tag) => `<li class="cc-place"><button type="button" class="cc-place-btn" data-cc-open="${escHtml(r.id)}"><strong>${escHtml(r.name)}</strong><span>${escHtml([r.cuisine || '', tag].filter(Boolean).join(' · '))}</span></button></li>`;
-  body.innerHTML = groups.map(g => `<section class="cc-city">
-      <div class="cc-city-head"><h3>${escHtml(g.city)}</h3><span class="cc-score">${g.score} cave pts</span></div>
-      ${g.loved.length ? `<div class="tg-sec">Been there, loved it</div><ul class="cc-shelf">${g.loved.map(r => placeRow(r, r.myRating ? '★'.repeat(r.myRating) : '')).join('')}</ul>` : ''}
-      ${g.been.length ? `<div class="tg-sec">Been there</div><ul class="cc-shelf">${g.been.map(r => placeRow(r, r.myRating ? '★'.repeat(r.myRating) : '')).join('')}</ul>` : ''}
-      ${g.wants.length ? `<div class="tg-sec">Want to Try - wants, not recommendations</div><ul class="cc-shelf">${g.wants.map(r => placeRow(r, 'Want to Try')).join('')}</ul>` : ''}
-    </section>`).join('');
-  body.querySelectorAll('[data-cc-open]').forEach(b => b.addEventListener('click', () => { closeCityCaves(); openDetailModal(b.dataset.ccOpen); }));
-}
-function openCityCaves () {
-  renderCityCaves();
-  document.getElementById('city-caves-overlay')?.classList.remove('hidden');
-  document.body.classList.add('overlay-open');
-}
-function closeCityCaves () {
-  document.getElementById('city-caves-overlay')?.classList.add('hidden');
-  maybeHideOverlay();
-}
-window.openCityCaves = openCityCaves;
-window.closeCityCaves = closeCityCaves;
 
 function usesAiDailyPick () {
   return !!window.AI && typeof isPremium === 'function' && isPremium();

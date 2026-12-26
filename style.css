@@ -2891,9 +2891,6 @@ body.celebrate-glow::before {
 .my-cave-home-body span { font-size: .82rem; color: var(--text-dim); }
 .my-cave-shop-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .my-cave-3d-row { grid-template-columns: 1fr auto 1.25fr; }
-.my-cave-mood-row { display: none; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
-#my-cave-home.cave-3d-open .my-cave-mood-row { display: grid; }
-.cave-mood-btn { min-height: 32px; padding: 4px 6px; font-size: .78rem; font-weight: 700; border-radius: 10px; box-shadow: 0 2px 0 rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.2); }
 .my-cave-shop-row .btn-primary,
 .my-cave-shop-row .btn-secondary { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; min-height: 44px; text-align: center; box-shadow: 0 3px 0 rgba(0,0,0,0.45), 0 6px 14px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.28); transition: transform .12s ease, box-shadow .12s ease, filter .12s ease; }
 .my-cave-shop-row .btn-primary:hover,
@@ -12714,7 +12711,7 @@ body:not(.light-mode) .modal-card .form-group textarea::placeholder { color: rgb
 .year-actions { display: flex; gap: 8px; margin-top: 12px; }
 .year-actions .year-share { flex: 1; }
 
-/* ftb-v250: How Was It, Regulars, Trip Plan, City Caves, Order Again, list Maps */
+/* ftb-v250: How Was It, Regulars, Trip Plan, Order Again, list Maps */
 .hwi-name { font-size: 1.25rem; font-weight: 800; }
 .hwi-sub { font-size: .85rem; color: var(--text-dim); margin: 2px 0 8px; }
 .hwi-stars { display: flex; gap: 6px; }
@@ -12731,15 +12728,6 @@ body:not(.light-mode) .modal-card .form-group textarea::placeholder { color: rgb
 .collection-item-maps { opacity: .85; color: var(--primary); font-size: .78rem; font-weight: 700; background: none; border: 1px solid rgba(var(--primary-rgb), .4); border-radius: 999px; cursor: pointer; padding: 3px 10px; flex-shrink: 0; }
 .dish-item-again { border: 1px solid var(--border); background: none; border-radius: 999px; color: var(--text-dim); cursor: pointer; font-size: .72rem; font-weight: 700; padding: 4px 10px; flex-shrink: 0; }
 .dish-item-again.active { color: var(--primary); border-color: rgba(var(--primary-rgb), .5); background: rgba(var(--primary-rgb), .12); }
-.city-caves-body { display: flex; flex-direction: column; gap: 18px; max-height: 70vh; overflow-y: auto; padding: 4px 16px 12px; }
-.cc-city-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.cc-city-head h3 { margin: 0; font-size: 1.05rem; }
-.cc-score { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--primary); white-space: nowrap; }
-.cc-shelf { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.cc-place { margin: 0; }
-.cc-place-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; text-align: left; background: var(--surface2, var(--surface)); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; cursor: pointer; color: var(--text); font: inherit; }
-.cc-place-btn span { font-size: .75rem; color: var(--text-dim); }
-.cc-empty { font-size: .88rem; color: var(--text-dim); line-height: 1.5; }
 
 /* ftb-v251: Tonight Vote, Worth the Drive, usual spend, Loved Near You */
 .tv-note { font-size: .82rem; color: var(--text-dim); margin: 0 0 8px; line-height: 1.45; }
