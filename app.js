@@ -1803,6 +1803,8 @@ function openAccountModal () {
   document.getElementById('account-owner-row')?.classList.toggle('hidden', !OWNER_EMAILS.has(String(window._ftbUserEmail || '').toLowerCase()));
   // Gifts are sold on the website only (the Android app follows Google Play's billing rules).
   document.getElementById('account-gift-row')?.classList.toggle('hidden', !!window.Capacitor?.isNativePlatform?.());
+  // Cross-promo links lead to the sister apps' websites, so they stay on the website only too.
+  document.getElementById('account-crosspromo')?.classList.toggle('hidden', !!window.Capacitor?.isNativePlatform?.());
   const profile = loadUserProfile() || { name: 'Foodie', avatar: DEFAULT_AVATAR, joinDate: new Date().toISOString() };
   const normalizedAvatar = profile.avatar === '' ? DEFAULT_AVATAR : (profile.avatar || DEFAULT_AVATAR);
 
@@ -3602,7 +3604,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v343';
+const APP_BUILD = 'ftb-v344';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.

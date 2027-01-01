@@ -9332,6 +9332,15 @@ body[data-theme-accent='neon'] {
   flex: 1 1 auto;
   min-height: 0;
 }
+.account-crosspromo-title {
+  margin: 18px 16px 2px;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+a.account-action-row { text-decoration: none; }
 .account-action-row {
   display: flex;
   align-items: flex-start;
