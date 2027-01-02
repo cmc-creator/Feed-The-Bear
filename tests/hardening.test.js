@@ -165,6 +165,11 @@ const { ROOT, check, finish } = require('./lib');
   const direct = fs.readdirSync(path.join(ROOT, 'api')).filter(f => f !== '_admin.js' && /require\('firebase-admin/.test(fs.readFileSync(path.join(ROOT, 'api', f), 'utf8')));
   check(direct.length === 0, `API files load Firebase through api/_admin.js (direct: ${direct.join(', ') || 'none'})`);
 
+  // jose 6 is ES-module only, and Vercel's function loader can't require() that:
+  // every API route crashed on the preview until it was held at 5.
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  check(/^\^5\./.test(pkg.overrides?.['jwks-rsa']?.jose || ''), 'jose stays on version 5, which Vercel can load');
+
   // 11. Share-recipient viral CTAs (invite.html top picks preview & vote.js Save-to-my-Bear)
   const inviteHtml = fs.readFileSync(path.join(ROOT, 'invite.html'), 'utf8');
   check(inviteHtml.includes('id="picks-preview"') && inviteHtml.includes('data.picks'), 'invite.html previews inviter top picks safely');
