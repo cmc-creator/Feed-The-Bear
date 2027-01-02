@@ -411,6 +411,37 @@ function serializeRestaurants (offload, restaurants = state.restaurants) {
   return { json, pending };
 }
 
+// A heads-up before saving stops working, at most once a day. Two things can
+// fill up: the ~5 MB area holding the list itself, and the room the browser
+// gives the app for photos and videos.
+const STORAGE_WARN_KEY = 'ftb_storage_warned_v1';
+const LIST_STORAGE_CHARS = 5 * 1024 * 1024;
+const PHOTO_ROOM_MIN_BYTES = 50 * 1024 * 1024;
+let _storageWarnedDay = '';
+async function storageIsLow () {
+  try {
+    let chars = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      chars += key.length + (localStorage.getItem(key) || '').length;
+    }
+    if (chars >= LIST_STORAGE_CHARS * 0.8) return true;
+  } catch { /* storage blocked */ }
+  try {
+    const { usage, quota } = await navigator.storage.estimate();
+    return quota > 0 && quota - usage < PHOTO_ROOM_MIN_BYTES;
+  } catch { return false; } // older browsers can't say
+}
+async function warnIfStorageLow () {
+  const today = new Date().toDateString();
+  if (_storageWarnedDay === today) return;
+  try { if (localStorage.getItem(STORAGE_WARN_KEY) === today) return; } catch { /* private mode */ }
+  if (!(await storageIsLow()) || _storageWarnedDay === today) return;
+  _storageWarnedDay = today;
+  try { localStorage.setItem(STORAGE_WARN_KEY, today); } catch { /* full: remembered for this visit */ }
+  showToast('Storage almost full', 'New photos may soon stop saving on this device. Remove photos or videos you no longer need, or free up space.', 'info');
+}
+
 function writeRestaurantsToLocalStorage (json) {
   try {
     localStorage.setItem(STORAGE_KEY, json);

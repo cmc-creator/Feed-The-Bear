@@ -84,6 +84,39 @@ const FOOD = n => path.join(ROOT, 'assets', 'food', n);
   });
   check(trimmed.main && trimmed.extras < 2, `cloud trim drops extras first (${JSON.stringify(trimmed)})`);
 
+  // A spot whose photos outgrow its backup says so, in plain words.
+  const note = () => p.evaluate(() => { const n = document.getElementById('detail-photo-note'); return n.classList.contains('hidden') ? '' : n.textContent; });
+  await p.evaluate(() => {
+    window._ftbUid = 'photoNoteUser01';
+    const pic = c => 'data:image/jpeg;base64,' + c.repeat(400 * 1024);
+    state.restaurants.push({ id: 'small', name: 'Small', status: 'visited', tags: [], visits: [], dishes: [{ id: 'd1', name: 'One', photo: pic('A'), media: [{ photo: pic('A') }] }] });
+    state.restaurants.push({ id: 'big', name: 'Big', status: 'visited', tags: [], visits: [], dishes: ['B', 'C', 'D', 'E'].map(c => ({ id: 'd' + c, name: c, photo: pic(c) })) });
+    openDetailModal('small');
+  });
+  check(await note() === '', 'a spot that fits its backup shows no photo note');
+  await p.evaluate(() => openDetailModal('big'));
+  check(/^2 photos here are only on this device/.test(await note()), `a spot past its backup counts what stays behind ("${await note()}")`);
+  await p.evaluate(() => { const r = state.restaurants.find(x => x.id === 'big'); r.dishes = r.dishes.slice(0, 2); saveData(); });
+  await p.waitForTimeout(200);
+  check(await note() === '', 'and the note goes once they fit');
+  await p.evaluate(() => { window._ftbUid = null; renderPhotoBackupNote(); });
+
+  // Storage running out: one plain heads-up a day, and none with room to spare.
+  const storage = await p.evaluate(async () => {
+    const shown = [];
+    const realToast = window.showToast;
+    window.showToast = title => shown.push(title);
+    const room = (usage, quota) => Object.defineProperty(navigator, 'storage', { configurable: true, value: { estimate: async () => ({ usage, quota }) } });
+    localStorage.removeItem('ftb_storage_warned_v1');
+    const MB = 1024 * 1024;
+    room(100 * MB, 5000 * MB); await warnIfStorageLow(); const roomy = shown.length;
+    localStorage.setItem('filler', 'x'.repeat(4.3 * MB)); const listFull = await storageIsLow(); localStorage.removeItem('filler');
+    room(980 * MB, 1000 * MB); await warnIfStorageLow(); await warnIfStorageLow();
+    window.showToast = realToast;
+    return { roomy, listFull, shown };
+  });
+  check(storage.roomy === 0 && storage.listFull === true && storage.shown.join() === 'Storage almost full', `low storage warns once a day (${JSON.stringify(storage)})`);
+
   check(!p.errors.length, `no page errors ${p.errors.join(' | ')}`);
   await browser.close();
   finish('multiphoto');

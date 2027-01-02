@@ -1014,6 +1014,8 @@ function saveData () {
   // photo, or any save while one is queued, goes through the chain in order
   // (each run re-reads the latest state).
   const { json, pending } = serializeRestaurants(_photoDbReady);
+  if (!document.getElementById('detail-overlay')?.classList.contains('hidden')) setTimeout(renderPhotoBackupNote, 0);
+  if (pending.size) setTimeout(warnIfStorageLow, 1500);
   if (!pending.size && !_queuedSaves) {
     writeRestaurantsToLocalStorage(json);
   } else {
@@ -4026,6 +4028,7 @@ function openDetailModal (id) {
   const notesSaved = document.getElementById('detail-notes-saved');
   if (notesSaved) notesSaved.textContent = '';
   renderDetailQuickCapture(r);
+  renderPhotoBackupNote();
 
   const dist = distOf(r);
   const meta = [];
@@ -4333,6 +4336,16 @@ function savePlacePreview () {
 }
 
 /* ── Detail Quick Capture: set rating / status / price inline ── */
+// On an open spot: how many of its photos didn't fit in the cloud backup.
+function renderPhotoBackupNote () {
+  const note = document.getElementById('detail-photo-note');
+  if (!note) return;
+  const r = state.restaurants.find(x => x.id === state.detailId);
+  const n = r && typeof window.ftbPhotosOnlyHere === 'function' ? window.ftbPhotosOnlyHere(r) : 0;
+  note.textContent = n ? `${n} photo${n === 1 ? ' here is' : 's here are'} only on this device. The backup for this spot is full, so save a copy of any you'd hate to lose.` : '';
+  note.classList.toggle('hidden', !n);
+}
+
 function renderDetailQuickCapture (r) {
   const stars = document.querySelectorAll('#dq-stars .dq-star');
   stars.forEach(b => {

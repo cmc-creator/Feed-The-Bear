@@ -7,6 +7,10 @@
   Replay it from Settings.
 - Faster start: pictures no longer compete with the app's own code, Bear Swipe
   loads the photo on screen first, and three images are smaller.
+- Limits say so early: 5 free spots left, photos on a spot that didn't fit in
+  its backup, and storage almost full.
+- A spot's star rating shows in the dark theme, and its picked status and price
+  are readable in the light theme.
 - Cave: the Christmas Tree, Wrapped Gifts and Snowman now appear on photo
   themes, and the luxury pieces stand where they belong.
 - Shared cave links state the real picture size.

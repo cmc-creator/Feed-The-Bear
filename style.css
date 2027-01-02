@@ -13009,3 +13009,9 @@ body:has(#chat-panel:not(.hidden)) .share-nudge { display: none; }
 
 /* Short words on buttons stay whole on the narrowest phones. */
 .my-cave-3d-row > .btn-primary { flex-shrink: 0; overflow-wrap: normal; }
+
+/* On a spot: your own rating stands out from the empty stars, and the picked
+   status and price are readable in light mode. */
+body:not(.light-mode) .dq-star.on { color: #ffd27a; }
+body.light-mode .dq-star.on { color: #b35900; text-shadow: none; }
+body.light-mode .dq-seg-btn.active { color: #fff8ea; }

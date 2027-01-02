@@ -810,6 +810,23 @@ function makesDeviceOnlyCount () {
 }
 window.ftbMakesDeviceOnly = makesDeviceOnlyCount;
 
+// How many different photos of this spot the cloud copy leaves behind (each
+// spot's backup has a size limit). Signed out, nothing is backed up and the
+// sign-in prompts say so; 0 then, and while stored photos are still loading.
+function photosOnlyHere (r) {
+  if (!r || !window._ftbUid) return 0;
+  const photosOf = x => {
+    const found = new Set();
+    [x, ...(x.visits || []), ...(x.dishes || [])].forEach(o => {
+      [o, ...(Array.isArray(o?.media) ? o.media : [])].forEach(m => { if (typeof m?.photo === 'string' && m.photo.startsWith('data:image/')) found.add(m.photo); });
+    });
+    return found;
+  };
+  const backedUp = photosOf(cloudSafeRestaurant(r));
+  return [...photosOf(r)].filter(photo => !backedUp.has(photo)).length;
+}
+window.ftbPhotosOnlyHere = photosOnlyHere;
+
 let _makesSyncTimer = null;
 function fbSaveMakesCloud () {
   const uid = window._ftbUid;

@@ -58,6 +58,28 @@ const contrast = (page, sel, bg) => page.evaluate(([s, back]) => {
   check(await p.locator('.restaurant-card[role="button"]').count() === 0 && await p.locator('.restaurant-card [data-action="open"]').count() > 0, 'cards are not buttons wrapped around buttons');
   await p.close();
 
+  // A spot's own rating stands out from the empty stars, and the picked status is readable, in both themes.
+  for (const theme of ['dark', 'light']) {
+    const d = await newPage(browser, { seed: [{ id: 'rated', name: 'Rated', status: 'visited', myRating: 3, tags: [], visits: [], dishes: [] }], settings: { themeChoice: theme, themeManual: true } });
+    await d.goto(`${BASE}/app.html`);
+    await d.waitForTimeout(1000);
+    await d.evaluate(() => openDetailModal('rated'));
+    await d.waitForTimeout(500);
+    const c = await d.evaluate(() => {
+      const rgba = v => { const n = v.match(/[\d.]+/g).map(Number); return n.length < 4 ? [...n, 1] : n; };
+      const light = document.body.classList.contains('light-mode');
+      const back = light ? [255, 250, 240] : [45, 28, 18];
+      const lum = ([r, g, b, a]) => [r, g, b].map((v, i) => (v * a + back[i] * (1 - a)) / 255).map(v => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0);
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+      const color = s => rgba(getComputedStyle(document.querySelector(s)).color);
+      const button = getComputedStyle(document.querySelector('#dq-status .active'));
+      const stops = button.backgroundImage.match(/rgba?\([^)]+\)/g).map(rgba);
+      return { light, stars: ratio(color('#dq-stars .on'), color('#dq-stars .dq-star:not(.on)')), on: ratio(color('#dq-stars .on'), [...back, 1]), button: Math.min(...stops.map(s => ratio(rgba(button.color), s))) };
+    });
+    check(c.light === (theme === 'light') && c.stars >= 1.3 && c.on >= 3 && c.button >= 4.5, `${theme}: your stars and picked status stand out (${JSON.stringify(c)})`);
+    await d.close();
+  }
+
   const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 800 } });
   const landing = await ctx.newPage();
   await landing.goto(`${BASE}/index.html?landing`);

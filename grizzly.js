@@ -168,7 +168,7 @@ function renderGrizzlyUi () {
   }
   // A heads-up when a save brings you close, so the limit is never a surprise.
   // One more than last time = you just saved one (a sync or first load jumps further).
-  if (free && count === _limitShownFor + 1 && left >= 0 && left <= 3) {
+  if (free && count === _limitShownFor + 1 && left >= 0 && (left <= 3 || left === 5)) {
     showToast(left ? `${left} free spot${left === 1 ? '' : 's'} left` : `That's all ${FREE_RESTAURANT_LIMIT} free spots`,
       left ? `Cub holds ${FREE_RESTAURANT_LIMIT}. Grizzly is unlimited for $4.99/mo.` : 'Grizzly is $4.99/mo and keeps the den growing, with no limit.', 'info');
   }
