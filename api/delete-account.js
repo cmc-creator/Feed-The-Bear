@@ -5,6 +5,7 @@
    Permanently deletes the signed-in user's account and data:
      - users/{uid} and everything under it (spots, profile)
      - live friend profiles they published (profiles where uid == uid)
+     - the rough area saved for nearby alerts, and the sign-up record
      - weekly email sign-up, invite rewards, trial and Stripe customer records
      - any active Grizzly subscription in Stripe (cancelled now)
      - the Firebase sign-in account itself
@@ -63,6 +64,8 @@ module.exports = async function handler (req, res) {
     await Promise.all(published.docs.map(d => db.doc(`followers/${d.id}`).delete()));
     const follows = (await db.doc(`pushFollows/${uid}`).get()).data()?.ids || [];
     await Promise.all(follows.map(id => db.doc(`followers/${id}`).set({ uids: fb.firestore.FieldValue.arrayRemove(uid) }, { merge: true })));
+    // Love and gifts left on their public cave pages.
+    await Promise.all(published.docs.flatMap(d => [`caveVotes/${d.id}`, `caveGiftLog/${d.id}`].map(p => db.recursiveDelete(db.doc(p)))));
     // Feedback notes they sent from the app keep their email (api/feedback.js).
     const notes = await db.collection('feedback').where('uid', '==', uid).get();
     await Promise.all(notes.docs.map(d => d.ref.delete()));
@@ -75,7 +78,7 @@ module.exports = async function handler (req, res) {
     await Promise.all(sent.docs.map(d => d.ref.delete()));
     const joined = await db.collection('invites').where('joinedUid', '==', uid).get();
     await Promise.all(joined.docs.map(d => { const { owner, at, openedAt } = d.data(); return d.ref.set({ owner, at, ...(openedAt ? { openedAt } : {}) }); }));
-    const serverDocs = ['digestSubscribers', 'rewards', 'trials', 'referrals', 'pushTokens', 'pushFollows', 'apiQuota', 'aiQuota', 'handleOf', 'followedBy', 'pageJoins'].map(c => `${c}/${uid}`);
+    const serverDocs = ['digestSubscribers', 'rewards', 'trials', 'referrals', 'pushTokens', 'pushFollows', 'pushArea', 'signups', 'foodfightInbox', 'foodfightDaily', 'apiQuota', 'aiQuota', 'handleOf', 'followedBy', 'pageJoins'].map(c => `${c}/${uid}`);
     if (customerId) serverDocs.push(`stripeCustomers/${customerId}`);
     await Promise.all(serverDocs.map(p => db.doc(p).delete()));
     await db.recursiveDelete(db.doc(`users/${uid}`));

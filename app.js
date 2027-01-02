@@ -3022,9 +3022,9 @@ function buildCard (r) {
   const card = document.createElement('article');
   card.className = 'restaurant-card';
   card.dataset.id = r.id;
-  card.tabIndex = 0;
-  card.setAttribute('role', 'button');
-  card.setAttribute('aria-label', `View details for ${r.name}`);
+  // A plain article: its own Open button is the keyboard and screen-reader way
+  // in. role=button here would hide the buttons inside it from assistive tech.
+  card.setAttribute('aria-label', r.name);
   if (state.selectedIds.has(r.id)) card.classList.add('bulk-selected');
 
   const dist = distOf(r);
@@ -3604,7 +3604,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v344';
+const APP_BUILD = 'ftb-v345';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.

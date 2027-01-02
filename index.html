@@ -70,7 +70,7 @@
       --blue:        #9B7BE0;
       --text:        #F0EAF2;
       --text-muted:  #A99FB5;
-      --text-dim:    #6E6478;
+      --text-dim:    #948AA0;
       --radius:      12px;
       --radius-lg:   20px;
       --radius-xl:   28px;
@@ -105,7 +105,8 @@
       display: inline-block;
       width: 1.6rem;
       height: 1.6rem;
-      object-fit: contain;
+      object-fit: cover;
+      border-radius: 22%;
       vertical-align: middle;
     }
     .nav-brand-bear {
@@ -119,12 +120,12 @@
     .nav-link { color: var(--text-muted); font-size: .9rem; font-weight: 500; padding: 6px 12px; border-radius: var(--radius); transition: color .2s; }
     .nav-link:hover { color: var(--text); }
     .btn-nav-cta {
-      background: var(--primary); color: #fff;
+      background: var(--primary); color: #221308;
       font-size: .9rem; font-weight: 600;
       padding: 8px 18px; border-radius: 100px;
       transition: background .2s, transform .15s;
     }
-    .btn-nav-cta:hover { background: var(--primary-dk); transform: translateY(-1px); }
+    .btn-nav-cta:hover { background: var(--primary-lt); transform: translateY(-1px); }
     @media(max-width:600px) { .nav-links .nav-link:not(.btn-nav-cta) { display: none; } }
 
     /* ── HERO ── */
@@ -182,13 +183,13 @@
     }
     .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 60px; }
     .btn-hero-primary {
-      background: var(--primary); color: #fff;
+      background: var(--primary); color: #221308;
       font-size: 1.05rem; font-weight: 700;
       padding: 14px 32px; border-radius: 100px;
       transition: background .2s, transform .15s, box-shadow .2s;
-      box-shadow: 0 4px 20px rgba(255,107,53,.4);
+      box-shadow: 0 4px 20px rgba(232,177,90,.3);
     }
-    .btn-hero-primary:hover { background: var(--primary-dk); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(255,107,53,.5); }
+    .btn-hero-primary:hover { background: var(--primary-lt); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(232,177,90,.4); }
     .hero-stores { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: -40px auto 44px; }
     .hero-play { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 12px; background: #111; color: #fff; text-decoration: none; border: 1px solid #444; }
     .hero-play span { display: grid; text-align: left; font-weight: 700; font-size: 1rem; line-height: 1.1; }
@@ -348,7 +349,7 @@
     }
     .pricing-popular {
       position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
-      background: var(--primary); color: #fff;
+      background: var(--primary); color: #221308;
       font-size: .72rem; font-weight: 700; letter-spacing: .08em;
       padding: 4px 14px; border-radius: 100px;
       text-transform: uppercase; white-space: nowrap;
@@ -377,7 +378,7 @@
     .btn-plan-free:hover { background: var(--surface3); }
     .btn-plan-paid {
       display: block; width: 100%; padding: 13px;
-      background: var(--primary); color: #fff;
+      background: var(--primary); color: #221308;
       font-weight: 700; font-size: .95rem;
       border-radius: 100px; text-align: center;
       transition: background .2s, box-shadow .2s;
@@ -514,11 +515,13 @@
     }
 
     /* ── SCROLL ANIM ── */
-    .fade-in {
+    /* Hidden only once the script that reveals it is running, and never for
+       people who asked for less motion. */
+    .reveal-on .fade-in {
       opacity: 0; transform: translateY(24px);
       transition: opacity .6s ease, transform .6s ease;
     }
-    .fade-in.visible { opacity: 1; transform: translateY(0); }
+    .reveal-on .fade-in.visible { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
@@ -538,6 +541,7 @@
   </nav>
 
   <!-- ── HERO ── -->
+  <main>
   <section class="hero">
     <div class="hero-glow"></div>
     <div class="hero-badge">Forest-tested food finding</div>
@@ -805,6 +809,7 @@
   </section>
 
   <!-- ── FOOTER ── -->
+  </main>
   <footer>
     <div class="footer">
       <div class="footer-brand">
@@ -824,7 +829,7 @@
         <a href="terms.html">Terms</a>
         <a href="delete-account.html">Delete account</a>
       </div>
-      <p class="footer-copy">© 2026 NyxCollective LLC. Feed The Bear is a trademark of NyxCollective LLC. All rights reserved.</p>
+      <p class="footer-copy">© 2026-2027 NyxCollective LLC. Feed The Bear is a trademark of NyxCollective LLC. All rights reserved.</p>
     </div>
   </footer>
 
@@ -842,10 +847,13 @@
     })();
 
     // Scroll-triggered fade-in
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
-    }, { threshold: 0.1 });
-    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('reveal-on');
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } });
+      }, { threshold: 0, rootMargin: '0px 0px 120px 0px' });
+      document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+    }
 
     // 15-Second Interactive Craving Picker
     (function () {

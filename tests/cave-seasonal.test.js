@@ -47,13 +47,13 @@ const { BASE, check, launch, newPage, finish } = require('./lib');
 
   // ── 1. The window: Halloween ends Nov 15, Christmas is Dec 1–31 ──
   const windows = await p.evaluate(() => ({
-    halloweenNow: caveSeasonalAvailable(CAVE_SHOP_THEMES.halloween, new Date('2026-11-11')),
-    halloweenLastDay: caveSeasonalAvailable(CAVE_SHOP_THEMES.halloween, new Date('2026-11-15')),
-    halloweenAfter: caveSeasonalAvailable(CAVE_SHOP_THEMES.halloween, new Date('2026-11-16')),
-    christmasEarly: caveSeasonalAvailable(CAVE_SHOP_THEMES.christmas, new Date('2026-11-11')),
-    christmasFirst: caveSeasonalAvailable(CAVE_SHOP_THEMES.christmas, new Date('2026-12-01')),
-    christmasLast: caveSeasonalAvailable(CAVE_SHOP_THEMES.christmas, new Date('2026-12-31')),
-    christmasAfter: caveSeasonalAvailable(CAVE_SHOP_THEMES.christmas, new Date('2027-01-01')),
+    halloweenNow: caveSeasonalAvailable(CAVE_SHOP_THEMES.halloween, new Date('2026-11-11T12:00:00')),
+    halloweenLastDay: caveSeasonalAvailable(CAVE_SHOP_THEMES.halloween, new Date('2026-11-15T12:00:00')),
+    halloweenAfter: caveSeasonalAvailable(CAVE_SHOP_THEMES.halloween, new Date('2026-11-16T12:00:00')),
+    christmasEarly: caveSeasonalAvailable(CAVE_SHOP_THEMES.christmas, new Date('2026-11-11T12:00:00')),
+    christmasFirst: caveSeasonalAvailable(CAVE_SHOP_THEMES.christmas, new Date('2026-12-01T12:00:00')),
+    christmasLast: caveSeasonalAvailable(CAVE_SHOP_THEMES.christmas, new Date('2026-12-31T12:00:00')),
+    christmasAfter: caveSeasonalAvailable(CAVE_SHOP_THEMES.christmas, new Date('2027-01-01T12:00:00')),
     halloweenLabel: caveSeasonalWindowLabel(CAVE_SHOP_THEMES.halloween),
     christmasLabel: caveSeasonalWindowLabel(CAVE_SHOP_THEMES.christmas),
   }));
@@ -84,9 +84,9 @@ const { BASE, check, launch, newPage, finish } = require('./lib');
   if (uiBefore.christmas) check(/Limited time/.test(uiBefore.text) && /Dec 1/.test(uiBefore.text), 'Christmas carries its Limited-time badge');
 
   // ── 2. Buying: out of window is rejected, in window costs 500 ──
-  let res = await p.evaluate(() => buyCaveShopItem('theme', 'halloween', new Date('2026-11-16')));
+  let res = await p.evaluate(() => buyCaveShopItem('theme', 'halloween', new Date('2026-11-16T12:00:00')));
   check(res.ok === false && res.reason === 'seasonal', 'buying Halloween on Nov 16 is rejected');
-  res = await p.evaluate(() => buyCaveShopItem('theme', 'christmas', new Date('2026-11-11')));
+  res = await p.evaluate(() => buyCaveShopItem('theme', 'christmas', new Date('2026-11-11T12:00:00')));
   check(res.ok === false && res.reason === 'seasonal', 'buying Christmas in November is rejected');
   // A seasonal theme you do not own can never be saved, even handed to saveCave.
   await p.evaluate(() => saveCave({ theme: 'christmas', decor: [] }));
@@ -94,15 +94,15 @@ const { BASE, check, launch, newPage, finish } = require('./lib');
 
   let pts = await p.evaluate(() => cavePoints());
   check(pts.balance === 1050, `105 spots is 1050 points to spend (${JSON.stringify(pts)})`);
-  res = await p.evaluate(() => buyCaveShopItem('theme', 'halloween', new Date('2026-11-11')));
+  res = await p.evaluate(() => buyCaveShopItem('theme', 'halloween', new Date('2026-11-11T12:00:00')));
   check(res.ok === true, 'buying Halloween in window works');
   pts = await p.evaluate(() => cavePoints());
   check(pts.balance === 550 && pts.spent === 500, `Halloween costs 500, leaving 550 (${JSON.stringify(pts)})`);
-  res = await p.evaluate(() => buyCaveShopItem('theme', 'christmas', new Date('2026-12-15')));
+  res = await p.evaluate(() => buyCaveShopItem('theme', 'christmas', new Date('2026-12-15T12:00:00')));
   check(res.ok === true, 'buying Christmas in window works');
   pts = await p.evaluate(() => cavePoints());
   check(pts.balance === 50 && pts.spent === 1000, `Christmas costs 500, leaving 50 (${JSON.stringify(pts)})`);
-  res = await p.evaluate(() => buyCaveShopItem('theme', 'halloween', new Date('2026-11-11')));
+  res = await p.evaluate(() => buyCaveShopItem('theme', 'halloween', new Date('2026-11-11T12:00:00')));
   check(res.ok === false && res.reason === 'owned', 'buying Halloween twice is blocked');
   // Owned seasonal themes equip and stay equipped.
   check(await p.evaluate(() => equipCaveShopItem('theme', 'halloween')) === true, 'the owned Halloween Cave equips');
@@ -126,7 +126,7 @@ const { BASE, check, launch, newPage, finish } = require('./lib');
   check(ui.halloween === true && ui.christmas === true, 'owned seasonal caves stay in the shop after their window');
   check(/Limited time/.test(ui.text) && /Until Nov 15/.test(ui.text) && /Dec 1 – Dec 31/.test(ui.text),
     'seasonal cards carry the Limited-time badge and their dates');
-  check(/In your cave/.test(ui.text), 'the equipped Christmas Cave shows as in your cave');
+  check(/Equipped/.test(ui.text), 'the equipped Christmas Cave shows as in your cave');
   check(p.errors.length === 0, `no page errors (${p.errors.slice(0, 2).join(' | ')})`);
   await p.close();
 

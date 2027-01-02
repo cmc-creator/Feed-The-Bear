@@ -6,7 +6,7 @@ const { check, finish } = require('./lib');
 // A fake Firestore, Firebase Auth and Stripe.
 const docs = {};
 const users = { 'friend@example.com': 'uidFriend', 'cmc@conniemichelleconsulting.com': 'uidOwner' };
-const tokens = { owner: { email: 'cmc@conniemichelleconsulting.com', email_verified: true }, ownerInfo: { email: 'info@nyxcollectivellc.com', email_verified: true }, ownerInfoUnverified: { email: 'info@nyxcollectivellc.com', email_verified: false }, stranger: { email: 'someone@example.com', email_verified: true }, strangerUnverified: { email: 'someone@example.com', email_verified: false }, envAdmin: { email: 'helper@example.com', email_verified: true }, envAdminUnverified: { email: 'helper@example.com', email_verified: false } };
+const tokens = { owner: { email: 'cmc@conniemichelleconsulting.com', email_verified: true }, ownerInfo: { email: 'info@nyxcollectivellc.com', email_verified: true }, ownerInfoUnverified: { uid: 'uidInfoOld', email: 'info@nyxcollectivellc.com', email_verified: false }, ownerSquatter: { uid: 'uidSquatter', email: 'info@nyxcollectivellc.com', email_verified: false }, ownerUnknownAge: { uid: 'uidNoDate', email: 'info@nyxcollectivellc.com', email_verified: false }, stranger: { email: 'someone@example.com', email_verified: true }, strangerUnverified: { email: 'someone@example.com', email_verified: false }, envAdmin: { email: 'helper@example.com', email_verified: true }, envAdminUnverified: { email: 'helper@example.com', email_verified: false } };
 const merge = (a, b) => { const o = { ...(a || {}) }; for (const [k, v] of Object.entries(b)) { if (v === '__delete__') delete o[k]; else o[k] = v; } return o; };
 const ref = path => ({ id: path.split('/').pop(), path,
   get: async () => ({ exists: !!docs[path], data: () => docs[path] }),
@@ -20,6 +20,7 @@ const firestore = () => ({ doc: ref, collection: c => query(c) });
 firestore.FieldValue = { delete: () => '__delete__' };
 const fakeAdmin = { apps: [1], firestore, auth: () => ({
   verifyIdToken: async t => { if (!tokens[t]) throw new Error('bad'); return tokens[t]; },
+  getUser: async uid => ({ uid, metadata: { creationTime: { uidInfoOld: 'Tue, 15 Dec 2026 10:00:00 GMT', uidSquatter: 'Fri, 01 Jan 2027 10:00:00 GMT' }[uid] } }),
   getUserByEmail: async e => { if (!users[e]) throw new Error('none'); return { uid: users[e] }; },
   listUsers: async () => ({ users: [
     { email: 'old@example.com', metadata: { creationTime: new Date(Date.now() - 40 * 864e5).toUTCString() }, providerData: [] },
@@ -55,6 +56,8 @@ const call = (token, method, body) => new Promise(resolve => {
   check((await call('stranger', 'GET')).status === 403 && (await call(null, 'GET')).status === 401, 'only the owner gets in');
   check((await call('ownerInfo', 'GET')).status === 200, 'the second owner address (info@) gets in');
   check((await call('ownerInfoUnverified', 'GET')).status === 200, 'a listed owner gets in even when the token email is unverified (admin-changed address)');
+  check((await call('ownerSquatter', 'GET')).status === 403, 'a new, unverified account using an owner address stays out');
+  check((await call('ownerUnknownAge', 'GET')).status === 403, 'an unverified owner address with no known sign-up date stays out');
   check((await call('strangerUnverified', 'GET')).status === 403, 'an unverified stranger stays out');
   process.env.ADMIN_EMAILS = 'helper@example.com';
   check((await call('envAdmin', 'GET')).status === 200, 'a verified ADMIN_EMAILS address gets in');

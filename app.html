@@ -44,7 +44,7 @@
     <link rel="stylesheet" href="photo-gallery.css" />
   </noscript>
 </head>
-<body data-theme-accent="midnight">
+<body data-theme-accent="midnight" data-view="all">
 
   <!-- Boot veil (ftb-v256): the first frame the app shows is this calm
        branded screen. The first full render lifts it, so Home never
@@ -763,8 +763,9 @@
   <!-- ── Header ────────────────────────────────────────────── -->
   <header class="app-header">
     <div class="header-brand">
-      <img class="brand-icon bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" />
-      <span class="brand-name">Feed The Bear</span>
+      <img class="brand-icon bear-mark" src="icon-192.png" width="44" height="44" alt="" aria-hidden="true" />
+      <span class="brand-name" aria-hidden="true">Feed The Bear</span>
+      <h1 class="sr-only">Feed The Bear</h1>
     </div>
 
     <nav class="header-nav" id="main-nav">
@@ -906,7 +907,7 @@
   </section>
 
   <!-- ── Stats Bar ─────────────────────────────────────────── -->
-  <section class="stats-bar hidden" id="stats-bar">
+  <section class="stats-bar hidden" id="stats-bar" aria-label="Your spots at a glance">
     <div class="stat-item tappable" data-view-filter="want-to-try" role="button" tabindex="0" aria-label="Show want to try">
       <span class="stat-value accent-blue" id="stat-want">0</span>
       <span class="stat-label">Want to Try</span>
@@ -924,7 +925,7 @@
   </section>
 
   <!-- ── Filter / Search Bar ───────────────────────────────── -->
-  <section class="filter-bar">
+  <section class="filter-bar" role="search" aria-label="Search and filter your spots">
     <div class="search-wrap">
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>
@@ -989,7 +990,7 @@
   </div>
 
   <!-- ── Stats / Analytics View ─────────────────────────────── -->
-  <div id="stats-view" class="stats-view hidden">
+  <div id="stats-view" class="stats-view hidden" role="region" aria-label="Your stats">
     <div class="stats-view-inner">
       <h2 class="stats-view-title">Your Dining Intelligence</h2>
       <button type="button" id="year-in-food-btn" class="btn-secondary btn-sm" style="margin-bottom:12px">🎉 Your Year in Food 2026</button>
@@ -1077,7 +1078,7 @@
   </div>
 
   <!-- ── Map View ─────────────────────────────────────────────── -->
-  <div id="map-container" class="map-container hidden"></div>
+  <div id="map-container" class="map-container hidden" role="region" aria-label="Map of your spots"></div>
 
   <!-- ── Pull-to-refresh indicator ───────────────────────────── -->
   <div id="ptr-indicator" class="ptr-indicator" aria-hidden="true"><span class="ptr-bear"><img class="bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" /></span></div>
@@ -1462,7 +1463,7 @@
     </div>
     <div class="app-footer-legal">
       <span>A product in the NyxCollective LLC line.</span>
-      <span>Feed The Bear&trade; &copy; 2026 NyxCollective LLC. All rights reserved.</span>
+      <span>Feed The Bear&trade; &copy; 2026-2027 NyxCollective LLC. All rights reserved.</span>
       <span><a href="https://feedthebear.printful.me/" target="_blank" rel="noopener noreferrer">Merch</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="delete-account.html">Delete account</a> · <a href="mailto:support@feed-the-bear.com">Support</a></span>
     </div>
   </footer>
@@ -1986,7 +1987,7 @@
         <div id="detail-friends" class="detail-friends hidden" aria-live="polite"></div>
         <section class="your-order" id="your-order" aria-labelledby="your-order-title">
           <div class="your-order-head">
-            <h4 id="your-order-title">Your Order</h4>
+            <h3 id="your-order-title">Your Order</h3>
             <span class="your-order-sub" id="your-order-sub"></span>
             <button type="button" id="your-order-share" class="yo-share hidden">Share</button>
           </div>

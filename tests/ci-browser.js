@@ -77,6 +77,10 @@ const SUITE = [
   'handle.test.js',
   'iosapp.test.js',
   'open-calm.test.js',
+  'polish-v345.test.js',
+  'place-management.test.js',
+  'share-maps-link.test.js',
+  'cave-seasonal.test.js',
 ];
 
 const shardArg = process.argv.slice(2).find(a => a.startsWith('--shard='));

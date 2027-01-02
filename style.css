@@ -1601,7 +1601,7 @@ body[data-ui-motion='reduced'] .btn-save-top::before { animation: none; }
   margin-bottom: 16px;
 }
 .your-order-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.your-order-head h4 { min-width: 0; overflow-wrap: anywhere; font-size: 1rem; font-weight: 800; color: var(--text); }
+.your-order-head h3 { min-width: 0; overflow-wrap: anywhere; font-size: 1rem; font-weight: 800; color: var(--text); }
 .your-order-sub { font-size: .75rem; color: var(--text-dim); margin-left: auto; }
 .yo-share {
   font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer;
@@ -11529,7 +11529,7 @@ body:not(.light-mode) .your-order {
   border-color: rgba(216,174,127,.42);
   box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
 }
-body:not(.light-mode) .your-order-head h4 { color: #f6ecdc; }
+body:not(.light-mode) .your-order-head h3 { color: #f6ecdc; }
 body:not(.light-mode) .your-order-sub { color: rgba(240,226,203,.62); }
 body:not(.light-mode) .yo-share {
   border-color: rgba(216,174,127,.5); background: rgba(200,162,106,.14); color: #f6ecdc;
@@ -12947,3 +12947,60 @@ body:not(.light-mode) .your-order {
     url('assets/textures/wood.jpg') center/cover no-repeat,
     linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
 }
+
+/* ═══ Polish pass (ftb-v345) ═══ */
+
+/* The app icon is square art: show it as a proper rounded mark. */
+.brand-icon { object-fit: cover; border-radius: 12px; }
+
+/* Phones: everything in the header fits one row. It used to wrap when the
+   account pill arrived, leaving the logo alone on an empty row and pushing
+   the whole page down. Large text may still wrap. */
+@media (max-width: 768px) {
+
+  .app-header .brand-icon { width: 38px; height: 38px; }
+  .app-header .header-brand { gap: 0; }
+
+}
+@media (max-width: 430px) {
+
+  .app-header { padding-left: 8px; padding-right: 8px; gap: 4px; }
+  .app-header .header-actions { gap: 3px; margin-left: auto; }
+  .header-actions .grizzly-pill { padding: 5px 7px; }
+  #account-btn { padding-right: 8px; gap: 5px; }
+  .header-actions .header-user-name { width: 54px; max-width: 54px; }
+
+}
+
+/* Light theme: text that sat on a dark surface kept dark ink, or cream ink on white. */
+body.light-mode[data-view="all"]:not(.home-filtering) .stats-bar :is(.stat-value, .stat-value.accent-blue, .stat-value.accent-green) { color: #ffd98a; }
+body.light-mode[data-view="all"]:not(.home-filtering) .stats-bar :is(.stat-label, .stat-makes-label) { color: #f6ecdc; }
+body.light-mode:not([data-view="all"]) .stat-makes-label,
+body.light-mode.home-filtering .stat-makes-label { color: var(--text-muted); }
+body.light-mode .card-price-badge { color: #ffd98a; }
+body.light-mode .cave-merch-strip-head a { color: var(--gold); }
+/* ...and its map is a light map. */
+body.light-mode .leaflet-tile-pane { filter: none; }
+
+/* Place page: five stars stay on one line. */
+.g-star-lg { letter-spacing: 0; }
+.detail-rating-block .g-rating-main { flex-wrap: wrap; }
+.detail-rating-block .g-rating-main > :not(.g-rating-score-lg) { white-space: nowrap; }
+@media (max-width: 480px) { .detail-rating-block .g-star-lg { font-size: .82rem; } }
+
+/* Add form: the AI buttons sit beside their label, clear of the fields. */
+#restaurant-form label:has(> .btn-ai) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; margin-bottom: 2px; }
+#restaurant-form label > .btn-ai { margin-left: auto; }
+
+/* Readable "not tried yet" stamps, and comfortable tap targets. */
+.passport-stamp.locked { opacity: .9; border-style: dashed; }
+.passport-stamp.locked > :first-child { opacity: .55; }
+.toast-close { min-width: 32px; min-height: 32px; }
+.app-footer-legal a { display: inline-block; padding: 6px 4px; }
+
+/* The share offer waits behind the Byte Cub chat, as it does behind any open
+   window: on top of it, it covered the chat's own buttons. */
+body:has(#chat-panel:not(.hidden)) .share-nudge { display: none; }
+
+/* Short words on buttons stay whole on the narrowest phones. */
+.my-cave-3d-row > .btn-primary { flex-shrink: 0; overflow-wrap: normal; }

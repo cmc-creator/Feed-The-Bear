@@ -79,7 +79,7 @@
       height: 3.6rem;
       display: block;
       margin: 0 auto 10px;
-      object-fit: contain;
+      object-fit: cover;
       border-radius: 50%;
       border: 1px solid rgba(255,255,255,.18);
       box-shadow: 0 10px 24px rgba(0,0,0,.35);
@@ -94,6 +94,7 @@
     }
     .auth-tab {
       flex: 1; padding: 9px; text-align: center;
+      background: transparent; border: 0; font-family: inherit; cursor: pointer;
       font-size: .9rem; font-weight: 600; color: var(--text-muted);
       border-radius: 9px;
       transition: background .2s, color .2s;
@@ -127,14 +128,14 @@
     .btn-primary {
       display: flex; align-items: center; justify-content: center;
       width: 100%; padding: 13px;
-      background: var(--primary); color: #fff;
+      background: var(--primary); color: #0f1712;
       font-size: 1rem; font-weight: 700;
       border-radius: 100px;
       transition: background .2s, box-shadow .2s, transform .15s;
-      box-shadow: 0 4px 16px rgba(255,107,53,.3);
+      box-shadow: 0 4px 16px rgba(80,132,84,.3);
       margin-top: 4px;
     }
-    .btn-primary:hover { background: var(--primary-dk); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(80,132,84,.4); }
+    .btn-primary:hover { background: var(--primary-lt); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(80,132,84,.4); }
     .btn-primary:disabled { opacity: .6; transform: none; cursor: not-allowed; }
 
     .btn-google {
@@ -233,10 +234,10 @@
 
   <a href="index.html" class="back-link">← Back to home</a>
 
-  <div class="auth-card">
+  <main class="auth-card">
     <div class="auth-brand">
       <img class="auth-bear" src="feedbear-sm.jpg" alt="Feed The Bear mascot" />
-      <div class="auth-brand-name">Feed The Bear</div>
+      <h1 class="auth-brand-name">Feed The Bear</h1>
     </div>
 
     <!-- Password Reset Panel -->
@@ -328,7 +329,7 @@
       </div>
       <p class="auth-legal">By continuing you agree to our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
     </div>
-  </div>
+  </main>
 
   <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>

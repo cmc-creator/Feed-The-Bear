@@ -1,5 +1,20 @@
 # Changelog - Major Improvements
 
+## [Unreleased] - 2027-01-01 (ftb-v345: full audit and polish pass)
+
+- Security: a new, unverified account that signs up with an owner address can
+  no longer open the owner portal. Owner accounts that existed before
+  2027-01-01 keep working.
+- Privacy: deleting an account now also removes the saved nearby-alert area,
+  sign-up record, food fight inbox, and the votes and gifts on its cave page.
+- Speed: the wood and bark textures are 875 KB smaller in total.
+- Phone header fits one row; the logo is a proper rounded mark.
+- Light theme: readable Home counts, price badges and labels, and a light map.
+- The share offer no longer covers the Byte Cub chat's buttons.
+- Landing and sign-in pages: readable buttons and tabs; landing content shows
+  without waiting for a scroll animation when motion is reduced.
+- Accessibility: page heading and landmarks, no buttons nested in buttons.
+
 ## [Unreleased] - 2026-11-08 (foodie-first Home)
 
 - Move Add and existing meal/decision actions to the top of Home, ahead of
