@@ -42,7 +42,9 @@ async function upgradeTitle (p) {
 
   // Saving the 22nd spot says 3 are left; nothing nags before that.
   const addOne = n => p.evaluate(i => { document.querySelectorAll('.toast').forEach(t => t.remove()); state.restaurants.push({ id: 'z' + i, name: 'More ' + i, status: 'want-to-try', tags: [], visits: [] }); renderAll(); }, n);
-  for (let i = 1; i <= 16; i++) await addOne(i);
+  for (let i = 1; i <= 15; i++) await addOne(i);
+  check(/5 free spots left/.test(await p.locator('#toast-container').innerText()), 'saving the 20th says 5 free spots are left');
+  await addOne(16);
   check(!/free spot/.test(await p.locator('#toast-container').innerText()), 'no heads-up at 21 spots');
   await addOne(17);
   check(/3 free spots left/.test(await p.locator('#toast-container').innerText()), 'saving the 22nd says 3 free spots are left');

@@ -14,7 +14,7 @@
    Env: GEMINI_API_KEY, FIREBASE_SERVICE_ACCOUNT (GEMINI_MODEL optional)
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const admin = require('./_admin');
 const { createAdminGetter  } = require('./_firebase');
 const getAdmin = createAdminGetter(admin);
 const { createHash } = require('crypto');

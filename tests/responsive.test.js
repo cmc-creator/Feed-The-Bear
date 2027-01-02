@@ -35,7 +35,9 @@ async function audit (page) {
       let a = el.parentElement, inScroll = false;
       while (a && a !== document.body) {
         const acs = getComputedStyle(a);
-        if (acs.overflowX === 'auto' || acs.overflowX === 'scroll') { inScroll = true; break; }
+        // A picture drifting inside a box that crops it (the Home hero) is never seen past the edge.
+        const cropped = el.tagName === 'IMG' && acs.overflowX === 'hidden' && a.getBoundingClientRect().right <= vw + 1;
+        if (acs.overflowX === 'auto' || acs.overflowX === 'scroll' || cropped) { inScroll = true; break; }
         a = a.parentElement;
       }
       const tag = el.tagName.toLowerCase();

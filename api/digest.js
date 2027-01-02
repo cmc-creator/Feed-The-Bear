@@ -20,7 +20,7 @@
 
 const crypto = require('crypto');
 const { createAdminGetter  } = require('./_firebase');
-const getAdmin = createAdminGetter(require('firebase-admin'));
+const getAdmin = createAdminGetter(require('./_admin'));
 const APP_URL = 'https://www.feed-the-bear.com';
 
 

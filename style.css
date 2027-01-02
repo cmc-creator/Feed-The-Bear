@@ -1647,7 +1647,7 @@ body[data-ui-motion='reduced'] .btn-save-top::before { animation: none; }
   margin-bottom: 16px;
 }
 .your-order-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.your-order-head h4 { min-width: 0; overflow-wrap: anywhere; font-size: 1rem; font-weight: 800; color: var(--text); }
+.your-order-head h3 { min-width: 0; overflow-wrap: anywhere; font-size: 1rem; font-weight: 800; color: var(--text); }
 .your-order-sub { font-size: .75rem; color: var(--text-dim); margin-left: auto; }
 .yo-share {
   font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer;
@@ -2842,10 +2842,13 @@ body.celebrate-glow::before {
 .cave-preview-decor-img.decor-mushroom { left: 3%; bottom: 1%; width: 12%; aspect-ratio: 1; z-index: 3; }
 .cave-preview-decor-img.decor-picnic { left: 72%; bottom: 1%; width: 22%; height: 14%; z-index: 3; }
 .cave-preview-decor-img.decor-rug { left: 18%; bottom: 0; width: 64%; height: 11%; z-index: 0; }
-.cave-preview-decor-img.decor-lux-candelabra { right: 16%; bottom: 3%; width: 14%; aspect-ratio: 1; z-index: 3; }
-.cave-preview-decor-img.decor-lux-goldenbear { left: 2%; bottom: 18%; width: 14%; aspect-ratio: 1; z-index: 2; }
-.cave-preview-decor-img.decor-lux-jeweledrug { left: 20%; bottom: 0; width: 60%; height: 12%; z-index: 0; }
-.cave-preview-decor-img.decor-lux-marblehearth { left: 2%; bottom: 6%; width: 28%; aspect-ratio: 1; z-index: 1; }
+.cave-preview-decor-img.decor-goldenbear { left: 30%; bottom: 6%; width: 16%; aspect-ratio: 1; z-index: 2; }
+.cave-preview-decor-img.decor-marblehearth { left: 2%; bottom: 6%; width: 28%; aspect-ratio: 1; z-index: 1; }
+.cave-preview-decor-img.decor-candelabra { right: 16%; bottom: 3%; width: 14%; aspect-ratio: 1; z-index: 3; }
+.cave-preview-decor-img.decor-jeweledrug { left: 20%; bottom: 0; width: 60%; height: 12%; z-index: 0; }
+.cave-preview-decor-img.decor-christmastree { right: 4%; bottom: 8%; width: 30%; aspect-ratio: 3 / 4; z-index: 1; }
+.cave-preview-decor-img.decor-gifts { right: 30%; bottom: 3%; width: 18%; aspect-ratio: 4 / 3; z-index: 3; }
+.cave-preview-decor-img.decor-snowman { left: 14%; bottom: 5%; width: 18%; aspect-ratio: 3 / 4; z-index: 2; }
 .cave-preview-decor-img.furn-couch { left: 35%; bottom: 4%; width: 28%; aspect-ratio: 4 / 3; z-index: 2; }
 .cave-preview-decor-img.furn-bed { right: 2%; bottom: 4%; width: 28%; aspect-ratio: 4 / 3; z-index: 2; }
 .cave-preview-decor-img.furn-table { left: 40%; bottom: 1%; width: 20%; aspect-ratio: 4 / 3; z-index: 3; }
@@ -3750,6 +3753,7 @@ body.bulk-mode .card-checkbox { display: flex; }
 .onboarding-card {
   background: var(--surface); border-radius: 24px;
   padding: 48px 40px 32px; max-width: 420px; width: 100%;
+  min-width: 0; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; overflow-wrap: anywhere;
   text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 1px var(--border);
   animation: slide-up .3s cubic-bezier(.34,1.56,.64,1);
 }
@@ -3767,8 +3771,9 @@ body.bulk-mode .card-checkbox { display: flex; }
 }
 .onboarding-card h2 { font-size: 1.35rem; font-weight: 800; color: var(--text); margin-bottom: 12px; }
 .onboarding-card p { font-size: .92rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 28px; }
-.onboarding-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
-.onboarding-dots { display: flex; gap: 6px; }
+.onboarding-card #onboarding-progress { margin-bottom: 8px; font-size: .75rem; }
+.onboarding-footer { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 4px; }
+.onboarding-dots { display: flex; flex-wrap: wrap; gap: 6px; }
 .onboarding-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: background .2s, transform .2s; }
 .onboarding-dot.active { background: var(--primary); transform: scale(1.4); }
 .onboarding-skip { background: none; border: none; color: var(--text-dim); font-size: .8rem; cursor: pointer; padding: 4px 8px; font-family: inherit; }
@@ -11575,7 +11580,7 @@ body:not(.light-mode) .your-order {
   border-color: rgba(216,174,127,.42);
   box-shadow: 0 14px 30px rgba(0,0,0,.38), 0 0 0 1px rgba(216,174,127,.07) inset;
 }
-body:not(.light-mode) .your-order-head h4 { color: #f6ecdc; }
+body:not(.light-mode) .your-order-head h3 { color: #f6ecdc; }
 body:not(.light-mode) .your-order-sub { color: rgba(240,226,203,.62); }
 body:not(.light-mode) .yo-share {
   border-color: rgba(216,174,127,.5); background: rgba(200,162,106,.14); color: #f6ecdc;
@@ -12993,3 +12998,66 @@ body:not(.light-mode) .your-order {
     url('assets/textures/wood.jpg') center/cover no-repeat,
     linear-gradient(160deg, rgba(46,30,20,.96), rgba(28,19,13,.95));
 }
+
+/* ═══ Polish pass (ftb-v345) ═══ */
+
+/* The app icon is square art: show it as a proper rounded mark. */
+.brand-icon { object-fit: cover; border-radius: 12px; }
+
+/* Phones: everything in the header fits one row. It used to wrap when the
+   account pill arrived, leaving the logo alone on an empty row and pushing
+   the whole page down. Large text may still wrap. */
+@media (max-width: 768px) {
+
+  .app-header .brand-icon { width: 38px; height: 38px; }
+  .app-header .header-brand { gap: 0; }
+
+}
+@media (max-width: 430px) {
+
+  .app-header { padding-left: 8px; padding-right: 8px; gap: 4px; }
+  .app-header .header-actions { gap: 3px; margin-left: auto; }
+  .header-actions .grizzly-pill { padding: 5px 7px; }
+  #account-btn { padding-right: 8px; gap: 5px; }
+  .header-actions .header-user-name { width: 54px; max-width: 54px; }
+
+}
+
+/* Light theme: text that sat on a dark surface kept dark ink, or cream ink on white. */
+body.light-mode[data-view="all"]:not(.home-filtering) .stats-bar :is(.stat-value, .stat-value.accent-blue, .stat-value.accent-green) { color: #ffd98a; }
+body.light-mode[data-view="all"]:not(.home-filtering) .stats-bar :is(.stat-label, .stat-makes-label) { color: #f6ecdc; }
+body.light-mode:not([data-view="all"]) .stat-makes-label,
+body.light-mode.home-filtering .stat-makes-label { color: var(--text-muted); }
+body.light-mode .card-price-badge { color: #ffd98a; }
+body.light-mode .cave-merch-strip-head a { color: var(--gold); }
+/* ...and its map is a light map. */
+body.light-mode .leaflet-tile-pane { filter: none; }
+
+/* Place page: five stars stay on one line. */
+.g-star-lg { letter-spacing: 0; }
+.detail-rating-block .g-rating-main { flex-wrap: wrap; }
+.detail-rating-block .g-rating-main > :not(.g-rating-score-lg) { white-space: nowrap; }
+@media (max-width: 480px) { .detail-rating-block .g-star-lg { font-size: .82rem; } }
+
+/* Add form: the AI buttons sit beside their label, clear of the fields. */
+#restaurant-form label:has(> .btn-ai) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; margin-bottom: 2px; }
+#restaurant-form label > .btn-ai { margin-left: auto; }
+
+/* Readable "not tried yet" stamps, and comfortable tap targets. */
+.passport-stamp.locked { opacity: .9; border-style: dashed; }
+.passport-stamp.locked > :first-child { opacity: .55; }
+.toast-close { min-width: 32px; min-height: 32px; }
+.app-footer-legal a { display: inline-block; padding: 6px 4px; }
+
+/* The share offer waits behind the Byte Cub chat, as it does behind any open
+   window: on top of it, it covered the chat's own buttons. */
+body:has(#chat-panel:not(.hidden)) .share-nudge { display: none; }
+
+/* Short words on buttons stay whole on the narrowest phones. */
+.my-cave-3d-row > .btn-primary { flex-shrink: 0; overflow-wrap: normal; }
+
+/* On a spot: your own rating stands out from the empty stars, and the picked
+   status and price are readable in light mode. */
+body:not(.light-mode) .dq-star.on { color: #ffd27a; }
+body.light-mode .dq-star.on { color: #b35900; text-shadow: none; }
+body.light-mode .dq-seg-btn.active { color: #fff8ea; }

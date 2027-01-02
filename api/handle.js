@@ -26,7 +26,7 @@
    joined from their link and follow them back.
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const admin = require('./_admin');
 const { createAdminGetter  } = require('./_firebase');
 const getAdmin = createAdminGetter(admin);
 const { overLimit } = require('./_limit');

@@ -13,7 +13,7 @@
    ════════════════════════════════════════════════════════════ */
 
 const { createAdminGetter  } = require('./_firebase');
-const getAdmin = createAdminGetter(require('firebase-admin'));
+const getAdmin = createAdminGetter(require('./_admin'));
 // Pinned model versions get retired; the -latest alias tracks the current
 // Flash model. Set GEMINI_MODEL in Vercel to pin a specific version.
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';

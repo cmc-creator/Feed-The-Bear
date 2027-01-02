@@ -2,12 +2,11 @@
    Feed The Bear - Vercel Serverless: owner portal (/owner.html)
    ════════════════════════════════════════════════════════════
    Owner only: a Firebase ID token whose email is an owner (ADMIN_EMAILS
-   plus OWNERS below). Addresses from ADMIN_EMAILS also need a verified
-   email on the token. The hardcoded OWNERS do not: Firebase allows one
-   account per email in a project, so a token carrying an OWNERS address
-   can only be that owner's account - and an owner whose address was
-   changed for them by an admin never gets a verification click, so their
-   token can carry email_verified false through no fault of their own.
+   plus OWNERS below) AND is verified on the token. One exception: an OWNERS
+   account that already existed on OWNER_UNVERIFIED_CUTOFF may be unverified,
+   because an address an admin changed never gets a verification click. Anyone
+   can sign up with an address that has no account yet, so a newer unverified
+   account with an OWNERS address proves nothing and stays out.
 
    GET                                   → { vips, codes }
    POST { action: 'grant', email, months, note }   free Grizzly (months 0 = for good)
@@ -24,12 +23,14 @@
    A VIP who also pays keeps Grizzly through the subscription when it ends.
    ════════════════════════════════════════════════════════════ */
 
-const admin = require('firebase-admin');
+const admin = require('./_admin');
 const { createAdminGetter  } = require('./_firebase');
 const getAdmin = createAdminGetter(admin);
 const Stripe = require('stripe');
 
 const OWNERS = ['cmc@conniemichelleconsulting.com', 'info@nyxcollectivellc.com'];
+// Unverified OWNERS accounts made after this are strangers until proven otherwise.
+const OWNER_UNVERIFIED_CUTOFF = Date.parse('2027-01-01T00:00:00Z');
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
 const CODE_RE = /^[A-Z0-9_-]{3,30}$/;
 const APP = 'https://www.feed-the-bear.com';
@@ -38,6 +39,16 @@ const APP = 'https://www.feed-the-bear.com';
 function owners () {
   const extra = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
   return new Set([...OWNERS, ...extra]);
+}
+
+// May this signed-in token use the owner portal? See the note at the top.
+async function isOwnerToken (fb, decoded) {
+  const email = String(decoded.email || '').toLowerCase();
+  if (!email || !owners().has(email)) return false;
+  if (decoded.email_verified) return true;
+  if (!OWNERS.includes(email)) return false;
+  const created = Date.parse((await fb.auth().getUser(decoded.uid)).metadata?.creationTime || '');
+  return created < OWNER_UNVERIFIED_CUTOFF; // unknown date (NaN) is a no
 }
 
 // Everyone who has an account, newest first (Firebase Auth is the record,
@@ -189,8 +200,7 @@ module.exports = async function handler (req, res) {
     if (!token) return res.status(401).json({ error: 'Sign in first.' });
     const decoded = await fb.auth().verifyIdToken(token);
     me = String(decoded.email || '').toLowerCase();
-    const isListedOwner = OWNERS.some(e => e.toLowerCase() === me);
-    if (!owners().has(me) || (!isListedOwner && !decoded.email_verified)) return res.status(403).json({ error: 'This account is not an owner.' });
+    if (!(await isOwnerToken(fb, decoded))) return res.status(403).json({ error: 'This account is not an owner. If it should be, verify its email first.' });
   } catch {
     return res.status(401).json({ error: 'Your sign-in expired. Sign in again.' });
   }

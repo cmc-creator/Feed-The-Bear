@@ -1220,7 +1220,8 @@ function _ftbDrawPopups() {
 
 // The Feed the Bear mascot's face, in a round frame (the game's bear and the wheel's hub).
 const _ftbBearImg = new Image();
-_ftbBearImg.src = 'feedbear-sm.jpg';
+// Fetched once the page has loaded, so it doesn't slow the first screen.
+{ const load = () => { _ftbBearImg.src = 'feedbear-sm.jpg'; }; if (document.readyState === 'complete') load(); else window.addEventListener('load', load, { once: true }); }
 _ftbBearImg.onload = () => { if (_FTB.ctx && _FTB.state === 'idle') _ftbDrawIdle(); if (!document.getElementById('spin-overlay')?.classList.contains('hidden')) try { _drawWheel(); } catch { /* wheel not open */ } };
 function _ftbBearFace (ctx, x, y, d) {
   ctx.save();

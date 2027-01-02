@@ -16,6 +16,7 @@ const fakeAdmin = {
   }),
   firestore: () => ({
     doc: p => ({
+      path: p,
       get: async () => ({ exists: !!docs[p], data: () => docs[p] }),
       delete: async () => { delete docs[p]; },
     }),
@@ -27,7 +28,7 @@ const fakeAdmin = {
         }),
       }),
     }),
-    recursiveDelete: async ref => { Object.keys(docs).filter(k => k.startsWith('users/u1/')).forEach(k => delete docs[k]); },
+    recursiveDelete: async ref => { if (ref.path) Object.keys(docs).filter(k => k.startsWith(`${ref.path}/`)).forEach(k => delete docs[k]); Object.keys(docs).filter(k => k.startsWith('users/u1/')).forEach(k => delete docs[k]); },
   }),
 };
 const fakeStripe = () => ({
@@ -64,6 +65,9 @@ function call ({ method = 'POST', headers = {} } = {}) {
     'users/u1/restaurants/r1': { name: 'Taco Spot' },
     'profiles/share1': { uid: 'u1' },
     'profiles/share2': { uid: 'someone-else' },
+    'pushArea/u1': { lat: 33.49, lng: -111.92 },
+    'pushArea/u2': { lat: 1, lng: 1 },
+    'signups/u1': { at: '2026-12-01' },
     'digestSubscribers/u1': { on: true, email: 'bear@example.com' },
     'rewards/u1': { invites: 2 },
     'trials/u1': { at: 'x' },
@@ -90,6 +94,8 @@ function call ({ method = 'POST', headers = {} } = {}) {
   check(deletedUsers.includes('u1'), 'the sign-in account is removed');
   const left = Object.keys(docs);
   check(!left.some(k => k.includes('u1') || k.includes('cus_1') || k === 'profiles/share1'), `nothing keyed by the account is left (${left.join(', ')})`);
+  check(!docs['pushArea/u1'] && !docs['signups/u1'], 'their saved area and sign-up record are gone');
+  check(!!docs['pushArea/u2'], "someone else's area is untouched");
   check(!docs['digestSubscribers/u1'], 'their email is off the weekly email list');
   check(docs['profiles/share2'], "other people's profiles are untouched");
 

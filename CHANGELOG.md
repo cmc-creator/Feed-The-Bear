@@ -1,5 +1,38 @@
 # Changelog - Major Improvements
 
+## [Unreleased] - 2027-01-01 (ftb-v346: walkthrough, faster start, cave fixes)
+
+- Byte Cub's first-run walkthrough covers saving from social apps, Bear
+  Challenges, friends, dish memories and AI picks, with Back and a step count.
+  Replay it from Settings.
+- Faster start: pictures no longer compete with the app's own code, Bear Swipe
+  loads the photo on screen first, and three images are smaller.
+- Limits say so early: 5 free spots left, photos on a spot that didn't fit in
+  its backup, and storage almost full.
+- A spot's star rating shows in the dark theme, and its picked status and price
+  are readable in the light theme.
+- Cave: the Christmas Tree, Wrapped Gifts and Snowman now appear on photo
+  themes, and the luxury pieces stand where they belong.
+- Shared cave links state the real picture size.
+- Server: firebase-admin 12 to 14 (clears 8 moderate advisories), through
+  `api/_admin.js`.
+- Tests: the cave, creator and responsive files match today's app and run in CI.
+
+## [Unreleased] - 2027-01-01 (ftb-v345: full audit and polish pass)
+
+- Security: a new, unverified account that signs up with an owner address can
+  no longer open the owner portal. Owner accounts that existed before
+  2027-01-01 keep working.
+- Privacy: deleting an account now also removes the saved nearby-alert area,
+  sign-up record, food fight inbox, and the votes and gifts on its cave page.
+- Speed: the wood and bark textures are 875 KB smaller in total.
+- Phone header fits one row; the logo is a proper rounded mark.
+- Light theme: readable Home counts, price badges and labels, and a light map.
+- The share offer no longer covers the Byte Cub chat's buttons.
+- Landing and sign-in pages: readable buttons and tabs; landing content shows
+  without waiting for a scroll animation when motion is reduced.
+- Accessibility: page heading and landmarks, no buttons nested in buttons.
+
 ## [Unreleased] - 2026-11-08 (foodie-first Home)
 
 - Move Add and existing meal/decision actions to the top of Home, ahead of

@@ -1014,6 +1014,8 @@ function saveData () {
   // photo, or any save while one is queued, goes through the chain in order
   // (each run re-reads the latest state).
   const { json, pending } = serializeRestaurants(_photoDbReady);
+  if (!document.getElementById('detail-overlay')?.classList.contains('hidden')) setTimeout(renderPhotoBackupNote, 0);
+  if (pending.size) setTimeout(warnIfStorageLow, 1500);
   if (!pending.size && !_queuedSaves) {
     writeRestaurantsToLocalStorage(json);
   } else {
@@ -2054,6 +2056,11 @@ function openPersonalizeSettings () {
   const enableLocationBtn = document.getElementById('settings-enable-location-btn');
   const disableLocationBtn = document.getElementById('settings-disable-location-btn');
   const resetTasteBtn = document.getElementById('taste-learning-reset-btn');
+  document.getElementById('settings-walkthrough-btn').onclick = () => {
+    overlay.classList.add('hidden');
+    maybeHideOverlay();
+    showOnboarding({ replay: true });
+  };
 
   if (themeSel) {
     if (state.settings.themeChoice === 'auto') {
@@ -3022,9 +3029,9 @@ function buildCard (r) {
   const card = document.createElement('article');
   card.className = 'restaurant-card';
   card.dataset.id = r.id;
-  card.tabIndex = 0;
-  card.setAttribute('role', 'button');
-  card.setAttribute('aria-label', `View details for ${r.name}`);
+  // A plain article: its own Open button is the keyboard and screen-reader way
+  // in. role=button here would hide the buttons inside it from assistive tech.
+  card.setAttribute('aria-label', r.name);
   if (state.selectedIds.has(r.id)) card.classList.add('bulk-selected');
 
   const dist = distOf(r);
@@ -3604,7 +3611,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.feedthebear.
    back to it never reloads. When a newer version is live (sw.js names it),
    refresh: quietly if nothing is open, else Byte Cub offers an Update button.
    APP_BUILD must match CACHE in sw.js (tests/version.test.js checks). */
-const APP_BUILD = 'ftb-v344';
+const APP_BUILD = 'ftb-v346';
 let _freshCheckedAt = 0;
 // The build, visible in Settings: when an update sticks, this line is
 // how anyone can say which build they are actually running.
@@ -4021,6 +4028,7 @@ function openDetailModal (id) {
   const notesSaved = document.getElementById('detail-notes-saved');
   if (notesSaved) notesSaved.textContent = '';
   renderDetailQuickCapture(r);
+  renderPhotoBackupNote();
 
   const dist = distOf(r);
   const meta = [];
@@ -4328,6 +4336,16 @@ function savePlacePreview () {
 }
 
 /* ── Detail Quick Capture: set rating / status / price inline ── */
+// On an open spot: how many of its photos didn't fit in the cloud backup.
+function renderPhotoBackupNote () {
+  const note = document.getElementById('detail-photo-note');
+  if (!note) return;
+  const r = state.restaurants.find(x => x.id === state.detailId);
+  const n = r && typeof window.ftbPhotosOnlyHere === 'function' ? window.ftbPhotosOnlyHere(r) : 0;
+  note.textContent = n ? `${n} photo${n === 1 ? ' here is' : 's here are'} only on this device. The backup for this spot is full, so save a copy of any you'd hate to lose.` : '';
+  note.classList.toggle('hidden', !n);
+}
+
 function renderDetailQuickCapture (r) {
   const stars = document.querySelectorAll('#dq-stars .dq-star');
   stars.forEach(b => {
@@ -5739,34 +5757,41 @@ function toggleThemeFromPalette () {
    ONBOARDING TOUR
    ════════════════════════════════════════════════════════════ */
 const ONBOARDING_STEPS = [
-  { title: 'Welcome to Feed The Bear', desc: 'Let\u2019s put some food in your den! Save standout spots, track visits, and keep every great find in one place.' },
-  { title: 'Capture Places Instantly', desc: 'Add restaurants in seconds, or paste a Google Maps URL to auto-fill details and save time.' },
-  { title: 'Discover Around You', desc: 'Use Map view and Nearby Discovery to find what is close now, then save your favorites with one tap.' },
-  { title: 'See Your Food Story', desc: 'Stats turns your history into insight: top cuisines, ratings, trends, and your strongest picks.' },
-  { title: 'Let Byte Cub Curate', desc: 'Ask for smart recommendations, tie breakers, and refined shareable cards.' },
+  { key: 'hi', title: "Hi! I'm Byte Cub.", desc: "That amazing taco video? The spot your friend swears by? Let's turn them into your next great bite. Save places, remember what to order, and build a food adventure that feels like you.", go: "Let's go", skip: 'Skip setup' },
+  { key: 'location', title: 'Great bites, right around you', desc: "Turn on location to find nearby restaurants on Home or Map. Save a match with one tap, or search for exactly what you're craving. Location is optional; you can still add places and browse Bear Challenges without it.", go: 'Use my location', skip: 'Not now' },
+  { key: 'spot', title: 'Your first spot takes just a few taps', desc: 'Tap +, type a restaurant name or paste a link, and confirm the right place. Choose Want to try or Been there, then Save. No giant form required; More details is there whenever you want it.', go: 'Add my first spot', skip: 'Skip for now' },
+  { key: 'social', title: 'From your feed to your food list', desc: "Found a must-try place on TikTok, Instagram, YouTube or another social app? Tap Share there, copy the post link, then tap + here and paste it. I'll look for the restaurant; you confirm the match and save. The original post stays with the place. If a post can't be read, just type the restaurant name.", go: 'Next: food adventures', skip: 'Skip this tip' },
+  { key: 'challenges', title: 'Find your next food adventure', desc: 'Open Bear Challenges on Home and tap See all for restaurant food challenges, eating competitions and festivals. Filter by state, city, type or date. Want to go saves a listing on this device; Invite friends makes it a shared adventure. Check the source and confirm rules and availability with the organizer before going.', go: 'Next: foodie friends', skip: 'Skip this tip' },
+  { key: 'friends', title: 'Great food is better with friends', desc: "Open Foodie Friends and find someone by username or their profile link. See their spots and what they order, and save a find to your own list. Anyone can invite friends. Free accounts follow one friend; Grizzly adds all your friends and Dinner Vote, so everyone can help pick where to eat.", go: 'Next: remember every bite', skip: 'Skip this tip' },
+  { key: 'memories', title: 'Remember the bite, not just the place', desc: 'Tap +, then I just ate, to keep dishes, ratings, notes and photos together. Mark a dish Order again or Skip so future-you knows what to get. Your Want to try and Been there lists keep discoveries separate from favorites, and Stats brings your food story to life.', go: 'Next: meet your food assistant', skip: 'Skip this tip' },
+  { key: 'ai', title: 'A food assistant that gets your taste', desc: 'Tell Byte Cub what you love, save your favorites and rate your meals. Your saved places, dish verdicts and swipes help personalize your picks. With Grizzly, ask for AI recommendations from your list, date-night ideas, or photograph a menu for suggestions that fit your taste. Better inputs make more personal picks, not just another generic top ten.', go: 'Next: teach me your taste', skip: 'Skip this tip' },
+  { key: 'swipe', title: 'Swipe dishes. Find your craving.', desc: "Bear Swipe shows real dishes: right if you'd eat it, left if not. Your reactions help shape future picks. With Grizzly, it names your craving and helps find it nearby. Ready for your next bite? You can replay this walkthrough any time in Settings.", go: 'Show me the dishes', skip: "I'm all set" },
 ];
 let _onboardingStep = 0;
 let _onboardingAfterSignIn = false;
-function showOnboarding () {
-  if (state.settings.onboardingDone) return;
+function showOnboarding ({ replay = false } = {}) {
+  if (state.settings.onboardingDone && !replay) return;
   // Not over a shared spot or a link that opened something (it asks next time).
   const q = new URLSearchParams(location.search);
-  if (['text', 'title', 'url', 'spot', 'action', 'share-target'].some(k => q.has(k))) return;
+  if (!replay && ['text', 'title', 'url', 'spot', 'action', 'share-target'].some(k => q.has(k))) return;
   // Not before sign-in: an account signing in on a new phone already set up.
   // Not before we know who's here (sign-in restoring), and not under the sign-in sheet.
   if (typeof _gateOn === 'function' && _gateOn() && !window._ftbUid && (!window._ftbAuthReady || _signInRequired())) { _onboardingAfterSignIn = true; return; }
   // The sign-in sheet is up (a new phone): setup waits for "Try it first" or sign-in.
   if (!document.getElementById('auth-overlay')?.classList.contains('hidden')) { _onboardingAfterSignIn = true; return; }
   // The cub's hands-on welcome; the old slides stay as a fallback.
-  if (window.Cub?.welcome?.()) return;
+  if (window.Cub?.welcome?.({ replay })) return;
   _onboardingStep = 0;
   renderOnboardingStep();
   document.getElementById('onboarding-overlay').classList.remove('hidden');
+  document.body.classList.add('overlay-open');
 }
 function renderOnboardingStep () {
   const step = ONBOARDING_STEPS[_onboardingStep];
   document.getElementById('onboarding-title').textContent = step.title;
   document.getElementById('onboarding-desc').textContent = step.desc;
+  document.querySelector('.onboarding-card').scrollTop = 0;
+  document.getElementById('onboarding-progress').textContent = `Step ${_onboardingStep + 1} of ${ONBOARDING_STEPS.length}`;
   const isLast = _onboardingStep === ONBOARDING_STEPS.length - 1;
   document.getElementById('onboarding-next-btn').textContent = isLast ? 'Get Started' : 'Next >';
   document.getElementById('onboarding-dots').innerHTML = ONBOARDING_STEPS.map((_,i) =>
@@ -5777,6 +5802,7 @@ function dismissOnboarding () {
   document.getElementById('onboarding-overlay').classList.add('hidden');
   state.settings.onboardingDone = true;
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+  maybeHideOverlay();
 }
 // Signed in (firebase.js): an account that already has spots or a profile
 // skips setup; a new one gets it now if it was waiting for sign-in.

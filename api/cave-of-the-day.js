@@ -27,7 +27,7 @@
    ════════════════════════════════════════════════════════════ */
 
 const { createAdminGetter  } = require('./_firebase');
-const getAdmin = createAdminGetter(require('firebase-admin'));
+const getAdmin = createAdminGetter(require('./_admin'));
 const CONNIE_HANDLE = 'feedthebear32';
 const CONNIE_NAME = 'Connie';
 const DAY_MS = 24 * 60 * 60 * 1000;

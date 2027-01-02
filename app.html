@@ -44,7 +44,7 @@
     <link rel="stylesheet" href="photo-gallery.css" />
   </noscript>
 </head>
-<body data-theme-accent="midnight">
+<body data-theme-accent="midnight" data-view="all">
 
   <!-- Boot veil (ftb-v256): the first frame the app shows is this calm
        branded screen. The first full render lifts it, so Home never
@@ -52,13 +52,13 @@
        stats bar and the discovery sections land. The CSS animation
        below is the safety net: if anything fails to load, the veil
        lifts itself after a few seconds instead of trapping the app. -->
-  <div id="boot-veil" aria-hidden="true"><div class="boot-veil-mark"><img src="assets/textures/babybear.jpeg" alt="" width="44" height="44" style="border-radius:50%;object-fit:cover;"></div><div class="boot-veil-name">Feed The Bear</div></div>
+  <div id="boot-veil" aria-hidden="true"><div class="boot-veil-mark"><img src="assets/textures/babybear.jpeg" alt="" fetchpriority="high" width="44" height="44" style="border-radius:50%;object-fit:cover;"></div><div class="boot-veil-name">Feed The Bear</div></div>
 
   <!-- ── Signup / Create Account (first-run full-screen page) ── -->
   <div id="profile-setup-overlay" class="signup-fullscreen hidden" role="dialog" aria-modal="true" aria-label="Create your account">
     <div class="signup-inner">
       <div class="signup-brand-row">
-        <img class="signup-brand-bear bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" />
+        <img class="signup-brand-bear bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" loading="lazy" />
         <span class="signup-brand-name">Feed The Bear</span>
       </div>
       <h1 class="signup-headline">Create your dining profile</h1>
@@ -173,7 +173,7 @@
     <div class="make-celebration-card">
       <img id="make-celebration-dish" class="make-celebration-dish hidden" alt="" />
       <div class="make-celebration-bear-wrap">
-        <img class="make-celebration-bear" src="assets/cub-avatar.jpg" alt="" />
+        <img class="make-celebration-bear" loading="lazy" src="assets/cub-avatar.jpg" alt="" />
         <span class="make-celebration-drool" aria-hidden="true"></span>
       </div>
       <p class="make-celebration-text">Bear is hoping for a bite</p>
@@ -196,7 +196,7 @@
       </a>
       <div id="cave-shop-preview-stage" class="cave-shop-preview-stage">
         <div class="cave-shop-preview-frame">
-          <img id="cave-shop-preview-img" src="/assets/caves/scene-cozy-3d.jpg" alt="Cave preview" />
+          <img id="cave-shop-preview-img" loading="lazy" src="/assets/caves/scene-cozy-3d.jpg" alt="Cave preview" />
           <span class="cave-preview-decor" id="cave-shop-preview-decor" aria-hidden="true"></span>
           <div class="cave-shop-preview-overlay">
             <span id="cave-shop-preview-badge" class="cave-shop-preview-badge">Your Cave</span>
@@ -602,6 +602,7 @@
         <div class="personalize-quick-actions">
           <button id="settings-enable-location-btn" type="button" class="btn-secondary btn-sm">Enable Location</button>
           <button id="settings-disable-location-btn" type="button" class="btn-ghost btn-sm">Disable Location</button>
+          <button id="settings-walkthrough-btn" type="button" class="btn-secondary btn-sm">Replay walkthrough</button>
         </div>
 
         <section class="taste-learning-card" aria-labelledby="taste-learning-title">
@@ -763,8 +764,9 @@
   <!-- ── Header ────────────────────────────────────────────── -->
   <header class="app-header">
     <div class="header-brand">
-      <img class="brand-icon bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" />
-      <span class="brand-name">Feed The Bear</span>
+      <img class="brand-icon bear-mark" src="icon-192.png" width="44" height="44" alt="" aria-hidden="true" />
+      <span class="brand-name" aria-hidden="true">Feed The Bear</span>
+      <h1 class="sr-only">Feed The Bear</h1>
     </div>
 
     <nav class="header-nav" id="main-nav">
@@ -894,7 +896,7 @@
 
   <!-- ── Home Hero: your cave scene at the top of Home ─────── -->
   <section class="home-hero" id="home-hero" aria-label="Your cave">
-    <img class="home-hero-scene" id="home-hero-img" src="/assets/caves/scene-cozy-3d.jpg" alt="" />
+    <img class="home-hero-scene" id="home-hero-img" src="/assets/caves/scene-cozy-3d.jpg" alt="" fetchpriority="low" />
     <video class="home-hero-video hidden" id="home-hero-video" muted loop playsinline preload="none" data-src="/assets/caves/scene-christmas-bear-live.mp4" data-poster="/assets/caves/scene-christmas-bear-3d.jpg" aria-hidden="true"></video>
     <canvas class="cave-live-fx" id="home-hero-fx" aria-hidden="true"></canvas>
     <span class="cave-preview-decor" id="home-hero-decor" aria-hidden="true"></span>
@@ -906,7 +908,7 @@
   </section>
 
   <!-- ── Stats Bar ─────────────────────────────────────────── -->
-  <section class="stats-bar hidden" id="stats-bar">
+  <section class="stats-bar hidden" id="stats-bar" aria-label="Your spots at a glance">
     <div class="stat-item tappable" data-view-filter="want-to-try" role="button" tabindex="0" aria-label="Show want to try">
       <span class="stat-value accent-blue" id="stat-want">0</span>
       <span class="stat-label">Want to Try</span>
@@ -918,13 +920,13 @@
     </div>
     <div class="stat-divider"></div>
     <button type="button" class="stat-makes" id="stat-makes-btn" onclick="openMakesShowcase()" aria-label="I Made This - show off your home cooking">
-      <img class="stat-makes-img" src="assets/makes-campfire.jpg" alt="" />
+      <img class="stat-makes-img" src="assets/makes-campfire.jpg" alt="" loading="lazy" />
       <span class="stat-makes-label">I Made This</span>
     </button>
   </section>
 
   <!-- ── Filter / Search Bar ───────────────────────────────── -->
-  <section class="filter-bar">
+  <section class="filter-bar" role="search" aria-label="Search and filter your spots">
     <div class="search-wrap">
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>
@@ -989,7 +991,7 @@
   </div>
 
   <!-- ── Stats / Analytics View ─────────────────────────────── -->
-  <div id="stats-view" class="stats-view hidden">
+  <div id="stats-view" class="stats-view hidden" role="region" aria-label="Your stats">
     <div class="stats-view-inner">
       <h2 class="stats-view-title">Your Dining Intelligence</h2>
       <button type="button" id="year-in-food-btn" class="btn-secondary btn-sm" style="margin-bottom:12px">🎉 Your Year in Food 2026</button>
@@ -1077,10 +1079,10 @@
   </div>
 
   <!-- ── Map View ─────────────────────────────────────────────── -->
-  <div id="map-container" class="map-container hidden"></div>
+  <div id="map-container" class="map-container hidden" role="region" aria-label="Map of your spots"></div>
 
   <!-- ── Pull-to-refresh indicator ───────────────────────────── -->
-  <div id="ptr-indicator" class="ptr-indicator" aria-hidden="true"><span class="ptr-bear"><img class="bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" /></span></div>
+  <div id="ptr-indicator" class="ptr-indicator" aria-hidden="true"><span class="ptr-bear"><img class="bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" loading="lazy" /></span></div>
 
   <!-- ── Main Content ─────────────────────────────────────────── -->
   <main class="main-content" id="main-content">
@@ -1429,7 +1431,7 @@
 
     <!-- Empty state -->
     <div id="empty-state" class="empty-state hidden">
-      <div class="empty-icon"><img class="bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" /></div>
+      <div class="empty-icon"><img class="bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" loading="lazy" /></div>
       <h2>Your list is ready for its first star.</h2>
       <p>Add the restaurants you have tried or the ones you are saving for your next great night out.</p>
       <button class="btn-primary" id="empty-add-btn">＋ Add Your First Fav Spot</button>
@@ -1473,7 +1475,7 @@
     </div>
     <div class="app-footer-legal">
       <span>A product in the NyxCollective LLC line.</span>
-      <span>Feed The Bear&trade; &copy; 2026 NyxCollective LLC. All rights reserved.</span>
+      <span>Feed The Bear&trade; &copy; 2026-2027 NyxCollective LLC. All rights reserved.</span>
       <span><a href="https://feedthebear.printful.me/" target="_blank" rel="noopener noreferrer">Merch</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="delete-account.html">Delete account</a> · <a href="mailto:support@feed-the-bear.com">Support</a></span>
     </div>
   </footer>
@@ -1997,7 +1999,7 @@
         <div id="detail-friends" class="detail-friends hidden" aria-live="polite"></div>
         <section class="your-order" id="your-order" aria-labelledby="your-order-title">
           <div class="your-order-head">
-            <h4 id="your-order-title">Your Order</h4>
+            <h3 id="your-order-title">Your Order</h3>
             <span class="your-order-sub" id="your-order-sub"></span>
             <button type="button" id="your-order-share" class="yo-share hidden">Share</button>
           </div>
@@ -2056,6 +2058,8 @@
             </div>
           </div>
         </div>
+
+        <p class="makes-device-note hidden" id="detail-photo-note" role="status"></p>
 
         <div class="detail-tags-wrap" id="detail-tags-wrap"></div>
 
@@ -2187,7 +2191,7 @@
   <!-- ── Chat Panel ─────────────────────────────────────────── -->
   <aside id="chat-panel" class="chat-panel hidden" role="dialog" aria-modal="true" aria-label="Byte Cub Chat">
     <div class="chat-header">
-      <div class="chat-avatar"><img class="bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" /></div>
+      <div class="chat-avatar"><img class="bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" loading="lazy" /></div>
       <div>
         <div class="chat-title">Byte Cub</div>
         <div class="chat-subtitle">Your food assistant: tell me where you ate</div>
@@ -2360,9 +2364,10 @@
   </div>
 
   <!-- ── Onboarding Overlay ──────────────────────────────── -->
-  <div id="onboarding-overlay" class="onboarding-overlay hidden" role="dialog" aria-modal="true">
+  <div id="onboarding-overlay" class="onboarding-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
     <div class="onboarding-card">
-      <img class="onboarding-icon bear-mark" id="onboarding-icon" src="feedbear-sm.jpg" alt="Feed The Bear mascot" />
+      <img class="onboarding-icon bear-mark" id="onboarding-icon" src="feedbear-sm.jpg" alt="Feed The Bear mascot" loading="lazy" />
+      <p id="onboarding-progress" role="status"></p>
       <h2 id="onboarding-title">Welcome to Feed The Bear</h2>
       <p id="onboarding-desc">Let&rsquo;s put some food in your den!</p>
       <div class="onboarding-footer">
@@ -2487,7 +2492,7 @@
   <div id="guest-profile-overlay" class="guest-profile-overlay hidden" role="dialog" aria-modal="true">
     <div class="guest-profile-card">
       <div class="guest-header">
-        <img class="guest-bear bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" />
+        <img class="guest-bear bear-mark" src="feedbear-sm.jpg" alt="" aria-hidden="true" loading="lazy" />
         <h1 id="guest-profile-name">Foodie Profile</h1>
         <p id="guest-profile-sub" class="guest-sub">Top picks shared via Feed The Bear</p>
       </div>

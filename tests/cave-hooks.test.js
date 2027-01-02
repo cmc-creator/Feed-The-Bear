@@ -93,7 +93,7 @@ const spot = i => ({
   check(r.ok === false && r.reason === 'points' && r.need > 0, 'the box is blocked without enough points');
   await p.evaluate(() => {
     const prof = loadUserProfile() || {};
-    saveUserProfile({ ...prof, caveSpent: 200, caveOwnedDecor: ['lantern', 'honeypot', 'picnic', 'mushroom', 'campfire', 'crystal', 'goldenbear', 'marblehearth', 'candelabra', 'jeweledrug'] });
+    saveUserProfile({ ...prof, caveSpent: 200, caveOwnedDecor: Object.keys(CAVE_SHOP_DECOR).filter(id => !CAVE_SHOP_DECOR[id].grizzly) });
   });
   r = await p.evaluate(() => buyMysteryBox());
   check(r.ok === false && r.reason === 'allowned', 'owning every decor piece means no sale');
@@ -164,7 +164,10 @@ const spot = i => ({
     const prof = loadUserProfile() || {};
     saveUserProfile({ ...prof, caveRewardNotice: { text: 'Your friend joined — +50 cave points', at: new Date().toISOString() } });
   });
-  await p.evaluate(() => drainCaveRewardNotice());
+  // Another prompt already showed this session: the notice waits its turn.
+  await p.evaluate(() => { window._ftbOpenAt = Date.now() - 60000; localStorage.setItem('ftb_calm_slot_v1', String(Date.now())); drainCaveRewardNotice(); });
+  check(await p.evaluate(() => !!loadUserProfile()?.caveRewardNotice), 'the reward notice waits when another prompt was just shown');
+  await p.evaluate(() => { localStorage.removeItem('ftb_calm_slot_v1'); drainCaveRewardNotice(); });
   check(await p.evaluate(() => loadUserProfile()?.caveRewardNotice == null),
     'the reward notice clears after it is shown once');
   await p.evaluate(() => drainCaveRewardNotice());

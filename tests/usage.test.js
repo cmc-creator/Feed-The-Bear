@@ -18,6 +18,7 @@ function loadApi (decoded, docs = {}) {
   };
   const file = path.join(ROOT, 'api', 'usage.js');
   delete require.cache[file];
+  delete require.cache[path.join(ROOT, 'api', '_admin.js')];
   const orig = Module._load;
   Module._load = function (req, ...rest) { return req === 'firebase-admin' ? fake : orig.call(this, req, ...rest); };
   try { return require(file); } finally { Module._load = orig; }

@@ -74,7 +74,9 @@ const { BASE, check, launch, newPage, closeAllDialogs, finish } = require('./lib
   check(!/google\.com\/maps|maps\.app\.goo\.gl/.test(sms[1]) && sms[1].includes('Quiet Ramen') && sms[1].includes('- via Feed The Bear'),
     'SMS share for an unlinked spot is the old text, no dead link');
 
-  // Meal-moment caption (offerShareMeal default caption).
+  // Meal-moment caption (offerShareMeal default caption). Offers hold off for
+  // the first seconds after opening, so wait for the app to settle.
+  await p.waitForFunction(() => typeof window.ftbSettled !== 'function' || window.ftbSettled(), null, { timeout: 8000 });
   const captionWith = await p.evaluate(() => {
     const r = state.restaurants.find(x => x.id === 'L1');
     offerShareMeal({ r, media: [] });

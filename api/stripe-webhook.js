@@ -21,7 +21,7 @@
    ════════════════════════════════════════════════════════════ */
 
 const Stripe = require('stripe');
-const admin  = require('firebase-admin');
+const admin  = require('./_admin');
 const { createAdminGetter  } = require('./_firebase');
 const getAdmin = createAdminGetter(admin);
 const { rewardInviter } = require('./_referral');

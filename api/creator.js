@@ -13,7 +13,7 @@
    ════════════════════════════════════════════════════════════ */
 
 const { createAdminGetter  } = require('./_firebase');
-const getAdmin = createAdminGetter(require('firebase-admin'));
+const getAdmin = createAdminGetter(require('./_admin'));
 const { overLimit } = require('./_limit');
 
 const HANDLE_RE = /^[a-z0-9_]{3,20}$/;
@@ -56,7 +56,7 @@ const CAVE_PHOTOS = { cozy: 'scene-cozy-3d.jpg', forest: 'scene-forest-3d.jpg', 
 // Real pixel sizes of the CAVE_PHOTOS files, for the share preview's
 // og:image:width/height: a cave shared to Facebook or a bio link shows
 // the cave's own scene, so the size tags must tell the truth about it.
-const CAVE_PHOTO_DIMS = { 'scene-cozy-3d.jpg': [1920, 1280], 'scene-forest-3d.jpg': [1920, 1280], 'scene-neon-3d.jpg': [1920, 1280], 'scene-pastel-3d.jpg': [1920, 1280], 'scene-witchy-3d.jpg': [1920, 1280], 'scene-elf-3d.jpg': [1920, 1280], 'scene-cute-3d.jpg': [1920, 1280], 'scene-mancave-3d.jpg': [1920, 1280], 'scene-beach-3d.jpg': [1920, 1280], 'scene-winter-3d.jpg': [1920, 1280], 'scene-cosmic-3d.jpg': [1920, 1280], 'scene-jungle-3d.jpg': [1920, 1280], 'scene-den-3d.jpg': [1920, 1280], 'scene-grotto-3d.jpg': [1920, 1280], 'scene-lookout-3d.jpg': [1920, 1280], 'scene-arch-3d.jpg': [1920, 1280], 'theme-forest.jpg': [960, 669], 'theme-arch.jpg': [625, 960], 'theme-grotto.jpg': [960, 352], 'theme-den.jpg': [675, 585], 'theme-cosmic.jpg': [335, 550], 'theme-cozy.jpg': [675, 900], 'scene-halloween-3d.jpg': [1920, 1280], 'scene-christmas-bear-3d.jpg': [1920, 1280] };
+const CAVE_PHOTO_DIMS = { 'scene-cozy-3d.jpg': [1280, 853], 'scene-forest-3d.jpg': [1280, 853], 'scene-neon-3d.jpg': [1280, 853], 'scene-pastel-3d.jpg': [1280, 853], 'scene-witchy-3d.jpg': [1280, 853], 'scene-elf-3d.jpg': [1280, 853], 'scene-cute-3d.jpg': [1280, 853], 'scene-mancave-3d.jpg': [1280, 853], 'scene-beach-3d.jpg': [1280, 853], 'scene-winter-3d.jpg': [1280, 853], 'scene-cosmic-3d.jpg': [1280, 853], 'scene-jungle-3d.jpg': [1280, 853], 'scene-den-3d.jpg': [1280, 853], 'scene-grotto-3d.jpg': [1280, 853], 'scene-lookout-3d.jpg': [1280, 853], 'scene-arch-3d.jpg': [1280, 853], 'theme-forest.jpg': [960, 669], 'theme-arch.jpg': [625, 960], 'theme-grotto.jpg': [960, 352], 'theme-den.jpg': [675, 585], 'theme-cosmic.jpg': [335, 550], 'theme-cozy.jpg': [675, 900], 'scene-halloween-3d.jpg': [1280, 853], 'scene-christmas-bear-3d.jpg': [1280, 853] };
 const CAVE_3D_SCENES = new Set(Object.keys(CAVE_PHOTOS).filter(id => CAVE_PHOTOS[id].startsWith('scene-')));
 const CAVE_DECOR_PHOTOS = { lights: 'decor-lights.jpg', rug: 'decor-rug.jpg', posters: 'decor-posters.jpg', plant: 'decor-plant.jpg', trophy: 'decor-trophy.jpg', candle: 'decor-candle.jpg', fireplace: 'decor-fireplace.jpg', shelf: 'decor-shelf.jpg', barcart: 'decor-barcart.jpg', lantern: 'decor-lantern.jpg', honeypot: 'decor-honeypot.jpg', picnic: 'decor-picnic.jpg', mushroom: 'decor-mushroom.jpg', campfire: 'decor-campfire.jpg', crystal: 'decor-crystal.jpg', chandelier: 'decor-chandelier.jpg', throne: 'decor-throne.jpg', christmastree: 'decor-christmastree.jpg', gifts: 'decor-gifts.jpg', snowman: 'decor-snowman.jpg', goldenbear: 'decor-lux-goldenbear.jpg', marblehearth: 'decor-lux-marblehearth.jpg', candelabra: 'decor-lux-candelabra.jpg', jeweledrug: 'decor-lux-jeweledrug.jpg' };
 const CAVE_DECOR_LABELS = { lights: 'Fairy lights', rug: 'Rug', posters: 'Posters', plant: 'Plant', trophy: 'Trophy shelf', candle: 'Candles', fireplace: 'Stone fireplace', shelf: 'Cookbook shelf', barcart: 'Bar cart', lantern: 'Lantern glow', honeypot: 'Honey pot', picnic: 'Picnic basket', mushroom: 'Mushroom patch', campfire: 'Campfire', crystal: 'Crystal cluster', chandelier: 'Crystal chandelier', throne: 'Bear throne', christmastree: 'Christmas Tree', gifts: 'Wrapped Gifts', snowman: 'Snowman', goldenbear: 'Golden Bear Statue', marblehearth: 'Marble Hearth', candelabra: 'Golden Candelabra', jeweledrug: 'Jeweled Rug' };
@@ -316,6 +316,13 @@ ${ogW ? `  <meta property="og:image:width" content="${ogW}" />\n  <meta property
     .decor-mushroom { left: 3%; bottom: 1%; width: 12%; aspect-ratio: 1; z-index: 3; }
     .decor-picnic { left: 72%; bottom: 1%; width: 22%; height: 14%; z-index: 3; }
     .decor-rug { left: 18%; bottom: 0; width: 64%; height: 11%; z-index: 0; }
+    .decor-goldenbear { left: 30%; bottom: 6%; width: 16%; aspect-ratio: 1; z-index: 2; }
+    .decor-marblehearth { left: 2%; bottom: 6%; width: 28%; aspect-ratio: 1; z-index: 1; }
+    .decor-candelabra { right: 16%; bottom: 3%; width: 14%; aspect-ratio: 1; z-index: 3; }
+    .decor-jeweledrug { left: 20%; bottom: 0; width: 60%; height: 12%; z-index: 0; }
+    .decor-christmastree { right: 4%; bottom: 8%; width: 30%; aspect-ratio: 3 / 4; z-index: 1; }
+    .decor-gifts { right: 30%; bottom: 3%; width: 18%; aspect-ratio: 4 / 3; z-index: 3; }
+    .decor-snowman { left: 14%; bottom: 5%; width: 18%; aspect-ratio: 3 / 4; z-index: 2; }
     .furn-couch { left: 35%; bottom: 4%; width: 28%; aspect-ratio: 4 / 3; z-index: 2; }
     .furn-bed { right: 2%; bottom: 4%; width: 28%; aspect-ratio: 4 / 3; z-index: 2; }
     .furn-table { left: 40%; bottom: 1%; width: 20%; aspect-ratio: 4 / 3; z-index: 3; }

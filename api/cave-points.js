@@ -16,7 +16,7 @@
    ════════════════════════════════════════════════════════════ */
 
 const { createAdminGetter  } = require('./_firebase');
-const getAdmin = createAdminGetter(require('firebase-admin'));
+const getAdmin = createAdminGetter(require('./_admin'));
 const { overLimit } = require('./_limit');
 
 const ID_RE = /^[a-z0-9]{8,40}$/;

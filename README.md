@@ -151,6 +151,12 @@ Then open http://127.0.0.1:8765/app.html.
 
 ## Managing places and finding competitions
 
+- The Byte Cub walkthrough shows how to save TikTok, Instagram and other
+  social finds: **Share → Copy link**, then **+ → paste → confirm → Save**.
+  It also introduces Bear Challenges, Foodie Friends, dish memories and
+  taste-based picks, with Grizzly features labelled. Replay it any time from
+  **Settings → Replay walkthrough**, without resetting your saved data or tastes.
+
 - The default appearance is the readable **Dark** theme, on phones and web,
   regardless of the phone's system theme. Use the sun/moon button in the
   header to switch instantly, or choose **Settings → Theme → Light**.
